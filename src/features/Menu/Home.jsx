@@ -1,8 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Card, Row, Col, Button, Toast, ToastContainer } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
 import HeroLogo from './HeroLogo.jsx';
 import GameTile from './GameTile.jsx';
+import ButtonBurglar from './ButtonBurglar.jsx';
+import SneakyBurglar from './SneakyBurglar.jsx';
 import { SITE_DOMAIN } from '../../siteConfig.js';
 
 /**
@@ -93,6 +95,10 @@ export default function Home() {
         }
     }, [location]);
 
+    // 🥷 The Button Burglar steals the "OR / Create New Room" pill
+    const lootRef = useRef(null);
+    const [isStolen, setIsStolen] = useState(false);
+
     // Global Scroll Unlock Safety Net
     useEffect(() => {
         document.body.style.overflow = 'unset';
@@ -114,6 +120,8 @@ export default function Home() {
                 </Toast>
             </ToastContainer>
 
+            <ButtonBurglar targetRef={lootRef} onSteal={() => setIsStolen(true)} />
+
             <Card className='main-card'>
                 <Card.Header className="main-card-header">
                     {SITE_DOMAIN}
@@ -121,7 +129,7 @@ export default function Home() {
 
                 <Card.Body className='p-2'>
                     <div className="my-1 d-flex justify-content-center">
-                        <HeroLogo size={260} />
+                        <SneakyBurglar><HeroLogo size={260} /></SneakyBurglar>
                     </div>
 
                     <Row className="g-2 mt-2">
@@ -140,7 +148,7 @@ export default function Home() {
 
                         <Col xs={12} className="d-flex align-items-center mb-1">
                             <hr className="flex-grow-1 my-0 opacity-25" />
-                            <span className="gt-loot mx-2 small fw-bold text-center">
+                            <span ref={lootRef} className={`gt-loot mx-2 small fw-bold text-center ${isStolen ? 'stolen' : ''}`}>
                                 OR <br />
                                 Create New Room
                             </span>

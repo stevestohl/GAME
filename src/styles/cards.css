@@ -57,6 +57,107 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(255, 79, 154, 0.35);
   transition: color 0.2s ease, border-color 0.2s ease;
 }
+
+/* After the heist: just a dashed outline where the pill used to be */
+.gt-loot.stolen {
+  color: rgba(230, 57, 139, 0.6);
+  background: transparent;
+  border-color: rgba(255, 79, 154, 0.55);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------- */
+/* 🥷 The Button Burglar (ButtonBurglar.jsx)          */
+/* -------------------------------------------------- */
+
+/* Full-screen layer so he can run edge to edge without causing sideways scroll */
+.bb-stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
+.bb-runner {
+  position: absolute;
+  transform: translateX(var(--bb-from));
+  animation: bbRun var(--bb-run-ms, 3400ms) ease-in-out forwards;
+}
+.bb-bob {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: bbBob 0.28s ease-in-out infinite;
+}
+.bb-img {
+  position: relative;
+  z-index: 2;               /* his fist sits over the end of the pill */
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+}
+/* The stolen pill, tucked under his front fist */
+.bb-loot {
+  position: absolute;
+  z-index: 1;
+  white-space: nowrap;
+  transform: translate(-12%, -50%) rotate(-10deg) scale(0.6);
+  animation: bbGrab 0.25s ease-out;
+}
+
+/* Lurking behind the TopCake logo (SneakyBurglar.jsx) */
+.bs-wrap {
+  position: relative;
+  isolation: isolate;       /* keeps him above the card but behind the logo */
+  max-width: 100%;
+}
+.bs-front {
+  position: relative;
+  z-index: 1;
+}
+.bs-sneaker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  pointer-events: none;
+  animation: bsSneak var(--bs-ms, 4200ms) ease-in-out forwards;
+}
+/* Every step uses the same translate / rotate / scaleX list so they blend smoothly */
+@keyframes bsSneak {
+  0%   { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+  10%  { transform: translate(var(--bs-right), 0) rotate(8deg) scaleX(1); }   /* peek right */
+  28%  { transform: translate(var(--bs-right), 0) rotate(8deg) scaleX(1); }
+  36%  { transform: translate(0, 0) rotate(0deg) scaleX(1); }                 /* duck */
+  46%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(1); }     /* pop up top */
+  55%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(1); }
+  57%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(-1); }    /* look the other way */
+  66%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(-1); }
+  72%  { transform: translate(0, 0) rotate(0deg) scaleX(-1); }                /* duck */
+  82%  { transform: translate(var(--bs-left), 0) rotate(-8deg) scaleX(-1); } /* peek left */
+  92%  { transform: translate(var(--bs-left), 0) rotate(-8deg) scaleX(-1); }
+  100% { transform: translate(0, 0) rotate(0deg) scaleX(-1); }
+}
+
+/* Sprint in, pause to grab, sprint off */
+@keyframes bbRun {
+  0%   { transform: translateX(var(--bb-from)); }
+  35%  { transform: translateX(0); }
+  48%  { transform: translateX(0); }
+  100% { transform: translateX(var(--bb-to)); }
+}
+/* Little running bounce */
+@keyframes bbBob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+/* Pill pops into his hand */
+@keyframes bbGrab {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  to   { transform: translate(-12%, -50%) rotate(-10deg) scale(0.6); }
+}
 /* -------------------------------- */
 /* 📱 STICKY SCROLL HACK FOR MOBILE  */
 /* -------------------------------- */
