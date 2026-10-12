@@ -1,0 +1,20 @@
+node_modules/
+dist/
+build/
+.vscode/
+.DS_Store
+
+# Secrets never go to GitHub
+.env
+.env.local
+
+# Built files: created by `npm run compile`, uploaded to the host, not committed
+public/*.bundle.js
+public/*.bundle.js.map
+public/*.bundle.js.LICENSE.txt
+public/*.gif
+public/*.png
+public/*.jpg
+public/*.jpeg
+public/assets/
+public/media/

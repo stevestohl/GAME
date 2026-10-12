@@ -1,0 +1,1416 @@
+[
+  {
+    "text": "My dating profile just says _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The real reason brunch ran four hours: _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's in my bag at Pride?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The group chat has been muted because of _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "I knew he was the one when he showed up with _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The theme of this year's Pride float is _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What did I regret the morning after?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My drag name would be inspired by _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The straight friend's first night at a gay bar ended with _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What ruined the group trip to Palm Springs?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My therapist says I need to let go of _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Top of my wish list this year: _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The bartender cut me off after _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's my toxic trait?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My ex is still mad about _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The gayest thing I own is _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's the secret ingredient in a bottomless mimosa?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "I told my mother he was \"just a friend.\" It was actually _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Coming this fall: \"The Real Housewives of _______.\"",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What got me banned from the gym?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "He seemed perfect until I found out about _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The only thing better than a man in uniform is _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What am I bringing to the potluck?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My love language is _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The drag queen read me to filth for _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's the real reason I'm late?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Our safe word is _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The wedding was beautiful until _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "I'd give up carbs forever for _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's hiding in my nightstand?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Daddy's home, and he brought _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "This summer's hottest party is called _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What did I whisper in his ear?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "I came out to my grandmother and she asked about _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The reason I'm single: _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Nothing kills the mood faster than _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The pool party got shut down because of _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My type? _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's on the gay agenda this week?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "I swiped right because of _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The after-party really started when _______ arrived.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Tonight's lip sync is a tribute to _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "What's the one thing I'd never tell my boyfriend?",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The best part of the cruise was _______.",
+    "type": "prompt",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A twink with a ring light.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A bear in a tank top two sizes too small.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A daddy with a boat.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "An otter who \"doesn't do labels.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Bottomless mimosas, emphasis on bottomless.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A harness worn to brunch.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A jockstrap as formalwear.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My ex's new boyfriend, who is somehow hotter.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A very confident power bottom.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A top who can't parallel park.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Saying \"vers\" and lying.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Glitter in places glitter should never be.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A suspiciously long hug.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Texting \"u up?\" to the entire contact list.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A shirtless selfie captioned \"just woke up.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The gym crush who finally said hi.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Cher's farewell tour, again.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A drag queen's death drop.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A wig snatched in broad daylight.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Being read to filth before noon.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A lip sync for my life.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Throwing shade at a funeral.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A Pride float sponsored by a bank.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Leather daddies at the farmers market.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A swimsuit two sizes too small.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Tan lines in the shape of a harness.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A date who brings his own slippers.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "\"Masc for masc,\" in a crop top.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Serious dad energy.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A thirst trap that got three likes.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My body count.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A dramatic exit.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Crying in the club.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Crying in the ride home.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A situationship with a guy named Kyle.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "An open relationship with a shared calendar.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The third in a throuple.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A \"roommate\" of fifteen years.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "My mother's favorite \"friend.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A closet with surprisingly good lighting.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Coming out, again, to the same aunt.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A gaydar that has never been wrong.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A straight man who is \"just really comfortable with himself.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A bachelorette party invading the gay bar.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A go-go dancer with a master's degree.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Tipping the dancer with a coupon.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "The bartender's bulging... biceps.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A very generous pour.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A lap dance from someone's uncle.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Skinny dipping at 3 a.m.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A hot tub full of regrets.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Prolonged eye contact in the sauna.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A walk of shame in last night's harness.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A walk of pride, actually.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Morning breath and zero regrets.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A stranger's toothbrush.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Whatever happened in Palm Springs.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A share house with one bathroom.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A cruise. The boat kind.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A cruise. The other kind.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Cruising the produce aisle.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Squeezing the melons at the grocery store.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A firm handshake.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A firm... handshake.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A suspiciously large eggplant emoji.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A peach emoji with no context.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Sliding into the DMs.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A dating profile with only group photos.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "\"Looking for a gym buddy.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "\"No drama,\" from the most dramatic man alive.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A height that is definitely not six feet.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Lying about my age since 2015.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A skincare routine with nine steps.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "An iced coffee in a blizzard.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Walking extremely fast.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Sitting in a chair incorrectly.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A limp wrist and a strong opinion.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Musical theater trivia nobody asked for.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A Broadway cast recording at full volume.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Knowing every word to a Britney deep cut.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Madonna's entire discography.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Kylie Minogue, obviously.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Dolly Parton's blessing.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The ghost of Judy Garland.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A Golden Girls marathon.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Being a Samantha in a room full of Charlottes.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A disapproving stare from the judges' panel.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Voguing in the grocery store.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A death drop that went terribly wrong.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Sequins before noon.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Chaps. Just chaps.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A leather vest and nothing else.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A rubber duck in a tiny leather cap.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A whip, purely for decoration.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Fuzzy handcuffs from a bachelorette party.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A blindfold and a trust fall.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A safe word nobody can remember.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A very thorough massage.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A \"massage.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A happy ending, sold separately.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A pizza delivery guy with no pizza.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The plumber who came to fix the pipes.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A pool boy named Chad.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A lifeguard with a very loud whistle.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A firefighter calendar, all twelve months.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A man in a kilt on a windy day.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A cowboy who can't ride a horse.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Saving a horse.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "The entire rugby team.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A wrestling singlet.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Gray sweatpants season.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A banana, eaten slowly.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A lollipop and too much eye contact.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Swallowing my pride.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Bending over backwards to please him.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Getting on my knees. To pray.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A big package at the front door.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A package that's hard to handle.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Size, which apparently does matter.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A grower, not a shower.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The national top shortage.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Topping from the bottom.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Pillow princess behavior.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A warehouse-club-sized bottle of lube.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Glow-in-the-dark protection.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A drawer I told you not to open.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Battery-operated company.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "\"It's a back massager.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A nightstand that buzzes.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Matching with my boss.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Matching with my ex's ex.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Dating someone with my exact name.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Boyfriend twins in matching outfits.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "His mother, who loves me more than he does.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Two grooms and zero chill.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Two grooms fighting over one cake topper.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Frosting in a questionable location.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "Licking the frosting off.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "The top tier of the cake.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Being the whole cake.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A sugar daddy with a gluten allergy.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Brunch-related consequences.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A guest list with three exes on it.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "The DJ taking requests from his own boyfriend.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A mirror selfie in the gym locker room.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Protein powder for every meal.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Leg day, skipped for the ninth week.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A spray tan in January.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "An \"accidental\" towel drop.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A group chat called \"The Coven.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Calling everyone \"girl,\" including the dog.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": true
+  },
+  {
+    "text": "A tiny dog in a tiny raincoat.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A houseplant I love more than my ex.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A candle that costs more than my rent.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Emotional damage, but make it fashion.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Daddy issues, professionally unaddressed.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "A man who says \"we should hang out sometime.\"",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  },
+  {
+    "text": "Three drinks and a terrible idea.",
+    "type": "response",
+    "expansion": "core",
+    "createdBy": "system",
+    "isVerbPhrase": false
+  }
+]

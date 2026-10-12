@@ -1,0 +1,57 @@
+import express from 'express'
+import dotenv from 'dotenv'
+import routes from './routes/routes.js'
+import path from 'path'
+import cors from 'cors'
+import { fileURLToPath } from 'url' // 🎣 Required for absolute pathing in ES Modules
+
+// .env is loaded first; .env.local is for secrets (API keys) and is never committed
+dotenv.config()
+dotenv.config({ path: '.env.local' })
+
+const app = express()
+
+// 🛠️ Set up absolute directory pathing
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
+
+// 1. Global Security Middleware
+// Only TopCake's own pages may request data from this server
+app.use(cors({
+  origin: ['https://topcake.party', 'https://www.topcake.party', 'http://localhost:5006'],
+  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
+  credentials: true
+}))
+
+// 2. Request Parsers
+app.use(express.json())
+app.use(express.urlencoded({ extended: false }))
+
+// 3. Serve Frontend Static Assets with Cache Revalidation Headers
+// (We leave this here so your local machine testing doesn't break!)
+app.use(express.static('public', {
+  setHeaders: (res, filePath) => {
+    if (filePath.endsWith('.html')) {
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+    } else {
+      res.setHeader('Cache-Control', 'no-cache');
+      res.setHeader('Pragma', 'no-cache');
+    }
+  }
+}));
+
+// 4. Backend API Routes
+app.use('/api', routes)
+
+// 5. Catch-all route to serve your Webpack frontend safely
+app.get('*', (req, res, next) => {
+    if (req.path.includes('.')) {
+        return next();
+    }
+
+    res.sendFile(path.join(__dirname, 'public', 'index.html'));
+})
+
+export default app
