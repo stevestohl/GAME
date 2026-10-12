@@ -13,4 +13,4 @@ const isLocal = window.location.hostname === 'localhost' || window.location.host
 
 export const BACKEND_URL = isLocal
     ? 'http://localhost:5006'
-    : 'https://topcake-backend.onrender.com';   // 👈 change this to your Render service's address
+    : 'https://topcake.onrender.com';   // TopCake's Render service
