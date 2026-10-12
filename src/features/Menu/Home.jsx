@@ -43,7 +43,7 @@ function GameRow({ title, players, description, flip, children }) {
 const GAMES = [
     {
         id: 'couchcast',
-        title: 'Couch Cast',
+        title: 'Cast Around Btm',
         players: '3+ players',
         to: '/couchcast-decks',
         description: "A fill-in-the-blank party game for the big screen. A rotating judge picks a prompt and everyone secretly plays their best card from their phone. Cast one extra device to the TV as the main screen.",
