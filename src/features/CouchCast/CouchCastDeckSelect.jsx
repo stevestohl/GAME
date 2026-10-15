@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import GameTile from '../Menu/GameTile.jsx';
 import { handleCreateCouchCast } from './CouchCastCreate.jsx';
 import { preloadLobbyMusic } from './lobbyMusic.js';
-import { CARD_DECKS, ROUND_OPTIONS } from '../../cardDecks.js';
+import { CAB_CARD_DECKS, ROUND_OPTIONS } from '../../cardDecks.js';
 import RoundsPicker from '../Menu/RoundsPicker.jsx';
 import DeckCard from '../Menu/DeckCard.jsx';
 
@@ -79,7 +79,7 @@ export default function CouchCastDeckSelect() {
 
                     {/* 🃏 Card decks (expansions) */}
                     <Row className="g-2">
-                        {CARD_DECKS.map((deck, i) => (
+                        {CAB_CARD_DECKS.map((deck, i) => (
                             <Col xs={6} key={deck.id}>
                                 <DeckCard
                                     deck={deck}

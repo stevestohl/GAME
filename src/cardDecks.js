@@ -23,6 +23,27 @@ export const CARD_DECKS = [
     },
 ];
 
+// Cast Around Bottom: the same cards as above, under its own names and artwork
+// (kept separate so Prompt 2 stays on the TopCake names)
+export const CAB_CARD_DECKS = [
+    {
+        id: 'core',
+        title: 'Basic Bitch',
+        tag: 'The Original',
+        icon: 'lipstick',
+        description: 'The classic mix of prompts and responses. Great for any crowd.',
+        colors: ['#ff5fa2', '#c2185b'],
+    },
+    {
+        id: 'halloween',
+        title: 'Spooky Bottoms',
+        tag: 'Seasonal',
+        icon: 'spookyPair',
+        description: 'Spooky, silly and a little bit haunted. Perfect for fright night.',
+        colors: ['#ff9a3d', '#5b2a86'],
+    },
+];
+
 // Trivia (the trivia collection)
 export const TRIVIA_DECKS = [
     {

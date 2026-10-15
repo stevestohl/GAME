@@ -23,6 +23,50 @@ const ICONS = {
             </g>
         </>
     ),
+    // Lipstick: glass tube, bullet slanted and glossy
+    lipstick: (
+        <>
+            <rect x="34" y="56" width="32" height="34" rx="5" className="deck-glass" />
+            <path d="M39 61 V70" className="deck-shine" />
+            <rect x="37" y="44" width="26" height="12" rx="2" className="deck-glass" />
+            <path d="M40 44 V26 L60 14 V44 Z" className="deck-solid" />
+            <path d="M34 66 H66" className="deck-shine" />
+        </>
+    ),
+    // Spooky Bottoms: a flexing muscle hero and a glamorous skeleton diva in a feather boa
+    spookyPair: (
+        <>
+            {/* Hero: double-biceps flex, quiff, tiny loincloth */}
+            <circle cx="27" cy="20" r="7" className="deck-glass" />
+            <path d="M21 16 q2 -9 11 -6 q-3 1 -2 4 z" className="deck-solid" />
+            <path d="M13 30 Q27 26 41 30 L34 55 H20 Z" className="deck-glass" />
+            <path d="M19 36 q4 3 8 0 q4 3 8 0" className="deck-shine" />
+            <path d="M25 43 h4 M25 48 h4" className="deck-shine" />
+            <path d="M14 31 Q5 31 6 23 L8 13" className="deck-line" />
+            <path d="M40 31 Q49 31 48 23 L46 13" className="deck-line" />
+            <ellipse cx="9" cy="25" rx="4.5" ry="3.5" className="deck-solid" />
+            <ellipse cx="45" cy="25" rx="4.5" ry="3.5" className="deck-solid" />
+            <path d="M19 55 H35 L33 67 Q27 62 21 67 Z" className="deck-glass" />
+            <path d="M23 68 L21 91 M31 68 L33 91" className="deck-line" />
+            <path d="M49 72 c-4 -4 -10 0 -6 5 l6 6 l6 -6 c4 -5 -2 -9 -6 -5 z" className="deck-solid" />
+            {/* Skeleton diva: lashes, boa, hand on hip */}
+            <circle cx="73" cy="20" r="9" className="deck-glass" />
+            <circle cx="69.5" cy="19" r="2.2" className="deck-solid" />
+            <circle cx="76.5" cy="19" r="2.2" className="deck-solid" />
+            <path d="M67 15.5 l-2 -2 M69 14.5 l-1 -2.5 M79 15.5 l2 -2 M77 14.5 l1 -2.5" className="deck-shine" />
+            <path d="M70 25 q3 2 6 0" className="deck-shine" />
+            <path d="M73 29 V58" className="deck-shine" />
+            <path d="M66 36 q7 3 14 0 M66 42 q7 3 14 0 M67 48 q6 3 12 0" className="deck-shine" />
+            <path d="M66 58 q7 -5 14 0 q-7 6 -14 0 z" className="deck-glass" />
+            <path d="M80 34 L88 44 L80 54" className="deck-shine" />
+            <path d="M65 35 Q58 33 57 24 q1 -4 5 -3" className="deck-shine" />
+            <path d="M69 61 L64 90 M77 61 L82 90" className="deck-shine" />
+            <g className="deck-solid">
+            <circle cx="62" cy="31" r="3.2" /><circle cx="66" cy="29" r="3.2" /><circle cx="70" cy="30" r="3.2" /><circle cx="74" cy="30" r="3.2" /><circle cx="78" cy="29" r="3.2" /><circle cx="82" cy="31" r="3.2" />
+            <circle cx="85" cy="35" r="3" /><circle cx="87" cy="40" r="2.8" /><circle cx="88" cy="45" r="2.6" /><circle cx="59" cy="34" r="3" /><circle cx="58" cy="39" r="2.8" /><circle cx="58" cy="44" r="2.6" />
+            </g>
+        </>
+    ),
     // Jack-o'-lantern
     halloween: (
         <>
