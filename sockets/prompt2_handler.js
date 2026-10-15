@@ -1,17 +1,21 @@
 import { randomUUID } from "crypto";
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { recordPromptRound } from "../db/recordPromptRound.js";
+import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 
 const activePrompt2Rooms = {}; 
 
 const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds) => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    let randomLetters = '';
-    for (let i = 0; i < 3; i++) {
-        const randomIndex = Math.floor(Math.random() * alphabet.length);
-        randomLetters += alphabet.charAt(randomIndex);
-    }
-    const finalRoomCode = `P${randomLetters}`;
+    let finalRoomCode;
+    do {   // skip codes that belong to Cast Around Bottom's list
+        let randomLetters = '';
+        for (let i = 0; i < 3; i++) {
+            const randomIndex = Math.floor(Math.random() * alphabet.length);
+            randomLetters += alphabet.charAt(randomIndex);
+        }
+        finalRoomCode = `P${randomLetters}`;
+    } while (isCastAroundBottomListCode(finalRoomCode));
     
     roomsObject[finalRoomCode] = {
         roomCode: finalRoomCode,

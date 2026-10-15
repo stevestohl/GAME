@@ -15,7 +15,7 @@ const enterFullscreen = async () => {
 
 export function handleCreateCouchCast(playerName, navigate, setIsCreatingRoom, expansion = 'core', totalRounds = 3) {
     const cleanName = 'Caster';
-    console.log(`Request Couch Cast Room creation from ${cleanName} (deck: ${expansion}, rounds: ${totalRounds})`);
+    console.log(`Request Cast Around Bottom Room creation from ${cleanName} (deck: ${expansion}, rounds: ${totalRounds})`);
 
     // Trigger fullscreen without locking orientation or scroll
     enterFullscreen();
@@ -51,7 +51,7 @@ export function handleCreateCouchCast(playerName, navigate, setIsCreatingRoom, e
         document.body.classList.remove('modal-open');
         document.body.style.paddingRight = '';
 
-        navigate(`/couchcast?room=${roomCode}&role=caster&name=${encodeURIComponent(cleanName)}`);
+        navigate(`/cast-around-bottom?room=${roomCode}&role=caster&name=${encodeURIComponent(cleanName)}`);
     });
 
     // Handle Connection

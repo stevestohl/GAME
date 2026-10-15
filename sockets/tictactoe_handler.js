@@ -1,14 +1,18 @@
+import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 // In-memory state storage for Tic-Tac-Toe game rooms
 const activeTictactoeRooms = {};
 
 const generateTttRoomCode = () => {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; 
-  let code = '';
-  for (let i = 0; i < 3; i++) {
-    const randomIndex = Math.floor(Math.random() * alphabet.length);
-    code += alphabet.charAt(randomIndex);
-  }
-  return `T${code}`;
+  let code;
+  do {   // skip codes that belong to Cast Around Bottom's list
+    code = 'T';
+    for (let i = 0; i < 3; i++) {
+      const randomIndex = Math.floor(Math.random() * alphabet.length);
+      code += alphabet.charAt(randomIndex);
+    }
+  } while (isCastAroundBottomListCode(code));
+  return code;
 };
 
 export default function registerTicTacToeNamespace(namespace) {

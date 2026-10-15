@@ -238,7 +238,7 @@ useEffect(() => {
         case 'rules':
             return (
                 <Container className="mt-5 pt-4 text-center">
-                    <h1 className="text-primary fw-bold mb-3">Welcome to Couch Cast!</h1>
+                    <h1 className="text-primary fw-bold mb-3">Welcome to Cast Around Bottom!</h1>
                     <h4 className="text-muted fw-normal">Keep your eyes on the TV to learn how to play.</h4>
                     <Spinner animation="grow" variant="warning" className="mt-5" />
                 </Container>

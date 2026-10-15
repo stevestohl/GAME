@@ -74,15 +74,20 @@
 /* Full-screen layer so he can run edge to edge without causing sideways scroll */
 .bb-stage {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
   overflow: hidden;
   pointer-events: none;
   z-index: 9999;
 }
 .bb-runner {
   position: absolute;
-  transform: translateX(var(--bb-from));
-  animation: bbRun var(--bb-run-ms, 3400ms) ease-in-out forwards;
+  /* No off-screen resting transform: his resting spot is the grab point, so if
+     the run animation is delayed or skipped (e.g. iOS Low Power Mode) he still
+     shows up holding the pill. The run itself is driven from ButtonBurglar.jsx. */
+  will-change: transform;
 }
 .bb-bob {
   position: relative;
@@ -141,13 +146,6 @@
   100% { transform: translate(0, 0) rotate(0deg) scaleX(-1); }
 }
 
-/* Sprint in, pause to grab, sprint off */
-@keyframes bbRun {
-  0%   { transform: translateX(var(--bb-from)); }
-  35%  { transform: translateX(0); }
-  48%  { transform: translateX(0); }
-  100% { transform: translateX(var(--bb-to)); }
-}
 /* Little running bounce */
 @keyframes bbBob {
   0%, 100% { transform: translateY(0) rotate(-2deg); }
@@ -251,6 +249,12 @@
 /* The card inside sits flush against the border (overrides the site-wide .card margin) */
 .shining-border-wrapper > .card {
   margin: 0;
+}
+
+/* 🍑 Cast Around Bottom: the shimmer runs hot pink and violet */
+[data-gt-theme="couchcast"] .shining-border-wrapper::before {
+  background: linear-gradient(270deg, #ff2e88, #2a0b45, #ff8fd0, #7a1fd6, #12061f);
+  background-size: 400% 400%;
 }
 
 /* 🎃 Halloween deck: the shimmer runs purple and black instead of blue */
@@ -862,6 +866,19 @@
     --gt-ice:      #ffe9c2;
     --gt-bg-accent: #8a3fd0;
     --gt-bg-vignette: rgba(45, 12, 0, 0.5);
+}
+
+/* 🍑 Cast Around Bottom: late-night club, deep purple with hot-pink and violet glows */
+.gt-bg.theme-couchcast {
+    --gt-floater:  #ffc2e6;
+    --gt-navy:     #12061f;
+    --gt-blue-800: #2a0b45;
+    --gt-blue-500: #4b1475;
+    --gt-blue-400: #6a1fa3;
+    --gt-blue-300: #ff2e88;
+    --gt-ice:      #b46cff;
+    --gt-bg-accent: #ff4fd8;
+    --gt-bg-vignette: rgba(10, 0, 20, 0.55);
 }
 
 /* 🐾 Animals deck: same recipe, forest-green palette */

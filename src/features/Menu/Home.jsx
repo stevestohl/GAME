@@ -45,9 +45,9 @@ function GameRow({ title, players, description, flip, children }) {
 const GAMES = [
     {
         id: 'couchcast',
-        title: 'Cast Around Btm',
+        title: 'Cast Around Bottom',
         players: '3+ players',
-        to: '/couchcast-decks',
+        to: '/cast-around-bottom-decks',
         description: "A fill-in-the-blank party game for the big screen. A rotating judge picks a prompt and everyone secretly plays their best card from their phone. Cast one extra device to the TV as the main screen.",
     },
     {
@@ -69,7 +69,7 @@ const GAMES = [
         title: 'Prompt 2',
         players: '3+ players',
         to: '/prompt2-create',
-        description: 'All the fun of Couch Cast, no TV required. A rotating judge picks a prompt, everyone plays their best card, and the whole game runs right on your phones.',
+        description: 'All the fun of Cast Around Bottom, no TV required. A rotating judge picks a prompt, everyone plays their best card, and the whole game runs right on your phones.',
     },
     {
         id: 'tictactoe',

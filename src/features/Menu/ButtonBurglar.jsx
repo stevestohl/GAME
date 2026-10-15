@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import burglarImg from '../../assets/logos/Burglar_Pink.png';
 import { SNEAK_START_MS, SNEAK_MS } from './SneakyBurglar.jsx';
 
@@ -20,6 +20,24 @@ const FIST_Y = 0.49;
 export default function ButtonBurglar({ targetRef, onSteal }) {
     const [run, setRun] = useState(null);       // { left, top, from, to }
     const [hasLoot, setHasLoot] = useState(false);
+    const runnerRef = useRef(null);
+
+    // Drive the run with the Web Animations API using plain pixel values
+    // (no CSS variables inside keyframes, which older iOS WebKit mishandles).
+    useLayoutEffect(() => {
+        const el = runnerRef.current;
+        if (!run || !el || typeof el.animate !== 'function') return;
+        const anim = el.animate(
+            [
+                { transform: `translateX(${run.from}px)`, offset: 0 },
+                { transform: 'translateX(0px)', offset: 0.35 },
+                { transform: 'translateX(0px)', offset: 0.48 },
+                { transform: `translateX(${run.to}px)`, offset: 1 },
+            ],
+            { duration: RUN_MS, easing: 'ease-in-out', fill: 'forwards' }
+        );
+        return () => anim.cancel();
+    }, [run]);
 
     useEffect(() => {
         // Respect people who have reduced motion turned on
@@ -63,14 +81,12 @@ export default function ButtonBurglar({ targetRef, onSteal }) {
         <div className="bb-stage" aria-hidden="true">
             <div
                 className="bb-runner"
+                ref={runnerRef}
                 style={{
                     left: `${run.left}px`,
                     top: `${run.top}px`,
                     width: `${WIDTH}px`,
                     height: `${HEIGHT}px`,
-                    '--bb-from': `${run.from}px`,
-                    '--bb-to': `${run.to}px`,
-                    '--bb-run-ms': `${RUN_MS}ms`,
                 }}
             >
                 <div className="bb-bob">

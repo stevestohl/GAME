@@ -1,7 +1,8 @@
-// Couch-Cast will share the same database and model as Prompt2
+// Cast Around Bottom (code name: Couch Cast / couchcast) will share the same database and model as Prompt2
 import { randomUUID } from "crypto"
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js"
 import { recordPromptRound } from "../db/recordPromptRound.js"
+import { LISTED_ROOM_CODES, INVALID_LISTED_CODES, isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 
 // HELPER: Strips out Node.js objects so Socket.IO doesn't crash!
 const getSafeRoom = (room) => {
@@ -36,16 +37,37 @@ const findRoomBySocket = (socketId) => {
     return Object.values(activeCCRooms).find(room => room.players[socketId]);
 };
 
-const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds) => {
+// --- Room codes ---
+// Hand-picked codes come from castAroundBottomRoomCodes.js (any first letter).
+// Codes the server makes up itself always start with "C".
+INVALID_LISTED_CODES.forEach(code =>
+    console.warn(`[Room Codes] Skipping "${code}" in castAroundBottomRoomCodes.js: codes must be exactly 4 letters.`)
+);
+const PRESET_ROOM_CODES = LISTED_ROOM_CODES;
+
+// A random code in the usual pattern: C plus three letters, never one already in use
+const makeRandomRoomCode = (roomsObject) => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    let randomLetters = '';
-    
-    for (let i = 0; i < 3; i++) {
-        const randomIndex = Math.floor(Math.random() * alphabet.length);
-        randomLetters += alphabet.charAt(randomIndex);
+    let code;
+    do {
+        code = 'C';
+        for (let i = 0; i < 3; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+    } while (roomsObject[code] || isCastAroundBottomListCode(code));
+    return code;
+};
+
+// Pick a free code from the list at random; once every listed code is taken, make one up
+const pickRoomCode = (roomsObject) => {
+    const freeCodes = PRESET_ROOM_CODES.filter(code => !roomsObject[code]);
+    if (freeCodes.length > 0) {
+        return freeCodes[Math.floor(Math.random() * freeCodes.length)];
     }
-    
-    const finalRoomCode = `C${randomLetters}`;
+    console.log('[Room Codes] Every listed code is in use, so making up a random one.');
+    return makeRandomRoomCode(roomsObject);
+};
+
+const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds) => {
+    const finalRoomCode = pickRoomCode(roomsObject);
     
     roomsObject[finalRoomCode] = {
         roomCode: finalRoomCode,

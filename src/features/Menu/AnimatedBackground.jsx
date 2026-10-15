@@ -8,7 +8,7 @@ import { useBackgroundTheme } from './backgroundTheme.js';
  * any screen and weighs almost nothing. Render it once, near the top of App.
  *
  * Games can swap the floating icons and colours with a theme
- * (see backgroundTheme.js): Couch Cast gets couches, gavels and cast screens,
+ * (see backgroundTheme.js): Cast Around Bottom gets disco balls, wigs, heels and cocktails,
  * its Halloween deck goes orange with pumpkins and ghosts.
  */
 
@@ -54,24 +54,96 @@ const ICONS = {
         </>
     ),
 
-    // 🛋️ Couch Cast
-    couch: (
+    // 🍑 Cast Around Bottom
+    // Douche bulb
+    douche: (
         <>
-            <path d="M22 52 V36 a10 10 0 0 1 10 -10 H68 a10 10 0 0 1 10 10 V52" />
-            <path d="M10 56 a8 8 0 0 1 16 0 V64 H74 V56 a8 8 0 0 1 16 0 V78 H10 Z" />
-            <path d="M50 28 V64" />
-            <path d="M20 78 V86 M80 78 V86" />
+            <path d="M50 34 C28 34 18 52 20 68 C22 84 36 92 50 92 C64 92 78 84 80 68 C82 52 72 34 50 34 Z" />
+            <path d="M44 34 V24 H56 V34" />
+            <path d="M47 24 L49 6 H51 L53 24" />
+            <path d="M34 56 q4 -8 12 -10" />
         </>
     ),
-    gavel: (
+    // Drag queen: big hair, lashes, a lip
+    dragQueen: (
         <>
-            <g transform="rotate(-40 46 46)">
-                <rect x="24" y="16" width="44" height="24" rx="6" />
-                <rect x="42" y="40" width="8" height="46" rx="4" />
-            </g>
-            <rect x="54" y="80" width="38" height="10" rx="4" />
+            <path d="M30 62 C14 58 10 34 24 22 C34 10 56 6 70 16 C86 26 90 48 78 62" />
+            <path d="M36 46 C36 34 44 28 52 28 C62 28 68 36 68 48 C68 62 60 72 52 72 C42 72 36 60 36 46 Z" />
+            <path d="M42 44 q5 -4 10 0 M56 44 q5 -4 10 0" />
+            <path d="M41 42 l-3 -3 M44 40 l-2 -4 M67 42 l3 -3 M64 40 l2 -4" />
+            <path d="M46 58 q6 -4 12 0 q-6 6 -12 0 z" className="gt-icon-dot" />
+            <path d="M44 72 L40 92 M60 72 L64 92" />
+            <circle cx="34" cy="54" r="3" className="gt-icon-dot" />
+            <circle cx="70" cy="54" r="3" className="gt-icon-dot" />
         </>
     ),
+    // Cocktail coupe with a cherry
+    coupe: (
+        <>
+            <path d="M14 30 H86 C84 52 68 60 50 60 C32 60 16 52 14 30 Z" />
+            <path d="M18 40 H82" />
+            <path d="M50 60 V86" />
+            <path d="M32 90 H68" />
+            <circle cx="74" cy="22" r="7" />
+            <path d="M74 15 q2 -10 10 -12" />
+        </>
+    ),
+    // Big wig
+    wig: (
+        <>
+            <path d="M50 10 C26 10 16 28 18 48 C14 58 14 72 22 82 C26 74 30 72 32 64 C30 56 32 44 40 36 C48 46 62 46 70 38 C72 48 70 58 68 64 C70 72 74 74 78 82 C86 72 86 58 82 48 C84 28 74 10 50 10 Z" />
+            <path d="M30 26 q8 -6 14 2 q6 -8 14 -2 q8 -6 14 2" />
+            <path d="M20 62 q6 4 4 12 M80 62 q-6 4 -4 12" />
+        </>
+    ),
+    // Disco ball with a sparkle
+    discoBall: (
+        <>
+            <path d="M50 4 V18" />
+            <circle cx="50" cy="56" r="36" />
+            <ellipse cx="50" cy="56" rx="16" ry="36" />
+            <path d="M50 20 V92" />
+            <path d="M14 56 H86" />
+            <path d="M20 38 H80 M20 74 H80" />
+            <path d="M84 18 l3 7 7 3 -7 3 -3 7 -3 -7 -7 -3 7 -3 z" className="gt-icon-dot" />
+        </>
+    ),
+    // Stiletto
+    heel: (
+        <>
+            <path d="M8 86 Q8 74 24 72 Q40 70 52 56 Q62 44 74 40 Q86 38 88 46 L86 52 Q76 54 72 62 L70 64 Q56 82 40 86 Z" />
+            <path d="M74 58 L78 90 H72 L70 64" />
+            <path d="M50 58 Q60 62 70 50" />
+        </>
+    ),
+    // Lipstick
+    lipstick: (
+        <>
+            <rect x="32" y="56" width="36" height="38" rx="4" />
+            <path d="M36 56 V40 H64 V56" />
+            <path d="M40 40 V22 L60 12 V40" />
+            <path d="M32 66 H68" />
+        </>
+    ),
+    // Peach
+    peach: (
+        <>
+            <path d="M50 34 C42 18 12 20 14 50 C16 74 38 86 50 76 C62 86 84 74 86 50 C88 20 58 18 50 34 Z" />
+            <path d="M50 36 Q46 56 50 74" />
+            <path d="M48 22 Q36 8 24 14 Q34 26 48 22 Z" />
+            <path d="M52 26 Q66 12 80 18 Q68 32 52 26 Z" />
+        </>
+    ),
+    // Hand fan, for the reveal
+    fan: (
+        <>
+            <path d="M50 86 L12 40 C24 20 76 20 88 40 Z" />
+            <path d="M50 86 L26 30 M50 86 L42 25 M50 86 L58 25 M50 86 L74 30" />
+            <circle cx="50" cy="86" r="4" className="gt-icon-dot" />
+        </>
+    ),
+
+    // 📺 Shared by the cast games
     castScreen: (
         <>
             <rect x="8" y="16" width="84" height="58" rx="8" />
@@ -181,15 +253,17 @@ const FLOATERS = [
     { icon: 'star',       top: '6%',  left: '42%', size: 44,  dur: 28, delay: -18, rot: 10 },
 ];
 
+// Cast Around Bottom (theme key is still 'couchcast' inside the code)
 const COUCHCAST_FLOATERS = [
-    { icon: 'couch',      top: '12%', left: '3%',  size: 180, dur: 38, delay: 0,   rot: -10 },
-    { icon: 'castScreen', top: '60%', left: '78%', size: 190, dur: 44, delay: -8,  rot: 12 },
-    { icon: 'gavel',      top: '68%', left: '5%',  size: 130, dur: 36, delay: -14, rot: 8 },
-    { icon: 'phone',      top: '8%',  left: '82%', size: 130, dur: 48, delay: -20, rot: -14 },
-    { icon: 'star',       top: '42%', left: '91%', size: 60,  dur: 30, delay: -5,  rot: 0 },
-    { icon: 'bubble',     top: '38%', left: '-1%', size: 110, dur: 42, delay: -26, rot: 6 },
-    { icon: 'card',       top: '84%', left: '44%', size: 100, dur: 40, delay: -12, rot: -18 },
-    { icon: 'gavel',      top: '4%',  left: '44%', size: 70,  dur: 34, delay: -18, rot: 20 },
+    { icon: 'discoBall', top: '10%', left: '3%',  size: 170, dur: 38, delay: 0,   rot: -8 },
+    { icon: 'dragQueen', top: '58%', left: '78%', size: 190, dur: 44, delay: -8,  rot: 8 },
+    { icon: 'coupe',     top: '68%', left: '5%',  size: 130, dur: 36, delay: -14, rot: 10 },
+    { icon: 'wig',       top: '8%',  left: '82%', size: 140, dur: 48, delay: -20, rot: -12 },
+    { icon: 'douche',    top: '40%', left: '91%', size: 80,  dur: 30, delay: -5,  rot: 14 },
+    { icon: 'heel',      top: '36%', left: '-1%', size: 120, dur: 42, delay: -26, rot: -6 },
+    { icon: 'peach',     top: '84%', left: '44%', size: 100, dur: 40, delay: -12, rot: -14 },
+    { icon: 'lipstick',  top: '4%',  left: '44%', size: 70,  dur: 34, delay: -18, rot: 18 },
+    { icon: 'fan',       top: '86%', left: '84%', size: 80,  dur: 39, delay: -22, rot: -18 },
 ];
 
 const HALLOWEEN_FLOATERS = [

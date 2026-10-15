@@ -9,8 +9,8 @@ import RoundsPicker from '../Menu/RoundsPicker.jsx';
 import DeckCard from '../Menu/DeckCard.jsx';
 
 /**
- * 🛋️ Couch Cast deck selection.
- * Sits between the home page button and the game: shows what Couch Cast is,
+ * 🛋️ Cast Around Bottom deck selection.
+ * Sits between the home page button and the game: shows what Cast Around Bottom is,
  * then lets the caster pick which card deck (expansion) the room will use.
  */
 export default function CouchCastDeckSelect() {
@@ -34,7 +34,7 @@ export default function CouchCastDeckSelect() {
         <div className="page-container">
             <Card className='main-card'>
                 <Card.Header className="main-card-header">
-                    Couch Cast
+                    Cast Around Bottom
                 </Card.Header>
 
                 <Card.Body className='p-2'>
@@ -47,7 +47,7 @@ export default function CouchCastDeckSelect() {
                                 </Col>
                                 <Col xs={8} className="text-start">
                                     <div className="fw-bold mb-1">
-                                        Couch Cast
+                                        Cast Around Bottom
                                         <span className="text-muted fw-normal small ms-2">3+ players</span>
                                     </div>
                                     <div className="small text-secondary lh-sm">
@@ -86,7 +86,7 @@ export default function CouchCastDeckSelect() {
                                     index={i}
                                     disabled={isCreatingRoom}
                                     onClick={() => handleCreateCouchCast(null, navigate, setIsCreatingRoom, deck.id, totalRounds)}
-                                    ariaLabel={`Create a Couch Cast room with the ${deck.title} deck`}
+                                    ariaLabel={`Create a Cast Around Bottom room with the ${deck.title} deck`}
                                 />
                             </Col>
                         ))}

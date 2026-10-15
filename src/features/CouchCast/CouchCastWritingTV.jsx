@@ -62,7 +62,7 @@ export default function CouchCastWritingTV({ currentPrompt, endTime, players, ho
                         <path d="M16 1H8C6.9 1 6 1.9 6 3V21C6 22.1 6.9 23 8 23H16C17.1 23 18 22.1 18 21V3C18 1.9 17.1 1 16 1ZM16 19H8V5H16V19Z" />
                     </svg>
                     <h2 className="fw-bold mb-3">Rotate Your Device</h2>
-                    <p className="fs-5">Couch Cast is best experienced in landscape mode!</p>
+                    <p className="fs-5">Cast Around Bottom is best experienced in landscape mode!</p>
                 </div>
             )}            
             

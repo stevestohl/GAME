@@ -9,13 +9,15 @@ import React from 'react';
  */
 
 const ICONS = {
-    // Couch with cast waves
+    // A cheeky peach (two round cheeks), with cast waves and a sparkle
     couchcast: (
         <>
-            <path d="M70 78 V64 a9 9 0 0 1 9 -9 H121 a9 9 0 0 1 9 9 V78" />
-            <path d="M58 82 a7 7 0 0 1 14 0 V90 H128 V82 a7 7 0 0 1 14 0 V104 H58 Z" />
-            <path d="M68 104 V112 M132 104 V112" />
-            <path d="M92 44 a8 8 0 0 1 8 8 M92 34 a18 18 0 0 1 18 18" />
+            <path d="M100 64 C90 44 50 46 52 82 C54 108 82 120 100 106 C118 120 146 108 148 82 C150 46 110 44 100 64 Z" />
+            <path d="M100 66 Q95 86 100 104" />
+            <path d="M96 46 Q80 30 68 40 Q82 52 96 46 Z" />
+            <path d="M100 50 Q116 34 130 42 Q116 56 100 50 Z" />
+            <path d="M150 46 a10 10 0 0 1 10 10 M150 36 a20 20 0 0 1 20 20" />
+            <path d="M40 96 q2 8 9 9 q-7 1 -9 9 q-2 -8 -9 -9 q7 -1 9 -9 z" strokeWidth="3" />
         </>
     ),
     // TV with a question mark and cast waves
@@ -60,7 +62,7 @@ const ICONS = {
 };
 
 const LABELS = {
-    couchcast: 'Couch Cast',
+    couchcast: 'Cast Around Bottom',
     triviacast: 'Trivia Cast',
     trivia: 'Trivia',
     prompt2: 'Prompt 2',
@@ -68,19 +70,32 @@ const LABELS = {
     join: 'Join Room',
 };
 
+// Tiles that break from the usual pink-to-orange
+const GRADIENTS = {
+    couchcast: ['#ff2e88', '#7a1fd6'],   // hot pink into late-night purple
+};
+const DEFAULT_GRADIENT = ['#ff4f9a', '#ff8a3d'];
+
+// Names too long for one line on the square tile get split over two
+const TILE_LINES = {
+    couchcast: ['Cast Around', 'Bottom'],
+};
+
 const FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif";
 
 export default function GameTile({ game, wide = false, className = 'w-100 h-100', style }) {
     const label = LABELS[game] || game;
     const gradientId = `tileBg-${game}`;
+    const [colorFrom, colorTo] = GRADIENTS[game] || DEFAULT_GRADIENT;
+    const lines = TILE_LINES[game];
 
     if (wide) {
         return (
             <svg viewBox="0 0 480 100" className={className} style={{ display: 'block', ...style }} role="img" aria-label={label} preserveAspectRatio="xMidYMid slice">
                 <defs>
                     <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="0">
-                        <stop offset="0" stopColor="#ff4f9a" />
-                        <stop offset="1" stopColor="#ff8a3d" />
+                        <stop offset="0" stopColor={colorFrom} />
+                        <stop offset="1" stopColor={colorTo} />
                     </linearGradient>
                 </defs>
                 <rect width="480" height="100" fill={`url(#${gradientId})`} />
@@ -104,17 +119,25 @@ export default function GameTile({ game, wide = false, className = 'w-100 h-100'
         <svg viewBox="0 0 200 200" className={className} style={{ display: 'block', ...style }} role="img" aria-label={label}>
             <defs>
                 <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0" stopColor="#ff4f9a" />
-                    <stop offset="1" stopColor="#ff8a3d" />
+                    <stop offset="0" stopColor={colorFrom} />
+                    <stop offset="1" stopColor={colorTo} />
                 </linearGradient>
             </defs>
             <rect width="200" height="200" fill={`url(#${gradientId})`} />
             <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
                 {ICONS[game]}
             </g>
-            <text x="100" y="160" textAnchor="middle" fill="#fff" fontSize="25" fontWeight="700" fontFamily={FONT}>
-                {label}
-            </text>
+            {lines ? (
+                <text x="100" y="150" textAnchor="middle" fill="#fff" fontSize="23" fontWeight="700" fontFamily={FONT}>
+                    {lines.map((line, i) => (
+                        <tspan key={line} x="100" dy={i === 0 ? 0 : 26}>{line}</tspan>
+                    ))}
+                </text>
+            ) : (
+                <text x="100" y="160" textAnchor="middle" fill="#fff" fontSize="25" fontWeight="700" fontFamily={FONT}>
+                    {label}
+                </text>
+            )}
         </svg>
     );
 }

@@ -5,7 +5,7 @@ import { speak, stopVoice } from '../../voice.js';
 
 // 🎙️ What the host voice says while the rules are on screen
 export const RULES_NARRATION = [
-    "Welcome to Couch Cast! The fill-in-the-blank party game, with a rotating judge.",
+    "Welcome to Cast Around Bottom! The fill-in-the-blank party game, with a rotating judge.",
     "Here's how it works. Each round, the judge picks one of three prompts to set the vibe. Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.",
     "Then the judge crowns the winner. Let's get started!",
 ];
@@ -77,7 +77,7 @@ export default function CouchCastRules({ roomCode }) {
                         <path d="M16 1H8C6.9 1 6 1.9 6 3V21C6 22.1 6.9 23 8 23H16C17.1 23 18 22.1 18 21V3C18 1.9 17.1 1 16 1ZM16 19H8V5H16V19Z" />
                     </svg>
                     <h2 className="fw-bold mb-3">Rotate Your Device</h2>
-                    <p className="fs-5">Couch Cast is best experienced in landscape mode!</p>
+                    <p className="fs-5">Cast Around Bottom is best experienced in landscape mode!</p>
                 </div>
             )}
             
@@ -85,7 +85,7 @@ export default function CouchCastRules({ roomCode }) {
                 
                 {/* Main Header */}
                 <h2 className="fullscreen-gameplay-header text-center">
-                    How To Play Couch Cast!
+                    How To Play Cast Around Bottom!
                 </h2>
 
                 {/* --- TWO COLUMN ROW STARTS HERE --- */}

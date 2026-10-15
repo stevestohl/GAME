@@ -4,6 +4,7 @@
 import { randomUUID } from "crypto";
 import { drawTriviaQuestions, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import TriviaAnswer from "../models/TriviaAnswer.js";
+import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js";
 
 const activeTCRooms = {};
 
@@ -74,7 +75,7 @@ const makeRoomCode = () => {
     do {
         code = 'Q';
         for (let i = 0; i < 3; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
-    } while (activeTCRooms[code]);
+    } while (activeTCRooms[code] || isCastAroundBottomListCode(code));   // also skip Cast Around Bottom's list
     return code;
 };
 

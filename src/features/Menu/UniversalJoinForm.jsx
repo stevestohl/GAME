@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, Form, Button, Alert, InputGroup, Toast, ToastContainer } from 'react-bootstrap';
+import { isCastAroundBottomListCode } from '../../../sockets/castAroundBottomRoomCodes.js';
 import { getRandomFunnyName } from '../../funnyNames.js';
 
 export default function UniversalJoinScreen() {
@@ -51,9 +52,13 @@ export default function UniversalJoinScreen() {
         const prefix = code.charAt(0);
         let targetRoute = '';
 
-        switch (prefix) {
+        // Hand-picked Cast Around Bottom codes can start with any letter, so check those first
+        const game = isCastAroundBottomListCode(code) ? 'CAB' : prefix;
+
+        switch (game) {
+            case 'CAB':
             case 'C':
-                targetRoute = `/couchcast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
+                targetRoute = `/cast-around-bottom?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
             case 'Q':
                 targetRoute = `/triviacast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;

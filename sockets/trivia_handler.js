@@ -1,4 +1,5 @@
 import { drawTriviaQuestions, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
+import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 /**
  * trivia_handler.js
  * Manages game state, answer validation, and score tracking.
@@ -12,14 +13,15 @@ const DEFAULT_QUESTIONS = 5;
 
 const createRoomLogic = (socket, roomsObject, expansion, totalRounds) => {  
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; 
-    let randomLetters = '';
-    
-    for (let i = 0; i < 3; i++) {
-        const randomIndex = Math.floor(Math.random() * alphabet.length);
-        randomLetters += alphabet.charAt(randomIndex);
-    }
-    
-    const finalRoomCode = `R${randomLetters}`;
+    let finalRoomCode;
+    do {   // skip codes that belong to Cast Around Bottom's list
+        let randomLetters = '';
+        for (let i = 0; i < 3; i++) {
+            const randomIndex = Math.floor(Math.random() * alphabet.length);
+            randomLetters += alphabet.charAt(randomIndex);
+        }
+        finalRoomCode = `R${randomLetters}`;
+    } while (isCastAroundBottomListCode(finalRoomCode));
     
     roomsObject[finalRoomCode] = {
         roomCode: finalRoomCode,
