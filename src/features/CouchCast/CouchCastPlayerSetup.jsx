@@ -221,7 +221,8 @@ useEffect(() => {
                             {isHost ? (
                                 <div className="p-3 border border-warning rounded bg-white shadow-sm">
                                     <p className="fw-bold text-dark mb-3">👑 You are the Room Leader</p>
-                                    <Button variant="success" size="lg" className="w-100 fw-bold py-3 fs-5 shadow-sm" onClick={handleStartGame}>
+                                    {/* Basic Bitch deck: pink (primary) to match its colours; Spooky Bottoms keeps green */}
+                                    <Button variant={roomData.expansion === 'halloween' ? 'success' : 'primary'} size="lg" className="w-100 fw-bold py-3 fs-5 shadow-sm" onClick={handleStartGame}>
                                         All in!
                                     </Button>
                                 </div>

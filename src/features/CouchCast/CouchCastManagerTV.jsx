@@ -89,8 +89,9 @@ export default function CouchCastManager() {
         } else if (voiceMoment.startsWith('prompt')) {
             speak([VOICE_PROMPT_INTRO, promptText], code);
         } else if (voiceMoment.startsWith('winner')) {
-            const { playerName, answer } = roundResults.winningSubmission;
-            speak([VOICE_WINNER_INTRO, `${answer} That one came from ${playerName}!`], code);
+            // Only prompts are read aloud, never the answers: just name the winner
+            const { playerName } = roundResults.winningSubmission;
+            speak([VOICE_WINNER_INTRO, `${playerName}!`], code);
             // Get the next judge's line ready while the confetti falls
             if (!roundResults.isGameOver && roundResults.nextHostName) preloadVoice(vibeLine(roundResults.nextHostName), code);
         } else if (voiceMoment === 'game-over') {
