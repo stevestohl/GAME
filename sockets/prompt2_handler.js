@@ -2,6 +2,7 @@ import { randomUUID } from "crypto";
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { recordPromptRound } from "../db/recordPromptRound.js";
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
+import { startRoomJanitor } from "./roomJanitor.js";
 
 const activePrompt2Rooms = {}; 
 
@@ -15,7 +16,7 @@ const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds
             randomLetters += alphabet.charAt(randomIndex);
         }
         finalRoomCode = `P${randomLetters}`;
-    } while (isCastAroundBottomListCode(finalRoomCode));
+    } while (isCastAroundBottomListCode(finalRoomCode) || roomsObject[finalRoomCode]);   // ...and codes already being played
     
     roomsObject[finalRoomCode] = {
         roomCode: finalRoomCode,
@@ -45,6 +46,14 @@ const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds
 };
 
 export default function registerPrompt2Namespace(promptNS) {
+    // 🧹 Close rooms that are empty, finished or idle
+    startRoomJanitor({
+        label: 'Prompt 2',
+        namespace: promptNS,
+        rooms: activePrompt2Rooms,
+        isFinished: (room) => room.gameState === 'scoreboard',
+    });
+
     promptNS.on('connection', (socket) => {
         console.log(`[Prompt2 Socket] Player connected: ${socket.id}`);
 

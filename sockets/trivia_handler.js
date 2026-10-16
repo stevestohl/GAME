@@ -1,5 +1,6 @@
 import { drawTriviaQuestions, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
+import { startRoomJanitor } from "./roomJanitor.js";
 /**
  * trivia_handler.js
  * Manages game state, answer validation, and score tracking.
@@ -21,7 +22,7 @@ const createRoomLogic = (socket, roomsObject, expansion, totalRounds) => {
             randomLetters += alphabet.charAt(randomIndex);
         }
         finalRoomCode = `R${randomLetters}`;
-    } while (isCastAroundBottomListCode(finalRoomCode));
+    } while (isCastAroundBottomListCode(finalRoomCode) || roomsObject[finalRoomCode]);   // ...and codes already being played
     
     roomsObject[finalRoomCode] = {
         roomCode: finalRoomCode,
@@ -40,6 +41,9 @@ const createRoomLogic = (socket, roomsObject, expansion, totalRounds) => {
 // 1. Primary Real-Time Namespace Handler (Default Export)
 // ============================================================
 export default function registerTriviaNamespace(namespace) {
+    // 🧹 Close rooms that are empty or idle
+    startRoomJanitor({ label: 'Trivia', namespace, rooms: activeRooms });
+
     namespace.on('connection', (socket) => {
         console.log(`Trivia User Connected: ${socket.id}`);
 

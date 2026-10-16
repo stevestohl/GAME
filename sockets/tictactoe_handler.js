@@ -1,4 +1,5 @@
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
+import { startRoomJanitor } from "./roomJanitor.js";
 // In-memory state storage for Tic-Tac-Toe game rooms
 const activeTictactoeRooms = {};
 
@@ -11,11 +12,14 @@ const generateTttRoomCode = () => {
       const randomIndex = Math.floor(Math.random() * alphabet.length);
       code += alphabet.charAt(randomIndex);
     }
-  } while (isCastAroundBottomListCode(code));
+  } while (isCastAroundBottomListCode(code) || activeTictactoeRooms[code]);   // ...and codes already being played
   return code;
 };
 
 export default function registerTicTacToeNamespace(namespace) {
+  // 🧹 Close rooms that are empty or idle
+  startRoomJanitor({ label: 'Tic-Tac-Toe', namespace, rooms: activeTictactoeRooms });
+
   namespace.on('connection', (socket) => {
     console.log("SERVER: A client reached the Tic-Tac-Toe engine!");
     

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto"
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js"
 import { recordPromptRound } from "../db/recordPromptRound.js"
 import { LISTED_ROOM_CODES, INVALID_LISTED_CODES, isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
+import { startRoomJanitor } from "./roomJanitor.js";
 
 // HELPER: Strips out Node.js objects so Socket.IO doesn't crash!
 const getSafeRoom = (room) => {
@@ -398,6 +399,15 @@ export default function registerCCNamespace(CCNS) {
             }
         });
     };
+
+    // 🧹 Close rooms that are empty, finished or idle
+    startRoomJanitor({
+        label: 'Couch Cast',
+        namespace: CCNS,
+        rooms: activeCCRooms,
+        isFinished: (room) => room.gameState === 'scoreboard' && room.currentRound >= room.totalRounds,
+        closeRoom,
+    });
 
     CCNS.on('connection', (socket) => {
         console.log(`[CastCouch Socket]\n Player Connected: ${socket.id}`);
