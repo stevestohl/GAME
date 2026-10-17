@@ -60,8 +60,14 @@ export default function UniversalJoinScreen() {
             case 'C':
                 targetRoute = `/cast-around-bottom?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
+            case 'L':   // The Gay Agenda Cast
+                targetRoute = `/gay-agenda-cast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
+                break;
+            case 'O':   // The Gay Agenda (phones only)
+                targetRoute = `/gay-agenda?room=${code}&name=${encodeURIComponent(playerName.trim())}`;
+                break;
             case 'Q':
-                targetRoute = `/triviacast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
+                targetRoute = `/questioning-cast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
             case 'P':
                 targetRoute = `/prompt2?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;

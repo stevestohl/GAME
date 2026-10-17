@@ -1,10 +1,11 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { MINIMUM_AGE } from '../../siteConfig.js';
 
 /**
  * 🧭 Frosted-glass navigation bar.
- * Brand on the left (takes you home), adults-only badge on the right.
+ * Brand on the left (takes you to Top Cast), section switcher and adults-only badge on the right.
+ * Links: /topcast (Top Cast, TV games) and /home (Games, phone-only games).
  */
 
 export const CakeIcon = () => (
@@ -16,11 +17,24 @@ export const CakeIcon = () => (
     </svg>
 );
 
+const CastIcon = () => (
+    <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
+        <path d="M3 8 V6 a2 2 0 0 1 2 -2 H19 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H14" />
+        <path d="M3 13 a6 6 0 0 1 6 6" />
+        <path d="M3 17 a2 2 0 0 1 2 2" />
+    </svg>
+);
+
+const LINKS = [
+    { to: '/topcast', label: 'Top Cast', Icon: CastIcon },
+    { to: '/home', label: 'Games', Icon: CakeIcon },
+];
+
 export default function NavBar() {
     return (
         <header className="gt-nav">
             <div className="gt-nav-inner">
-                <Link to="/home" className="gt-brand" aria-label="TopCake home">
+                <Link to="/topcast" className="gt-brand" aria-label="TopCake home">
                     <span className="gt-brand-mark">
                         <CakeIcon />
                     </span>
@@ -29,7 +43,21 @@ export default function NavBar() {
                     </span>
                 </Link>
 
-                <span className="gt-adult-chip" title="Adults only">{MINIMUM_AGE}+</span>
+                <div className="d-flex align-items-center gap-2">
+                    <nav className="gt-nav-pills" aria-label="Main">
+                        {LINKS.map(({ to, label, Icon }) => (
+                            <NavLink
+                                key={to}
+                                to={to}
+                                className={({ isActive }) => `gt-pill ${isActive ? 'active' : ''}`}
+                            >
+                                <Icon />
+                                <span className="gt-pill-label">{label}</span>
+                            </NavLink>
+                        ))}
+                    </nav>
+                    <span className="gt-adult-chip" title="Adults only">{MINIMUM_AGE}+</span>
+                </div>
             </div>
         </header>
     );

@@ -1,5 +1,5 @@
 // 🏆 What the narrator (and the scoreboard headline) says about the scores.
-// Shared by Couch Cast and Trivia Cast.
+// Shared by Cast Around Bottom and Questioning Cast.
 
 // When one player is ahead, the narrator rotates through these so it doesn't repeat itself
 const LEADER_LINES = [

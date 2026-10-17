@@ -9,8 +9,8 @@ import DeckCard from '../Menu/DeckCard.jsx';
 import RoundsPicker from '../Menu/RoundsPicker.jsx';
 
 /**
- * 📺❔ Trivia Cast setup.
- * Sits between the home page button and the game: says what Trivia Cast is,
+ * 📺❔ Questioning Cast setup.
+ * Sits between the home page button and the game: says what Questioning Cast is,
  * then the caster picks how many questions and which deck.
  */
 export default function TriviaCastDeckSelect() {
@@ -34,7 +34,7 @@ export default function TriviaCastDeckSelect() {
         <div className="page-container">
             <Card className='main-card'>
                 <Card.Header className="main-card-header">
-                    Trivia Cast
+                    Questioning Cast
                 </Card.Header>
 
                 <Card.Body className='p-2'>
@@ -47,7 +47,7 @@ export default function TriviaCastDeckSelect() {
                                 </Col>
                                 <Col xs={8} className="text-start">
                                     <div className="fw-bold mb-1">
-                                        Trivia Cast
+                                        Questioning Cast
                                         <span className="text-muted fw-normal small ms-2">2+ players</span>
                                     </div>
                                     <div className="small text-secondary lh-sm">
@@ -88,7 +88,7 @@ export default function TriviaCastDeckSelect() {
                                     index={i}
                                     disabled={isCreatingRoom}
                                     onClick={() => handleCreateTriviaCast(navigate, setIsCreatingRoom, deck.id, totalRounds)}
-                                    ariaLabel={`Create a Trivia Cast room with the ${deck.title} questions`}
+                                    ariaLabel={`Create a Questioning Cast room with the ${deck.title} questions`}
                                 />
                             </Col>
                         ))}
@@ -98,7 +98,7 @@ export default function TriviaCastDeckSelect() {
                         variant="outline-secondary"
                         className="w-100 fw-bold mt-3"
                         disabled={isCreatingRoom}
-                        onClick={() => navigate('/home')}
+                        onClick={() => navigate('/topcast')}
                     >
                         Back
                     </Button>

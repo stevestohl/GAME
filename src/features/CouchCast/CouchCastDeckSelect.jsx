@@ -3,7 +3,7 @@ import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import GameTile from '../Menu/GameTile.jsx';
 import { handleCreateCouchCast } from './CouchCastCreate.jsx';
-import { preloadLobbyMusic } from './lobbyMusic.js';
+import { preloadLobbyMusic, lobbyTrackFor } from './lobbyMusic.js';
 import { CAB_CARD_DECKS, ROUND_OPTIONS } from '../../cardDecks.js';
 import RoundsPicker from '../Menu/RoundsPicker.jsx';
 import DeckCard from '../Menu/DeckCard.jsx';
@@ -27,6 +27,7 @@ export default function CouchCastDeckSelect() {
 
     // Start downloading the lobby music now, so it plays the moment a deck is tapped
     useEffect(() => {
+        preloadLobbyMusic(lobbyTrackFor('castAroundBottom', 'core'));
         preloadLobbyMusic();
     }, []);
 
@@ -96,7 +97,7 @@ export default function CouchCastDeckSelect() {
                         variant="outline-secondary"
                         className="w-100 fw-bold mt-3"
                         disabled={isCreatingRoom}
-                        onClick={() => navigate('/home')}
+                        onClick={() => navigate('/topcast')}
                     >
                         Back
                     </Button>

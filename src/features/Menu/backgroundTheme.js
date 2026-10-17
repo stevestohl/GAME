@@ -50,3 +50,8 @@ export function triviaCastTheme(expansion) {
     if (expansion === 'animals') return 'animals';
     return 'trivia';
 }
+
+// The Gay Agenda: purple, or Halloween orange for the Spooky Agenda deck
+export function listsTheme(expansion) {
+    return expansion === 'halloween' ? 'halloween' : 'lists';
+}

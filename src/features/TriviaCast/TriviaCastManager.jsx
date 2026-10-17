@@ -19,7 +19,7 @@ import { scoreRecap } from '../../scoreRecap.js';
 import GameOverActions from '../Menu/GameOverActions.jsx';
 
 /**
- * 📺❔ Trivia Cast. One address, two jobs:
+ * 📺❔ Questioning Cast (the code calls it Trivia Cast). One address, two jobs:
  *   role=caster -> the TV screen (this component)
  *   role=guest  -> a player's phone (TriviaCastPlayer)
  */
@@ -130,7 +130,7 @@ export default function TriviaCastManager() {
     };
     const handleGoHome = () => {
         socket.emit('endGame', { roomCode: room?.roomCode });
-        navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
+        navigate('/topcast', { state: { toastMessage: 'Thanks for playing!' } });
     };
 
     // Fetch the rules narration while everyone is still joining, so it starts instantly
@@ -174,7 +174,7 @@ export default function TriviaCastManager() {
 
         switch (gameState) {
             case 'lobby':
-                return <CouchCastLobby title="Trivia Cast Room Created" roomCode={room.roomCode} players={playersArray} />;
+                return <CouchCastLobby title="Questioning Cast Room Created" roomCode={room.roomCode} players={playersArray} />;
 
             case 'rules':
                 return <TriviaCastRulesTV roomCode={room.roomCode} />;

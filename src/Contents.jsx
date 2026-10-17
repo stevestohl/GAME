@@ -3,6 +3,11 @@ import { Route, Routes, Navigate, useLocation } from 'react-router-dom'
 
 // --- Menu Imports ---
 import Home from './features/Menu/Home.jsx'
+import TopCastHome from './features/Menu/TopCastHome.jsx'
+import ListCastManager from './features/Lists/ListCastManager.jsx'
+import ListCastSetup from './features/Lists/ListCastSetup.jsx'
+import ListopiaManager from './features/Lists/ListopiaManager.jsx'
+import ListopiaCreate from './features/Lists/ListopiaCreate.jsx'
 
 // --- Game Imports ---
 import Prompt2GameManager from './features/Prompt2/Prompt2GameManager.jsx'
@@ -30,6 +35,13 @@ export default function Contents() {
     return (
         <Routes>
             {/* Core Routes */}
+            <Route path="/topcast" element={<TopCastHome />} />
+
+            {/* The Gay Agenda: on the TV (Cast) or phones only */}
+            <Route path="/gay-agenda-cast" element={<ListCastManager />} />
+            <Route path="/gay-agenda-cast-setup" element={<ListCastSetup />} />
+            <Route path="/gay-agenda" element={<ListopiaManager />} />
+            <Route path="/gay-agenda-create" element={<ListopiaCreate />} />
             <Route path="/home" element={<Home />} />
             <Route path="/join" element={<UniversalJoinScreen />} />
             
@@ -49,13 +61,17 @@ export default function Contents() {
             <Route path="/couchcast" element={<KeepQueryRedirect to="/cast-around-bottom" />} />
             <Route path="/couchcast-setup" element={<KeepQueryRedirect to="/cast-around-bottom-setup" />} />
             <Route path="/couchcast-decks" element={<KeepQueryRedirect to="/cast-around-bottom-decks" />} />
-            <Route path="/triviacast" element={<TriviaCastManager />} />
-            <Route path="/triviacast-decks" element={<TriviaCastDeckSelect />} />
+            <Route path="/questioning-cast" element={<TriviaCastManager />} />
+            <Route path="/questioning-cast-decks" element={<TriviaCastDeckSelect />} />
+            {/* Old Trivia Cast addresses (bookmarks, half-finished games) carry on to the new name */}
+            <Route path="/triviacast" element={<KeepQueryRedirect to="/questioning-cast" />} />
+            <Route path="/triviacast-decks" element={<KeepQueryRedirect to="/questioning-cast-decks" />} />
 
             {/* NEW: Mobile Player Join Route via QR Code */}
             <Route path="/play" element={<CouchCastManager />} />
 
-            <Route path="/" element={<Navigate replace to="/home" />} />
+            {/* TopCake.party opens on Top Cast */}
+            <Route path="/" element={<Navigate replace to="/topcast" />} />
             
             {/* Catch-All 404 Route */}
             <Route path="*" element={<NotFound />} />

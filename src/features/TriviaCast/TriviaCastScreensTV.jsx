@@ -5,7 +5,7 @@ import { speak, stopVoice } from '../../voice.js';
 
 // 🎙️ What the host voice says while the rules are on screen
 export const TRIVIA_CAST_RULES_NARRATION = [
-    "Welcome to Trivia Cast! The quiz show where the TV asks the questions, and your phone is the buzzer.",
+    "Welcome to Questioning Cast! The quiz show where the TV asks the questions, and your phone is the buzzer.",
     "Each question appears on the big screen with four possible answers. Tap your answer on your phone before the clock runs out. Every right answer scores one hundred points.",
     "Let's get started!",
 ];
@@ -185,7 +185,7 @@ export function TriviaCastRulesTV({ roomCode }) {
         <div className="fullscreen-gameplay-container">
             <div className="d-flex flex-column h-100 p-3 pb-4 w-100">
                 <h2 className="fullscreen-gameplay-header text-center">
-                    How To Play Trivia Cast!
+                    How To Play Questioning Cast!
                 </h2>
 
                 <div className="d-flex flex-row flex-grow-1 gap-3" style={{ minHeight: 0 }}>

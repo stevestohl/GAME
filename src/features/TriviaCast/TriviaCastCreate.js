@@ -15,7 +15,7 @@ const enterFullscreen = async () => {
 
 // Called from the tap on a deck: creates the room and opens the TV screen
 export function handleCreateTriviaCast(navigate, setIsCreatingRoom, expansion = 'core', totalRounds = 5) {
-    console.log(`Request Trivia Cast room (deck: ${expansion}, questions: ${totalRounds})`);
+    console.log(`Request Questioning Cast room (deck: ${expansion}, questions: ${totalRounds})`);
 
     // We're inside a tap: the moment browsers allow fullscreen and sound to be switched on
     enterFullscreen();
@@ -45,7 +45,7 @@ export function handleCreateTriviaCast(navigate, setIsCreatingRoom, expansion = 
         document.body.classList.remove('modal-open');
         document.body.style.paddingRight = '';
 
-        navigate(`/triviacast?room=${roomCode}&role=caster&name=Caster`);
+        navigate(`/questioning-cast?room=${roomCode}&role=caster&name=Caster`);
     });
 
     if (triviaCastSocket.connected) {

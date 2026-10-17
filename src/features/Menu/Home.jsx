@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Row, Col, Button, Toast, ToastContainer } from 'react-bootstrap';
+import GameRow from './GameRow.jsx';
 import { useNavigate, useLocation } from 'react-router-dom';
 import HeroLogo from './HeroLogo.jsx';
 import GameTile from './GameTile.jsx';
@@ -7,56 +8,9 @@ import ButtonBurglar from './ButtonBurglar.jsx';
 import SneakyBurglar from './SneakyBurglar.jsx';
 import { SITE_DOMAIN } from '../../siteConfig.js';
 
-/**
- * One game "row": a light card with a description on one side and a square
- * button on the other. `flip` swaps the sides so rows alternate down the page.
- */
-function GameRow({ title, players, description, flip, children }) {
-    const info = (
-        <Col xs={7} className="d-flex flex-column justify-content-center text-start">
-            <div className="fw-bold mb-1">
-                {title}
-                {players && <span className="text-muted fw-normal small ms-2">{players}</span>}
-            </div>
-            <div className="small text-secondary lh-sm">{description}</div>
-        </Col>
-    );
-
-    const action = (
-        <Col xs={5} className="d-flex position-relative overflow-visible">
-            {children}
-        </Col>
-    );
-
-    return (
-        <Col xs={12}>
-            <Card className="bg-light border-0 shadow-sm">
-                <Card.Body className="p-1">
-                    <Row className="g-1 align-items-stretch">
-                        {flip ? <>{action}{info}</> : <>{info}{action}</>}
-                    </Row>
-                </Card.Body>
-            </Card>
-        </Col>
-    );
-}
-
-// The games, in the order they appear. `to` is the setup page each button opens.
+// The games that play on phones alone, in the order they appear (the TV games are on Top Cast).
+// `to` is the setup page each button opens.
 const GAMES = [
-    {
-        id: 'couchcast',
-        title: 'Cast Around Bottom',
-        players: '3+ players',
-        to: '/cast-around-bottom-decks',
-        description: "A fill-in-the-blank party game for the big screen. A rotating judge picks a prompt and everyone secretly plays their best card from their phone. Cast one extra device to the TV as the main screen.",
-    },
-    {
-        id: 'triviacast',
-        title: 'Trivia Cast',
-        players: '2+ players',
-        to: '/triviacast-decks',
-        description: 'Trivia night on the big screen. Questions show on the TV and everyone answers on their phone. Cast one extra device to the TV as the main screen.',
-    },
     {
         id: 'trivia',
         title: 'Trivia',
@@ -70,6 +24,13 @@ const GAMES = [
         players: '3+ players',
         to: '/prompt2-create',
         description: 'All the fun of Cast Around Bottom, no TV required. A rotating judge picks a prompt, everyone plays their best card, and the whole game runs right on your phones.',
+    },
+    {
+        id: 'listopia',
+        title: 'The Gay Agenda',
+        players: '3+ players',
+        to: '/gay-agenda-create',
+        description: 'Checked, Crossed Off, & Retold. All the fun of The Gay Agenda Cast, no TV required: write your list, see what matches, and vote, all on your phones.',
     },
     {
         id: 'tictactoe',
@@ -178,6 +139,13 @@ export default function Home() {
                                     </GameRow>
                                 ))}
                             </Row>
+                        </Col>
+
+                        <Col xs={12} className="text-center mt-2 mb-1">
+                            <span className="small text-muted">Got a TV? </span>
+                            <Button variant="link" size="sm" className="p-0 fw-bold align-baseline" onClick={() => navigate('/topcast')}>
+                                Cast a game on Top Cast →
+                            </Button>
                         </Col>
                     </Row>
                 </Card.Body>

@@ -8,7 +8,7 @@ import { playChime } from '../../chime.js';
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 /**
- * 📱 A player's phone in Trivia Cast: the buzzer.
+ * 📱 A player's phone in Questioning Cast: the buzzer.
  * The question lives on the TV; the phone shows the answer buttons and how you did.
  */
 export default function TriviaCastPlayer({ roomCode, playerName }) {
@@ -33,7 +33,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
         const handleRoomUpdate = (update) => { if (update?.roomCode === roomCode) setRoom(update); };
         const handleJoinError = (message) => setError(message);
         const handleRoomClosed = ({ message }) => {
-            navigate('/home', { state: { toastMessage: message || 'That game has ended.' } });
+            navigate('/topcast', { state: { toastMessage: message || 'That game has ended.' } });
         };
 
         socket.on('connect', joinMyRoom);
@@ -93,7 +93,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
 
     // ---------- Couldn't join ----------
     if (error) {
-        return frame('Trivia Cast', (
+        return frame('Questioning Cast', (
             <>
                 <Alert variant="warning" className="fw-bold">{error}</Alert>
                 <Button variant="primary" className="w-100 fw-bold" onClick={() => navigate(`/join?room=${roomCode}`)}>
@@ -105,7 +105,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
 
     // ---------- Connecting ----------
     if (!room || !me) {
-        return frame('Trivia Cast', (
+        return frame('Questioning Cast', (
             <div className="py-4">
                 <Spinner animation="border" variant="primary" />
                 <h5 className="mt-3 text-muted">Connecting to room {roomCode}...</h5>
@@ -136,7 +136,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
             ));
 
         case 'rules':
-            return frame('Trivia Cast', (
+            return frame('Questioning Cast', (
                 <div className="py-3">
                     <h3 className="text-primary fw-bold mb-2">Get Ready!</h3>
                     <p className="text-muted mb-3">Keep your eyes on the TV to learn how to play.</p>
@@ -209,7 +209,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
                     </h3>
                     <Badge bg="primary" className="fs-5 rounded-pill px-3 py-2 mb-3">{me.score} pts</Badge>
                     {room.isGameOver ? (
-                        <Button variant="primary" className="w-100 fw-bold" onClick={() => navigate('/home')}>
+                        <Button variant="primary" className="w-100 fw-bold" onClick={() => navigate('/topcast')}>
                             Back to Home
                         </Button>
                     ) : (
@@ -220,6 +220,6 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
         }
 
         default:
-            return frame('Trivia Cast', <Spinner animation="grow" variant="warning" />);
+            return frame('Questioning Cast', <Spinner animation="grow" variant="warning" />);
     }
 }

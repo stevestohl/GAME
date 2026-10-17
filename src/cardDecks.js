@@ -31,7 +31,7 @@ export const CAB_CARD_DECKS = [
         title: 'Basic Bitch',
         tag: 'The Original',
         icon: 'lipstick',
-        description: 'The classic mix of prompts and responses. Great for any crowd.',
+        description: "For all the basic b*tches out there, this d*ck's for you!",
         colors: ['#ff5fa2', '#c2185b'],
     },
     {
@@ -72,6 +72,19 @@ export const TRIVIA_DECKS = [
     },
 ];
 
+// The Gay Agenda (List Cast in the code): the listcategories collection
+export const LIST_DECKS = [
+    {
+        id: 'core',
+        title: 'The Agenda',
+        tag: 'The Original',
+        icon: 'list',
+        description: 'Brunch, divas, dating and drama.',
+        colors: ['#ff2e88', '#7a1fd6'],
+    },
+];
+
 // How long a game can be. The first number in each list is the default.
 export const ROUND_OPTIONS = [3, 5, 7, 10];        // Couch Cast and Prompt 2: rounds
 export const QUESTION_OPTIONS = [5, 10, 15, 20];   // Trivia: questions
+export const LIST_ROUND_OPTIONS = [5, 7, 10];      // The Gay Agenda: rounds

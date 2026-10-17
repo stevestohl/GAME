@@ -97,7 +97,7 @@ useEffect(() => {
 
         // The TV started a different game: this one is over
         const handleRoomClosed = ({ message }) => {
-            navigate('/home', { state: { toastMessage: message || 'That game has ended.' } });
+            navigate('/topcast', { state: { toastMessage: message || 'That game has ended.' } });
         };
 
         socket.on('room_closed', handleRoomClosed);

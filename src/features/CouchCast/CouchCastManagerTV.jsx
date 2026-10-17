@@ -7,7 +7,9 @@ import { couchCastSocket as socket } from "../../socket";
 import useWakeLock from '../../hooks/useWakeLock.js';
 import { useSetBackgroundTheme, couchCastTheme } from '../Menu/backgroundTheme.js';
 import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
-import { startLobbyMusic } from './lobbyMusic.js';
+import { startLobbyMusic, lobbyTrackFor } from './lobbyMusic.js';
+import { fillBlank } from './fillBlank.js';
+import { useTimerMusic } from '../../timerMusic.js';
 
 // TV Phase Components
 import CouchCastLobby from './CouchCastLobby.jsx';
@@ -69,6 +71,7 @@ export default function CouchCastManager() {
 
     // 🎨 Background matches the room's card deck, and covers the nav bar on the TV
     useSetBackgroundTheme(couchCastTheme(roomData?.expansion), true);
+    const lobbyTrack = lobbyTrackFor('castAroundBottom', roomData?.expansion);
 
     // 🎙️ Voice-overs: one key per "moment worth announcing", so each is spoken exactly once
     const round = roomData?.currentRound;
@@ -104,9 +107,10 @@ export default function CouchCastManager() {
         } else if (voiceMoment.startsWith('prompt')) {
             speak([VOICE_PROMPT_INTRO, promptText], code);
         } else if (voiceMoment.startsWith('winner')) {
-            // Only prompts are read aloud, never the answers: just name the winner
-            const { playerName } = roundResults.winningSubmission;
-            speak([VOICE_WINNER_INTRO, `${playerName}!`], code);
+            const { playerName, answer } = roundResults.winningSubmission;
+            // Read the whole card: the prompt with the winning answer in the blank
+            const { sentence } = fillBlank(currentPrompt, answer);
+            speak([VOICE_WINNER_INTRO, `${sentence} That one came from ${playerName}!`], code);
             // Get the next judge's line ready while the confetti falls
             if (!roundResults.isGameOver && roundResults.nextHostName) preloadVoice(vibeLine(roundResults.nextHostName), code);
         } else if (voiceMoment === 'game-over' || voiceMoment.startsWith('scores')) {
@@ -116,13 +120,21 @@ export default function CouchCastManager() {
 
     // 🔁 End of the game: the caster picks what happens next
     const handlePlayAgain = () => {
-        startLobbyMusic();   // this tap lets the lobby music play again
+        startLobbyMusic(lobbyTrack);   // this tap lets the lobby music play again
         socket.emit('playAgain', { roomCode: roomData?.roomCode });
     };
     const handleGoHome = () => {
         socket.emit('endGame', { roomCode: roomData?.roomCode });
-        navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
+        navigate('/topcast', { state: { toastMessage: 'Thanks for playing!' } });
     };
+
+    // ⏳ Timer music while the judge picks a prompt and while everyone writes (the writing clock
+    // drives the hurry-up tick). A fresh track each time, and two of them are disco 🪩
+    const isTimerPhase = gameState === 'prompt_selection' || gameState === 'writing';
+    useTimerMusic(isTimerPhase, {
+        endTime: gameState === 'writing' ? endTime : null,
+        key: `${gameState}-${round}`,
+    });
 
     // Fetch the fixed lines while everyone is still joining, so the narrator never starts late
     const lobbyRoomCode = roomData?.roomCode;
@@ -150,7 +162,7 @@ export default function CouchCastManager() {
 
     const handleTurnSoundOn = () => {
         unlockVoice();
-        if (gameState === 'lobby') startLobbyMusic();
+        if (gameState === 'lobby') startLobbyMusic(lobbyTrack);
         setIsSoundLocked(false);
     };
 
@@ -254,6 +266,7 @@ export default function CouchCastManager() {
                     <CouchCastLobby 
                         roomCode={roomData.roomCode} 
                         players={playersArray} 
+                        musicTrack={lobbyTrack}
                     />
                 );
 

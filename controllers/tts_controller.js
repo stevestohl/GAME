@@ -1,5 +1,6 @@
 import { getCouchCastRoom } from "../sockets/couchcast_handler.js";
 import { getTriviaCastRoom } from "../sockets/triviacast_handler.js";
+import { getListCastRoom } from "../sockets/lists_handler.js";
 
 // ==========================================
 // 🎙️ Voice-overs (ElevenLabs text-to-speech)
@@ -11,6 +12,11 @@ import { getTriviaCastRoom } from "../sockets/triviacast_handler.js";
 
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || 'keLVje3aBMuRpxuu0bqO'; // "Crofty - Energetic Radio Host"
 const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5';   // fast + cheapest per character
+
+// Always English. Left to guess, the model sometimes hears a short or odd line
+// (a prompt full of blanks, a made-up name) as another language and reads it with a German accent.
+// Only the v2.5 models (flash/turbo) accept a language code.
+const LANGUAGE = MODEL_ID.includes('v2_5') ? { language_code: 'en' } : {};
 
 // --- Spending guards (ElevenLabs bills per character) ---
 const MAX_CHARS_PER_LINE = 400;
@@ -39,7 +45,7 @@ const generateSpeech = async (text, apiKey, attempt = 1) => {
                 'xi-api-key': apiKey,
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ text, model_id: MODEL_ID }),
+            body: JSON.stringify({ text, model_id: MODEL_ID, ...LANGUAGE }),
             signal: AbortSignal.timeout(15000),
         });
     } catch (err) {
@@ -73,8 +79,8 @@ export const speakLine = async (req, res) => {
             return res.status(400).json({ success: false, message: "Text is missing or too long." });
         }
 
-        // Only a live TV game (Couch Cast or Trivia Cast) can ask for speech
-        const room = getCouchCastRoom(roomCode) || getTriviaCastRoom(roomCode);
+        // Only a live TV game can ask for speech
+        const room = getCouchCastRoom(roomCode) || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode);
         if (!room) {
             return res.status(404).json({ success: false, message: "Room not found." });
         }

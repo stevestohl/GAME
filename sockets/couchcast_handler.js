@@ -38,6 +38,30 @@ const findRoomBySocket = (socketId) => {
     return Object.values(activeCCRooms).find(room => room.players[socketId]);
 };
 
+// Cards that have been seen this game don't come back. Each room keeps the ids of every prompt
+// shown (all three options, picked or not) and every response card played; once a deck runs
+// out, it's shuffled back in.
+const drawFresh = async (room, type, size, alsoExclude = []) => {
+    const seenKey = type === 'prompt' ? 'seenPromptIds' : 'usedResponseIds';
+    room[seenKey] = room[seenKey] || [];
+    let cards = await drawCards(type, room.expansion, size, [...room[seenKey], ...alsoExclude]);
+    if (cards.length < size) {
+        room[seenKey] = [];
+        const ids = new Set(cards.map((c) => String(c._id)));
+        const more = await drawCards(type, room.expansion, size - cards.length, [...alsoExclude, ...cards.map((c) => c._id)]);
+        cards = [...cards, ...more.filter((c) => !ids.has(String(c._id)))];
+    }
+    if (type === 'prompt') room.seenPromptIds.push(...cards.map((c) => c._id));
+    return cards;
+};
+
+// A card a player just played goes on the "used" pile
+const markResponseUsed = (room, card) => {
+    if (!card?._id) return;
+    room.usedResponseIds = room.usedResponseIds || [];
+    room.usedResponseIds.push(card._id);
+};
+
 // --- Room codes ---
 // Hand-picked codes come from castAroundBottomRoomCodes.js (any first letter).
 // Codes the server makes up itself always start with "C".
@@ -196,7 +220,7 @@ export default function registerCCNamespace(CCNS) {
         });
 
         try {
-            const randomPrompts = await drawCards('prompt', room.expansion, 3);
+            const randomPrompts = await drawFresh(room, 'prompt', 3);
             room.promptOptions = randomPrompts;
             CCNS.to(roomCode).emit('prompt_options', { prompts: randomPrompts });
         } catch (err) {
@@ -577,7 +601,9 @@ export default function registerCCNamespace(CCNS) {
         socket.on('request_hand', async () => {
             try {
                 const room = findRoomBySocket(socket.id);
-                const randomResponses = await drawCards('response', room?.expansion, 6);
+                const randomResponses = room
+                    ? await drawFresh(room, 'response', 6)
+                    : await drawCards('response', undefined, 6);
                 if (room) room.hands[socket.id] = randomResponses;   // for the saved stats
                 
                 socket.emit('receive_hand', { hand: randomResponses });
@@ -620,7 +646,7 @@ export default function registerCCNamespace(CCNS) {
             if (room && (socket.id === room.hostId || room.players[socket.id]?.isCaster)) {
                 try {
                     room.gameState = 'prompt_selection';
-                    const randomPrompts = await drawCards('prompt', room.expansion, 3);
+                    const randomPrompts = await drawFresh(room, 'prompt', 3);
                     
                     // Store the prompts in the room state so the mobile host can access them
                     room.promptOptions = randomPrompts;
@@ -680,6 +706,9 @@ export default function registerCCNamespace(CCNS) {
                 // Flags writin answer as used
                 if (usedWriteIn) {
                     player.hasUsedWriteIn = true; 
+                } else {
+                    // The card they played won't be dealt again this game
+                    markResponseUsed(room, (room.hands[socket.id] || []).find((c) => c.text === answer));
                 }
                 
                 const activeRegularPlayers = Object.keys(room.players).filter(
@@ -726,7 +755,7 @@ export default function registerCCNamespace(CCNS) {
                         }
                     });
                     
-                    const randomPrompts = await drawCards('prompt', room.expansion, 3);
+                    const randomPrompts = await drawFresh(room, 'prompt', 3);
                     
                     socket.emit('prompt_options', { prompts: randomPrompts });
                     CCNS.to(roomCode).emit('room_updated', getSafeRoom(room));
