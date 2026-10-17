@@ -38,7 +38,7 @@ export const CAB_CARD_DECKS = [
         id: 'halloween',
         title: 'Spooky Bottoms',
         tag: 'Seasonal',
-        icon: 'spookyPair',
+        icon: 'spookyPumpkin',
         description: 'Spooky, silly and a little bit haunted. Perfect for fright night.',
         colors: ['#ff9a3d', '#5b2a86'],
     },

@@ -20,7 +20,6 @@ const CAST_AROUND_BOTTOM_ROOM_CODES = [
 'DICK',
 'COCK',
 'FIST',
-'PISS',
 'CUCK',
 'CUNT',
 'BOOB',
@@ -34,6 +33,9 @@ const CAST_AROUND_BOTTOM_ROOM_CODES = [
 'PITS',
 'POOP',
 'PINK',
+'SEXY',
+'TOPS',
+'PUSS',
 ];
 
 // ----- Helpers (no need to edit below here) -----

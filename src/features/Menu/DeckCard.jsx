@@ -67,6 +67,19 @@ const ICONS = {
             </g>
         </>
     ),
+    // Spooky Bottoms: a pumpkin with a hole in it, white paint dripping out
+    spookyPumpkin: (
+        <>
+            <path d="M46 29 q1 -13 12 -16 l4 6 q-7 3 -7 10 z" className="deck-glass" />
+            <ellipse cx="33" cy="58" rx="21" ry="27" className="deck-glass" />
+            <ellipse cx="67" cy="58" rx="21" ry="27" className="deck-glass" />
+            <ellipse cx="50" cy="58" rx="19" ry="30" className="deck-glass" />
+            <path d="M19 48 q4 -13 13 -16" className="deck-shine" />
+            <ellipse cx="50" cy="52" rx="8.5" ry="7.5" className="deck-hole" />
+            <path d="M41.5 52.5 A8.5 7.5 0 0 0 58.5 52.5 C59.6 55.5 58.6 58 58.6 60 V65 C58.6 69 54 69 54 65 V63.5 C54 62 52.5 62 52.5 63.5 V83 C52.5 88 46.5 88 46.5 83 V64 C46.5 62.5 45 62.5 45 64 V70 C45 73.8 41.4 73.8 41.4 70 V59 C41.4 57 41 55 41.5 52.5 Z" className="deck-solid" />
+            <path d="M49.5 91 q-2.4 3.2 -2.4 5 a2.4 2.4 0 0 0 4.8 0 q0 -1.8 -2.4 -5 z" className="deck-solid" />
+        </>
+    ),
     // Jack-o'-lantern
     halloween: (
         <>
