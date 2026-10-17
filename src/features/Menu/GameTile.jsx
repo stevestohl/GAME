@@ -20,6 +20,21 @@ const ICONS = {
             <path d="M40 96 q2 8 9 9 q-7 1 -9 9 q-2 -8 -9 -9 q7 -1 9 -9 z" strokeWidth="3" />
         </>
     ),
+    // The same cheeky peach, flipped upside down, between two curved "flip" arrows
+    reflipped: (
+        <>
+            <g transform="translate(100 66) scale(0.82) rotate(180) translate(-100 -80)">
+                <path d="M100 64 C90 44 50 46 52 82 C54 108 82 120 100 106 C118 120 146 108 148 82 C150 46 110 44 100 64 Z" />
+                <path d="M100 66 Q95 86 100 104" />
+                <path d="M96 46 Q80 30 68 40 Q82 52 96 46 Z" />
+                <path d="M100 50 Q116 34 130 42 Q116 56 100 50 Z" />
+            </g>
+            <path d="M42 40 Q26 68 42 96" strokeWidth="4" />
+            <path d="M34 90 L42 96 L48 87" strokeWidth="4" />
+            <path d="M158 96 Q174 68 158 40" strokeWidth="4" />
+            <path d="M166 46 L158 40 L152 49" strokeWidth="4" />
+        </>
+    ),
     // A slim young thing with a swoopy quiff, crop top and short shorts: hand on hip,
     // the other wrist flopped just so... and a question
     triviacast: (
@@ -113,6 +128,7 @@ const ICONS = {
 
 const LABELS = {
     couchcast: 'Cast Around Bottom',
+    reflipped: 'Cast Around Bottom Re-Flipped',
     triviacast: 'Questioning Cast',
     listcast: 'The Gay Agenda Cast',
     listopia: 'The Gay Agenda',
@@ -125,6 +141,7 @@ const LABELS = {
 // Tiles that break from the usual pink-to-orange
 const GRADIENTS = {
     couchcast: ['#ff2e88', '#7a1fd6'],   // hot pink into late-night purple
+    reflipped: ['#ff2e88', '#7a1fd6'],
     triviacast: ['#ff2e88', '#7a1fd6'],  // the TV games all share it
     listcast: ['#ff2e88', '#7a1fd6'],
 };
@@ -133,6 +150,7 @@ const DEFAULT_GRADIENT = ['#ff4f9a', '#ff8a3d'];
 // Names too long for one line on the square tile get split over two
 const TILE_LINES = {
     couchcast: ['Cast Around', 'Bottom'],
+    reflipped: ['Cast Around', 'Bottom', 'Re-Flipped'],
     triviacast: ['Questioning', 'Cast'],
     listcast: ['The Gay Agenda', 'Cast'],
     listopia: ['The Gay', 'Agenda'],
@@ -185,9 +203,10 @@ export default function GameTile({ game, wide = false, className = 'w-100 h-100'
                 {ICONS[game]}
             </g>
             {lines ? (
-                <text x="100" y="150" textAnchor="middle" fill="#fff" fontSize="23" fontWeight="700" fontFamily={FONT}>
+                // Three lines sit a little higher and smaller so they still fit
+                <text x="100" y={lines.length > 2 ? 140 : 150} textAnchor="middle" fill="#fff" fontSize={lines.length > 2 ? 20 : 23} fontWeight="700" fontFamily={FONT}>
                     {lines.map((line, i) => (
-                        <tspan key={line} x="100" dy={i === 0 ? 0 : 26}>{line}</tspan>
+                        <tspan key={line} x="100" dy={i === 0 ? 0 : lines.length > 2 ? 22 : 26}>{line}</tspan>
                     ))}
                 </text>
             ) : (

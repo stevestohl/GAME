@@ -14,6 +14,8 @@ import Prompt2GameManager from './features/Prompt2/Prompt2GameManager.jsx'
 import Prompt2CreateScreen from './features/Prompt2/Prompt2CreateButton.jsx'
 import CouchCastManager from './features/CouchCast/CouchCastManagerTV.jsx'
 import CouchCastDeckSelect from './features/CouchCast/CouchCastDeckSelect.jsx'
+import ReflippedManager from './features/Reflipped/ReflippedManagerTV.jsx'
+import ReflippedDeckSelect from './features/Reflipped/ReflippedDeckSelect.jsx'
 import TicTacToe from './features/TicTacToe/TictactoeManager.jsx'
 import TicTacToeCreateScreen from './features/TicTacToe/TicTacToeCreateScreen.jsx'
 // import TriviaWaitingRoom from './features/Trivia/TriviaWaitingRoom.jsx'
@@ -57,6 +59,9 @@ export default function Contents() {
             <Route path="/cast-around-bottom" element={<CouchCastManager />} />
             <Route path="/cast-around-bottom-setup" element={<CouchCastManager />} />
             <Route path="/cast-around-bottom-decks" element={<CouchCastDeckSelect />} />
+            {/* 🔄 Cast Around Bottom Re-Flipped (experimental) */}
+            <Route path="/reflipped" element={<ReflippedManager />} />
+            <Route path="/reflipped-decks" element={<ReflippedDeckSelect />} />
             {/* Old Couch Cast links (bookmarks, open TVs) forward to the new addresses */}
             <Route path="/couchcast" element={<KeepQueryRedirect to="/cast-around-bottom" />} />
             <Route path="/couchcast-setup" element={<KeepQueryRedirect to="/cast-around-bottom-setup" />} />

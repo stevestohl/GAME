@@ -3,6 +3,7 @@ import { getAllTrivia, getTriviaBackendStatus, getTriviaByID } from '../controll
 import { getAllPrompt2Cards, getRandomPromptsForHost, getRandomResponsesForPlayers } from '../controllers/prompt2_controller.js'
 
 import { speakLine } from '../controllers/tts_controller.js'
+import { whichGameForCode } from '../controllers/room_controller.js'
 
 
 
@@ -16,6 +17,10 @@ router.route('/prompt2host')
 
 router.route('/prompt2players')
     .get(getRandomResponsesForPlayers)
+
+// Which game a shared Cast Around Bottom / Re-Flipped room code belongs to
+router.route('/room-game/:code')
+    .get(whichGameForCode)
 
 // Couch Cast voice-overs (text-to-speech)
 router.route('/tts')

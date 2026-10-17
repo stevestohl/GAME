@@ -107,6 +107,13 @@ export const CAST_GAMES = [
         to: '/gay-agenda-cast-setup',
         description: 'Checked, Crossed Off, & Retold. Everyone writes their list on their phone; some rounds you want to match, some rounds you don\'t. The TV shows what gets checked and crossed off.',
     },
+    {
+        id: 'reflipped',
+        title: 'Cast Around Bottom Re-Flipped',
+        players: '3+ players',
+        to: '/reflipped-decks',
+        description: 'Cast Around Bottom, flipped. Still in testing: your hand always has cards that fit the prompt, every card rewords itself to read right in the blank, and you can press and hold a card for a filthier version.',
+    },
 ];
 
 /**

@@ -1,6 +1,7 @@
 import { getCouchCastRoom } from "../sockets/couchcast_handler.js";
 import { getTriviaCastRoom } from "../sockets/triviacast_handler.js";
 import { getListCastRoom } from "../sockets/lists_handler.js";
+import { getReflippedRoom } from "../sockets/reflipped_handler.js";
 
 // ==========================================
 // 🎙️ Voice-overs (ElevenLabs text-to-speech)
@@ -80,7 +81,7 @@ export const speakLine = async (req, res) => {
         }
 
         // Only a live TV game can ask for speech
-        const room = getCouchCastRoom(roomCode) || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode);
+        const room = getCouchCastRoom(roomCode) || getReflippedRoom(roomCode) || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode);
         if (!room) {
             return res.status(404).json({ success: false, message: "Room not found." });
         }

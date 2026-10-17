@@ -2,7 +2,7 @@
 import { randomUUID } from "crypto"
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js"
 import { recordPromptRound } from "../db/recordPromptRound.js"
-import { LISTED_ROOM_CODES, INVALID_LISTED_CODES, isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
+import { INVALID_LISTED_CODES, isCastAroundBottomListCode, shareListedCodes, pickFreeListedCode } from "./castAroundBottomRoomCodes.js"
 import { startRoomJanitor } from "./roomJanitor.js";
 
 // HELPER: Strips out Node.js objects so Socket.IO doesn't crash!
@@ -14,6 +14,7 @@ const getSafeRoom = (room) => {
 };
 
 const activeCCRooms = {};
+shareListedCodes('castAroundBottom', activeCCRooms);
 
 // Set your writing phase time limit here (e.g., 60 seconds)
 const WRITING_TIME_LIMIT = 60 * 1000; 
@@ -68,8 +69,6 @@ const markResponseUsed = (room, card) => {
 INVALID_LISTED_CODES.forEach(code =>
     console.warn(`[Room Codes] Skipping "${code}" in castAroundBottomRoomCodes.js: codes must be exactly 4 letters.`)
 );
-const PRESET_ROOM_CODES = LISTED_ROOM_CODES;
-
 // A random code in the usual pattern: C plus three letters, never one already in use
 const makeRandomRoomCode = (roomsObject) => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -82,11 +81,10 @@ const makeRandomRoomCode = (roomsObject) => {
 };
 
 // Pick a free code from the list at random; once every listed code is taken, make one up
+// (Re-Flipped shares the list, so a code it's using counts as taken too)
 const pickRoomCode = (roomsObject) => {
-    const freeCodes = PRESET_ROOM_CODES.filter(code => !roomsObject[code]);
-    if (freeCodes.length > 0) {
-        return freeCodes[Math.floor(Math.random() * freeCodes.length)];
-    }
+    const listed = pickFreeListedCode();
+    if (listed) return listed;
     console.log('[Room Codes] Every listed code is in use, so making up a random one.');
     return makeRandomRoomCode(roomsObject);
 };

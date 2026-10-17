@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate, useLocation } from 'react-router-dom';
 import { Card, Form, Button, Alert, InputGroup, Toast, ToastContainer } from 'react-bootstrap';
 import { isCastAroundBottomListCode } from '../../../sockets/castAroundBottomRoomCodes.js';
 import { getRandomFunnyName } from '../../funnyNames.js';
+import { BACKEND_URL } from '../../siteConfig.js';
 
 export default function UniversalJoinScreen() {
     const [searchParams] = useSearchParams();
@@ -39,7 +40,7 @@ export default function UniversalJoinScreen() {
         setPlayerName(getRandomFunnyName());
     };
 
-    const handleJoin = (e) => {
+    const handleJoin = async (e) => {
         e.preventDefault();
         setError('');
         
@@ -52,13 +53,27 @@ export default function UniversalJoinScreen() {
         const prefix = code.charAt(0);
         let targetRoute = '';
 
-        // Hand-picked Cast Around Bottom codes can start with any letter, so check those first
-        const game = isCastAroundBottomListCode(code) ? 'CAB' : prefix;
+        // Hand-picked codes can start with any letter, so check those first. Cast Around Bottom and
+        // Re-Flipped share that list, so ask the server which one this code is open in.
+        let game = prefix;
+        if (isCastAroundBottomListCode(code)) {
+            game = 'CAB';
+            try {
+                const response = await fetch(`${BACKEND_URL}/api/room-game/${code}`);
+                const { game: liveGame } = await response.json();
+                if (liveGame === 'reflipped') game = 'F';
+            } catch (err) {
+                console.warn('Could not check which game uses this code; trying Cast Around Bottom.', err.message);
+            }
+        }
 
         switch (game) {
             case 'CAB':
             case 'C':
                 targetRoute = `/cast-around-bottom?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
+                break;
+            case 'F':   // Cast Around Bottom Re-Flipped
+                targetRoute = `/reflipped?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
             case 'L':   // The Gay Agenda Cast
                 targetRoute = `/gay-agenda-cast?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;

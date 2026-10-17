@@ -11,6 +11,7 @@ import registerPrompt2Namespace from './sockets/prompt2_handler.js';
 import registerCCNamespace from './sockets/couchcast_handler.js';
 import registerTriviaCastNamespace from './sockets/triviacast_handler.js';
 import registerListsNamespace from './sockets/lists_handler.js';
+import registerReflippedNamespace from './sockets/reflipped_handler.js';
 
 const PORT = process.env.PORT || 5006;
 
@@ -56,6 +57,11 @@ console.log("Namespace '/triviacast' registered.");
 const LNS = io.of('/lists');
 registerListsNamespace(LNS);
 console.log("Namespace '/lists' registered.");
+
+// 🔄 Cast Around Bottom Re-Flipped (experimental; its own cards database)
+const RFNS = io.of('/reflipped');
+registerReflippedNamespace(RFNS);
+console.log("Namespace '/reflipped' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS, { dbName: DB_NAME })
