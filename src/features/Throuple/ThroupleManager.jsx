@@ -15,6 +15,7 @@ import CouchCastScoreboardTV from '../CouchCast/CouchCastScoreboardTV.jsx';
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { ThroupleRulesTV, RoundIntroTV, MemeTV, DrawTV, TriviaTV, THROUPLE_RULES_NARRATION, ROUND_LOOKS } from './ThroupleScreensTV.jsx';
 import ThrouplePlayer from './ThrouplePlayer.jsx';
+import { usePlayerSounds } from '../../playerSounds.js';
 
 /**
  * 🎪 Throuple Trouble. One address, two jobs:
@@ -54,6 +55,8 @@ function ThroupleTV({ roomCode, casterName }) {
 
     // 🎨 Background follows the block of rounds, and covers the nav bar on the TV
     useSetBackgroundTheme(throupleTheme(room?.round?.type), true);
+    // 🔊 Each player's own sound: when they join, and each time they answer
+    usePlayerSounds(room?.roomCode, room?.players);
 
     // --- SOCKET LISTENERS ---
     useEffect(() => {
