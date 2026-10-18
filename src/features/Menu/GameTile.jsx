@@ -8,7 +8,29 @@ import React from 'react';
  *   <GameTile game="join" wide />        wide banner (the Join Room button)
  */
 
+// A shredded torso (shoulders, pecs, six-pack, V-taper), centered on x = 100, for the Throuple Trouble tile
+const torso = (fill) => (
+    <>
+        <path d="M92 27 L92 15 M108 27 L108 15" />
+        {/* Traps into round shoulder caps, then a V-taper down to the waist */}
+        <path d="M100 27 C110 27 116 21 124 23 C134 25 140 33 138 45 C137 52 132 56 128 58 C126 74 122 89 118 104 L82 104 C78 89 74 74 72 58 C68 56 63 52 62 45 C60 33 66 25 76 23 C84 21 90 27 100 27 Z" fill={fill} />
+        {/* Shoulder lines, pecs, the line down the middle and a six-pack */}
+        <path d="M68 42 C70 49 74 53 78 56 M132 42 C130 49 126 53 122 56" strokeWidth="3" />
+        <path d="M77 45 C83 58 95 58 99 50 M101 50 C105 58 117 58 123 45" />
+        <path d="M100 52 L100 100" strokeWidth="3.5" />
+        <path d="M88 68 h9 M103 68 h9 M89 80 h8 M103 80 h8 M90 92 h7 M103 92 h7" strokeWidth="3.5" />
+    </>
+);
+
 const ICONS = {
+    // 💪💪💪 Throuple Trouble: three shredded torsos, the middle one in front
+    throuple: (
+        <>
+            <g transform="translate(50 26) scale(0.72) translate(-100 0)">{torso('#c02a88')}</g>
+            <g transform="translate(150 26) scale(0.72) translate(-100 0)">{torso('#9223b8')}</g>
+            <g transform="translate(0 2)">{torso('#ab27a3')}</g>
+        </>
+    ),
     // A cheeky peach (two round cheeks), with cast waves and a sparkle
     couchcast: (
         <>
@@ -128,6 +150,7 @@ const ICONS = {
 
 const LABELS = {
     couchcast: 'Cast Around Bottom',
+    throuple: 'Throuple Trouble',
     reflipped: 'Cast Around Bottom Re-Flipped',
     triviacast: 'Questioning Cast',
     listcast: 'The Gay Agenda Cast',
@@ -142,6 +165,7 @@ const LABELS = {
 const GRADIENTS = {
     couchcast: ['#ff2e88', '#7a1fd6'],   // hot pink into late-night purple
     reflipped: ['#ff2e88', '#7a1fd6'],
+    throuple: ['#ff2e88', '#7a1fd6'],
     triviacast: ['#ff2e88', '#7a1fd6'],  // the TV games all share it
     listcast: ['#ff2e88', '#7a1fd6'],
 };
@@ -151,6 +175,7 @@ const DEFAULT_GRADIENT = ['#ff4f9a', '#ff8a3d'];
 const TILE_LINES = {
     couchcast: ['Cast Around', 'Bottom'],
     reflipped: ['Cast Around', 'Bottom', 'Re-Flipped'],
+    throuple: ['Throuple', 'Trouble'],
     triviacast: ['Questioning', 'Cast'],
     listcast: ['The Gay Agenda', 'Cast'],
     listopia: ['The Gay', 'Agenda'],

@@ -114,6 +114,13 @@ export const CAST_GAMES = [
         to: '/reflipped-decks',
         description: 'Cast Around Bottom, flipped. Still in testing: your hand always has cards that fit the prompt, every card rewords itself to read right in the blank, and you can press and hold a card for a filthier version.',
     },
+    {
+        id: 'throuple',
+        title: 'Throuple Trouble',
+        players: '3+ players',
+        to: '/throuple-setup',
+        description: 'Three games, one messy relationship: caption a meme and vote for the funniest, draw and guess Pictionary-style, then a trivia showdown.',
+    },
 ];
 
 /**

@@ -11,7 +11,9 @@
     "seed:lists": "node db/seedListCategories.js",
     "seed:reflipped": "node db/seedReflipped.js",
     "reflipped:alternates": "node db/addReflippedAlternates.js",
-    "reflipped:cards": "node db/addReflippedCards.js"
+    "reflipped:cards": "node db/addReflippedCards.js",
+    "seed:throuple-memes": "node db/seedThroupleMemes.js",
+    "throuple:prompts": "node db/addThrouplePrompts.js"
   },
   "type": "module",
   "keywords": [],

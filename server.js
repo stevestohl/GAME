@@ -12,6 +12,7 @@ import registerCCNamespace from './sockets/couchcast_handler.js';
 import registerTriviaCastNamespace from './sockets/triviacast_handler.js';
 import registerListsNamespace from './sockets/lists_handler.js';
 import registerReflippedNamespace from './sockets/reflipped_handler.js';
+import registerThroupleNamespace from './sockets/throuple_handler.js';
 
 const PORT = process.env.PORT || 5006;
 
@@ -62,6 +63,11 @@ console.log("Namespace '/lists' registered.");
 const RFNS = io.of('/reflipped');
 registerReflippedNamespace(RFNS);
 console.log("Namespace '/reflipped' registered.");
+
+// 💪 Throuple Trouble (memes, Pictionary and trivia)
+const THNS = io.of('/throuple');
+registerThroupleNamespace(THNS);
+console.log("Namespace '/throuple' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS, { dbName: DB_NAME })

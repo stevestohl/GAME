@@ -74,6 +74,9 @@ export default function UniversalJoinScreen() {
             case 'C':
                 targetRoute = `/cast-around-bottom?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
+            case 'X':   // Throuple Trouble
+                targetRoute = `/throuple?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
+                break;
             case 'F':   // Cast Around Bottom Re-Flipped
                 targetRoute = `/reflipped?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;

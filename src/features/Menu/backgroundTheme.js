@@ -45,6 +45,13 @@ export function couchCastTheme(expansion) {
 }
 
 // Trivia Cast: each question deck gets its own background
+// Throuple Trouble: the background follows the block of rounds (memes, Pictionary, trivia)
+export function throupleTheme(roundType) {
+    if (roundType === 'draw') return 'lists';
+    if (roundType === 'trivia') return 'trivia';
+    return 'couchcast';
+}
+
 export function triviaCastTheme(expansion) {
     if (expansion === 'halloween') return 'halloween';
     if (expansion === 'animals') return 'animals';

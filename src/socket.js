@@ -33,6 +33,11 @@ export const triviaCastSocket = io(`${SOCKET_URL}/triviacast`, {
     transports: ['websocket', 'polling'],
     autoConnect: false
 })
+// 💪 Throuple Trouble
+export const throupleSocket = io(`${SOCKET_URL}/throuple`, {
+    transports: ['websocket', 'polling'],
+    autoConnect: false
+})
 // 🔄 Cast Around Bottom Re-Flipped (experimental)
 export const reflippedSocket = io(`${SOCKET_URL}/reflipped`, {
     transports: ['websocket', 'polling'],
