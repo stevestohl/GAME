@@ -13,10 +13,13 @@ const TRACKS = {
     default: makeTrack('/audio/LobbyMusic.mp3'),
     // Cast Around Bottom's core deck (Basic Bitch) gets its own lobby song
     castAroundBottom: makeTrack('/audio/CastAroundBottomStart.mp3'),
+    // The Gay Agenda Cast's own lobby song
+    gayAgenda: makeTrack('/audio/GayAgendaLobbyMusic.mp3'),
 };
 
 // Which track a game's lobby plays
 export function lobbyTrackFor(game, expansion) {
+    if (game === 'gayAgenda') return 'gayAgenda';
     return game === 'castAroundBottom' && (expansion || 'core') === 'core' ? 'castAroundBottom' : 'default';
 }
 

@@ -3,7 +3,7 @@ import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import GameTile from '../Menu/GameTile.jsx';
 import { createListRoom } from './listsCreate.js';
-import { preloadLobbyMusic } from '../CouchCast/lobbyMusic.js';
+import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { LIST_DECKS, LIST_ROUND_OPTIONS } from '../../cardDecks.js';
 import DeckCard from '../Menu/DeckCard.jsx';
 import RoundsPicker from '../Menu/RoundsPicker.jsx';
@@ -27,7 +27,7 @@ export default function ListCastSetup() {
 
     // Start downloading the lobby music now, so it plays the moment a deck is tapped
     useEffect(() => {
-        preloadLobbyMusic();
+        preloadLobbyMusic(lobbyTrackFor('gayAgenda', 'core'));
     }, []);
 
     return (
