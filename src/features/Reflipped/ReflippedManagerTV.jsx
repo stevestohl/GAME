@@ -6,6 +6,7 @@ import { reflippedSocket as socket } from "../../socket";
 // Lock Screen to keep phone screen awake
 import useWakeLock from '../../hooks/useWakeLock.js';
 import useHideBrowserBar from '../../hooks/useHideBrowserBar.js';
+import MusicToggle from '../CouchCast/MusicToggle.jsx';
 import { useSetBackgroundTheme, couchCastTheme } from '../Menu/backgroundTheme.js';
 import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
 import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
@@ -360,6 +361,9 @@ export default function ReflippedManager() {
             )}
             
             {renderGamePhase()}
+
+            {/* 🎵 Music on/off for the TV */}
+            {roomData && <MusicToggle />}
 
             {isSoundLocked && (
                 <button type="button" className="cc-sound-button" onClick={handleTurnSoundOn}>

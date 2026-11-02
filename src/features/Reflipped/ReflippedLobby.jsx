@@ -35,7 +35,7 @@ export default function ReflippedLobby({ roomCode, players = [], title = 'Cast A
 
 
   return (
- <div className="fullscreen-gameplay-container">
+ <div className="fullscreen-gameplay-container cc-lobby">
   
   {/* --- LANDSCAPE REMINDER OVERLAY --- */}
   {isPortrait && (
@@ -48,8 +48,9 @@ export default function ReflippedLobby({ roomCode, players = [], title = 'Cast A
     </div>
   )}
 
-  {/* Tightened overall padding. Removed the conflicting inline paddingBottom */}
-  <div className="d-flex flex-column h-100 p-3 pb-4 w-100">
+  {/* Tight padding all round (the screen itself adds none here, see .cc-lobby), so the QR code
+      keeps its size even with the browser bar showing */}
+  <div className="d-flex flex-column h-100 px-3 pt-2 pb-2 w-100">
     
     {/* Main title uses clamp() to shrink gracefully on short viewports */}
     <h2 className="fullscreen-gameplay-header">
@@ -76,12 +77,12 @@ export default function ReflippedLobby({ roomCode, players = [], title = 'Cast A
               <Card className="fullscreen-gameplay-card" style={{ backgroundColor: 'rgba(255, 255, 255, 0.4)', backdropFilter: 'blur(10px)' }}>
                 <Card.Body className="d-flex flex-column align-items-center justify-content-between p-2 p-md-3 overflow-hidden" style={{ minHeight: 0 }}>
                   
-                  {/* Flexible title */}
+                  {/* "Scan to join Room ABCD" on one line, so the QR code gets the room */}
                   <Card.Title 
                     className="fw-bold text-dark mb-1 text-center flex-shrink-0"
-                    style={{ fontSize: 'clamp(0.9rem, 2.2vh, 1.4rem)' }}
+                    style={{ fontSize: 'clamp(0.9rem, 2.6vh, 1.5rem)' }}
                   >
-                    Scan to join!
+                    Scan to join Room <span className="cc-lobby-code" style={{ color: '#014eb6' }}>{roomCode}</span>
                   </Card.Title>
                   
                   {/* QR code container bound dynamically by available height; on a tall screen it stops
@@ -95,18 +96,7 @@ export default function ReflippedLobby({ roomCode, players = [], title = 'Cast A
                       includeMargin={false}
                     />
                   </div>
-                  
-                  {/* Room code font scales dynamically so it never breaks layout */}
-                  <div 
-                    className="fw-bold flex-shrink-0 mt-1" 
-                    style={{ 
-                      color: '#ffffff', 
-                      letterSpacing: '0.15em',
-                      fontSize: 'clamp(1.2rem, 3.2vh, 2.2rem)' 
-                    }}
-                  >
-                    {roomCode}
-                  </div>
+
                 </Card.Body>
               </Card>
             </div>

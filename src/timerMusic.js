@@ -11,6 +11,7 @@
 
 import { useEffect } from 'react';
 import { getAudioContext } from './chime.js';
+import { isMusicMuted, onMusicMuteChange } from './musicMute.js';
 import { onVoiceChange } from './voice.js';
 
 const VOLUME = 1.1;           // overall loudness of the music (about as loud as the lobby music)
@@ -245,7 +246,7 @@ let current = null;     // { track, master, step, nextTime, endTime, timer }
 let lastTrackId = null;
 let isDucked = false;
 
-const masterLevel = () => VOLUME * (isDucked ? DUCKED : 1);
+const masterLevel = () => (isMusicMuted() ? 0.0001 : VOLUME * (isDucked ? DUCKED : 1));
 
 // The narrator speaks -> dip the music; the narrator stops -> bring it back
 onVoiceChange((speaking) => {
@@ -253,6 +254,13 @@ onVoiceChange((speaking) => {
     if (!current) return;
     const ctx = current.master.context;
     current.master.gain.setTargetAtTime(masterLevel(), ctx.currentTime, speaking ? 0.08 : 0.4);
+});
+
+// Music switched off (or back on): fade to silence and back, without stopping the beat
+onMusicMuteChange(() => {
+    if (!current) return;
+    const ctx = current.master.context;
+    current.master.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.1);
 });
 
 const pickTrack = (trackId) => {
