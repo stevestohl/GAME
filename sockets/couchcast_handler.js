@@ -35,6 +35,10 @@ const DEFAULT_ROUNDS = 3;
 // How long the TV shows "No one submitted anything!" before the next round starts
 const NO_SUBMISSIONS_DELAY = 5 * 1000;
 
+// "Round 3": the round's title card between the scores and the prompts (the TV moves on when the
+// narrator's done; this is the backup)
+const ROUND_INTRO_BACKUP_MS = 8 * 1000;
+
 // Lets the HTTP side (voice-overs) check that a room is real and still open
 export const getCouchCastRoom = (roomCode) => activeCCRooms[roomCode] || null;
 
@@ -206,11 +210,12 @@ export default function registerCCNamespace(CCNS) {
     };
 
     // --- HELPER: Start the next round with 3 fresh prompts ---
-    const startNextRound = async (roomCode) => {
+    // Between rounds: the TV shows "Round 3" and the narrator calls it, then the prompts
+    const startNextRound = (roomCode) => {
         const room = activeCCRooms[roomCode];
         if (!room) return;
 
-        room.gameState = 'prompt_selection';
+        room.gameState = 'round_intro';
         room.currentRound += 1; 
         room.endTime = null; 
         
@@ -221,6 +226,23 @@ export default function registerCCNamespace(CCNS) {
                 p.currentAnswer = "";
             }
         });
+
+        // The TV says when the narrator is done ('round_intro_read'); this is the backup for a TV that never does
+        const round = room.currentRound;
+        setTimeout(() => {
+            if (activeCCRooms[roomCode] !== room || room.gameState !== 'round_intro' || room.currentRound !== round) return;
+            startPromptSelection(roomCode);
+        }, ROUND_INTRO_BACKUP_MS);
+        CCNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+    };
+
+    // --- HELPER: The judge gets 3 fresh prompts to pick from ---
+    const startPromptSelection = async (roomCode) => {
+        const room = activeCCRooms[roomCode];
+        if (!room) return;
+
+        room.gameState = 'prompt_selection';
+        room.endTime = null;
 
         try {
             const randomPrompts = await drawFresh(room, 'prompt', 3);
@@ -800,6 +822,14 @@ export default function registerCCNamespace(CCNS) {
             } catch (err) {
                 console.error('[Cast Around Bottom] Could not deal a new hand:', err);
             }
+        });
+
+        // --- 🎬 Event: The TV finished announcing the round: on to the prompts ---
+        socket.on('round_intro_read', ({ roomCode, round } = {}) => {
+            const room = activeCCRooms[roomCode];
+            if (!room || !room.players[socket.id]?.isCaster) return;
+            if (room.gameState !== 'round_intro' || room.currentRound !== round) return;
+            startPromptSelection(roomCode);
         });
 
         // --- 🏗️ Event: A player dropped their avatar on the lobby tower ---
