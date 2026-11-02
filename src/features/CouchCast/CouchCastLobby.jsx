@@ -82,7 +82,7 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Cast A
                     className="fw-bold text-dark mb-1 text-center flex-shrink-0"
                     style={{ fontSize: 'clamp(0.9rem, 2.6vh, 1.5rem)' }}
                   >
-                    Scan to join Room <span className="cc-lobby-code" style={{ color: '#e6398b' }}>{roomCode}</span>
+                    Scan to join Room <span className="cc-lobby-code" style={{ color: '#9c0f4e' }}>{roomCode}</span>
                   </Card.Title>
                   
                   {/* QR code container bound dynamically by available height; on a tall screen it stops
