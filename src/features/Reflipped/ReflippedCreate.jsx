@@ -2,16 +2,7 @@ import { reflippedSocket } from "../../socket";
 import { unlockVoice } from "../../voice.js";
 import { startLobbyMusic, stopLobbyMusic, lobbyTrackFor } from "../CouchCast/lobbyMusic.js";
 
-// Helper function to request fullscreen (Orientation lock removed)
-const enterFullscreen = async () => {
-    try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-        }
-    } catch (err) {
-        console.warn("Fullscreen bypassed (likely an unsupported device or iOS Safari):", err.message);
-    }
-};
+import { enterFullscreen } from "../../fullscreen.js";
 
 export function handleCreateReflipped(playerName, navigate, setIsCreatingRoom, expansion = 'core', totalRounds = 3) {
     const cleanName = 'Caster';

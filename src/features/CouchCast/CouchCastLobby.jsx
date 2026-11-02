@@ -3,6 +3,7 @@ import { Card, Badge, ListGroup, ListGroupItem } from 'react-bootstrap';
 import { QRCodeSVG } from 'qrcode.react'; 
 import { startLobbyMusic, stopLobbyMusic } from './lobbyMusic.js';
 import { Avatar } from '../../avatars.jsx';
+import { isIPhone } from '../../fullscreen.js';
 
 export default function CouchCastLobby({ roomCode, players = [], title = 'Cast Around Bottom Room Created', musicTrack = 'default' }) {
   const [isPortrait, setIsPortrait] = useState(false);
@@ -16,20 +17,16 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Cast A
     checkOrientation();
     window.addEventListener('resize', checkOrientation);
 
-    // Wait a brief moment for rendering, then scroll down by 1 pixel
-    const timer = setTimeout(() => {
-      window.scrollTo(0, 1);
-    }, 100);
-    
     // Usually already playing (started by the tap that created the room); this covers a refresh
     startLobbyMusic(musicTrack);
 
     return () => {
       stopLobbyMusic();
       window.removeEventListener('resize', checkOrientation);
-      clearTimeout(timer);
     };
   }, []); 
+
+  const showIPhoneTip = isIPhone();
 
   const activePlayers = players.filter(player => !player.isCaster);
   const hostPlayer = activePlayers.find(player => player.isPlayerHost);
@@ -87,8 +84,9 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Cast A
                     Scan to join!
                   </Card.Title>
                   
-                  {/* QR code container bound dynamically by available height */}
-                  <div className="bg-white rounded shadow-sm d-flex justify-content-center align-items-center border flex-grow-1 p-2" style={{ minHeight: 0, aspectRatio: '1/1', maxHeight: '60vh' }}>
+                  {/* QR code container bound dynamically by available height; on a tall screen it stops
+                      growing at 60vh, and my-auto keeps it centered in the space that's left */}
+                  <div className="bg-white rounded shadow-sm d-flex justify-content-center align-items-center border flex-grow-1 p-2 my-auto" style={{ minHeight: 0, aspectRatio: '1/1', maxHeight: '60vh' }}>
                     <QRCodeSVG 
                       value={joinUrl} 
                       style={{ width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
@@ -165,6 +163,12 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Cast A
         <div className="cc-lobby-tip">
           🔋 For the best experience, turn off Battery Saver / Low Power Mode on this device so the screen stays awake.
         </div>
+        {/* 📱 iPhones can't go fullscreen: show how to get rid of the browser bar (see src/fullscreen.js) */}
+        {showIPhoneTip && (
+          <div className="cc-lobby-tip">
+            📱 Swipe up to hide the browser bar.
+          </div>
+        )}
       </div>
     </div>
   );

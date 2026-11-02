@@ -2,16 +2,7 @@ import { throupleSocket } from "../../socket.js";
 import { unlockVoice } from "../../voice.js";
 import { startLobbyMusic, stopLobbyMusic } from "../CouchCast/lobbyMusic.js";
 
-// Ask for fullscreen; phones that don't allow it (iOS Safari) just carry on
-const enterFullscreen = async () => {
-    try {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-            await document.documentElement.requestFullscreen();
-        }
-    } catch (err) {
-        console.warn("Fullscreen bypassed:", err.message);
-    }
-};
+import { enterFullscreen } from "../../fullscreen.js";
 
 /** Creates a Throuple Trouble room (this device becomes the TV), then opens it */
 export function createThroupleRoom(navigate, setIsCreatingRoom, { totalRounds = 9 } = {}) {
