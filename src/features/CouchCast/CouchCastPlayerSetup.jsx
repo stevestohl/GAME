@@ -12,6 +12,8 @@ import CouchCastJudging from './CouchCastJudging.jsx'; // 👈 IMPORTED OUR JUDG
 import { useSetBackgroundTheme, couchCastTheme } from '../Menu/backgroundTheme.js';
 import { playChime } from '../../chime.js';
 import { getMyAvatar } from '../../avatars.jsx';
+import TowerParty from './TowerParty.jsx';
+import TowerCredits from './TowerCredits.jsx';
 
 export default function CouchCastPlayerSetup({ roomCode, playerName }) {
     const [gameState, setGameState] = useState('joining');
@@ -26,6 +28,7 @@ export default function CouchCastPlayerSetup({ roomCode, playerName }) {
     const [roundResults, setRoundResults] = useState(null);
     const [submissions, setSubmissions] = useState([]); // 👈 Added state to hold the anonymous answers for the judge
     const [retryName, setRetryName] = useState('');
+    const [showCredits, setShowCredits] = useState(false);
 
 useEffect(() => {
         // 1. Generate or grab a persistent Player ID for backend reconnection
@@ -101,6 +104,9 @@ useEffect(() => {
         socket.on('errorMsg', handleError);
         socket.on('start_judging', handleStartJudging);
         socket.on('round_ended', handleRoundEnded);
+        // 🎬 The TV finished reading the final scores: roll the Tower Party credits here too
+        const handleCreditsRoll = () => setShowCredits(true);
+        socket.on('credits_roll', handleCreditsRoll);
 
         return () => {
             socket.off('connect', joinMyRoom);
@@ -111,6 +117,7 @@ useEffect(() => {
             socket.off('errorMsg', handleError);
             socket.off('start_judging', handleStartJudging);
             socket.off('round_ended', handleRoundEnded); 
+            socket.off('credits_roll', handleCreditsRoll);
         };
     }, [roomCode, playerName]);
 
@@ -209,11 +216,10 @@ useEffect(() => {
     switch (gameState) {
         case 'lobby':
             return (
-                <Container className="mt-5 d-flex justify-content-center">
+                <Container className="mt-3 pb-4 d-flex justify-content-center">
                     <Card className="text-center shadow-sm w-100 border-0" style={{ maxWidth: '400px', backgroundColor: '#f8f9fa' }}>
-                        <Card.Body className="p-4">
+                        <Card.Body className="p-3">
                             <h2 className="text-primary fw-bold mb-3">You're In!</h2>
-                            <p className="fs-6 text-muted mb-4">Look up at the TV.</p>
                             
                             {isHost ? (
                                 <div className="p-3 border border-warning rounded bg-white shadow-sm">
@@ -228,6 +234,9 @@ useEffect(() => {
                                     Waiting for <strong>{hostName}</strong> to start the game...
                                 </div>
                             )}
+
+                            {/* 🏗️ Something to do together while everyone joins */}
+                            <TowerParty socket={socket} roomCode={roomCode} roomData={roomData} />
                         </Card.Body>
                     </Card>
                 </Container>
@@ -291,11 +300,8 @@ useEffect(() => {
                                  </>
                              ) : (
                                  <>
-                                     <h1 className="display-1 mb-3">👀</h1>
-                                     <h3 className="fw-bold text-dark">Look at the TV!</h3>
-                                     <p className="text-muted">
-                                         {roundResults?.winner?.name || 'Someone'} won this round.
-                                     </p>
+                                     <h1 className="display-1 mb-3">👏</h1>
+                                     <h3 className="fw-bold text-dark">{roundResults?.winner?.name || 'Someone'} won this round!</h3>
                                  </>
                              )}
                          </Card.Body>
@@ -307,11 +313,14 @@ useEffect(() => {
             // The players just wait here passively. The backend timer will automatically 
             // kick everyone back to 'prompt_selection' after a few seconds!
             return (
-                <CouchCastScoreboard 
-                    playerData={playerData} 
-                    players={Object.values(roomData.players)} 
-                    isGameOver={roundResults?.isGameOver}
-                />
+                <>
+                    <CouchCastScoreboard 
+                        playerData={playerData} 
+                        players={Object.values(roomData.players)} 
+                        isGameOver={roundResults?.isGameOver}
+                    />
+                    {showCredits && <TowerCredits tower={roomData.tower} onDone={() => setShowCredits(false)} />}
+                </>
             );
 
         default:

@@ -10,7 +10,7 @@ import MusicToggle from '../CouchCast/MusicToggle.jsx';
 import { useSetBackgroundTheme, couchCastTheme } from '../Menu/backgroundTheme.js';
 import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
 import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
-import { useTimerMusic } from '../../timerMusic.js';
+import { useTimerMusic, JUDGING_TRACK } from '../../timerMusic.js';
 
 // TV Phase Components
 import ReflippedLobby from './ReflippedLobby.jsx';
@@ -26,6 +26,7 @@ import ReflippedPlayerSetup from './ReflippedPlayerSetup.jsx';
 import { fillBlank } from '../CouchCast/fillBlank.js';
 import { scoreRecap } from '../../scoreRecap.js';
 import GameOverActions from '../Menu/GameOverActions.jsx';
+import TowerCredits from '../CouchCast/TowerCredits.jsx';
 import { usePlayerSounds } from '../../playerSounds.js';
 
 // 🎙️ Narrator lines that never change. They're fetched in the lobby so they start instantly,
@@ -33,6 +34,7 @@ import { usePlayerSounds } from '../../playerSounds.js';
 const VOICE_PROMPT_INTRO = "The prompt is...";
 const VOICE_WINNER_INTRO = "And the winner is...";
 const vibeLine = (name) => `${name} is setting the vibe.`;
+const judgingLine = (name) => `${name} is judging.`;
 // When the judge runs out of time and a prompt is picked for them
 const VOICE_TOO_SLOW = ["Too slow!", "I'm just gonna pick for you."];
 
@@ -75,6 +77,7 @@ export default function ReflippedManager() {
     const [currentPrompt, setCurrentPrompt] = useState(null);
     const [submissions, setSubmissions] = useState(null);
     const [roundResults, setRoundResults] = useState(null);
+    const [showCredits, setShowCredits] = useState(false);   // 🎬 the Tower Party credits, after the final scores
     const [promptAutoPicked, setPromptAutoPicked] = useState(false);
 
     // 🎨 Background matches the room's card deck, and covers the nav bar on the TV
@@ -89,7 +92,8 @@ export default function ReflippedManager() {
     let voiceMoment = null;
     if (gameState === 'prompt_selection' && judgeName) voiceMoment = `picking-${round}`;
     else if (gameState === 'writing' && currentPrompt) voiceMoment = `prompt-${round}`;
-    // (Nothing is said while the judge reads the answers; the narrator returns for the winner.)
+    // ⚖️ "Sam is judging", then the judging music plays until they pick
+    else if (gameState === 'judging' && submissions?.length && judgeName) voiceMoment = `judging-${round}`;
     else if (gameState === 'winner_reveal' && roundResults?.winningSubmission) voiceMoment = `winner-${round}`;
     else if (gameState === 'scoreboard' && roundResults?.isGameOver) voiceMoment = 'game-over';
     else if (gameState === 'scoreboard' && roomData) voiceMoment = `scores-${round}`;
@@ -114,12 +118,16 @@ export default function ReflippedManager() {
 
         if (voiceMoment.startsWith('picking')) {
             speak(vibeLine(judgeName), code);
+        } else if (voiceMoment.startsWith('judging')) {
+            speak(judgingLine(judgeName), code);
         } else if (voiceMoment.startsWith('prompt')) {
             // The judge never picked: the narrator teases them before reading the prompt
             const lines = promptAutoPicked
                 ? [VOICE_TOO_SLOW[Math.floor(Math.random() * VOICE_TOO_SLOW.length)], VOICE_PROMPT_INTRO, promptText]
                 : [VOICE_PROMPT_INTRO, promptText];
             speak(lines, code);
+            // Get the judge's line ready while everyone writes
+            preloadVoice(judgingLine(judgeName), code);
         } else if (voiceMoment.startsWith('winner')) {
             const { playerName, answer } = roundResults.winningSubmission;
             // Read the whole card: the prompt with the winning answer in the blank
@@ -127,9 +135,19 @@ export default function ReflippedManager() {
             speak([VOICE_WINNER_INTRO, `${sentence} That one came from ${playerName}!`], code);
             // Get the next judge's line ready while the confetti falls
             if (!roundResults.isGameOver && roundResults.nextHostName) preloadVoice(vibeLine(roundResults.nextHostName), code);
-        } else if (voiceMoment === 'game-over' || voiceMoment.startsWith('scores')) {
+        } else if (voiceMoment === 'game-over') {
+            // The final scores, then the lobby's Tower Party credits roll (here and on every phone)
+            let isCurrent = true;
+            Promise.resolve(recap ? speak(recap.spoken, code) : null).then(() => {
+                if (!isCurrent) return;
+                setShowCredits(true);
+                socket.emit('credits_roll', { roomCode: code });
+            });
+            return () => { isCurrent = false; };
+        } else if (voiceMoment.startsWith('scores')) {
             if (recap) speak(recap.spoken, code);
         }
+        return undefined;
     }, [voiceMoment]);
 
     // 🔁 End of the game: the caster picks what happens next
@@ -145,10 +163,13 @@ export default function ReflippedManager() {
     // ⏳ Tick-tock music while the judge picks a prompt and while everyone writes.
     // (The judge's pick is a 15-second clock on the screens; writing uses the server's clock.)
     const promptPickEnd = useMemo(() => (gameState === 'prompt_selection' ? Date.now() + 15 * 1000 : null), [gameState, round]);
-    const isTimerPhase = gameState === 'prompt_selection' || gameState === 'writing';
+    // ...and the judging music while the judge reads the answers
+    const isJudgingMusic = gameState === 'judging' && !!submissions?.length;
+    const isTimerPhase = gameState === 'prompt_selection' || gameState === 'writing' || isJudgingMusic;
     useTimerMusic(isTimerPhase, {
         endTime: gameState === 'writing' ? endTime : promptPickEnd,
         key: `${gameState}-${round}`,
+        trackId: isJudgingMusic ? JUDGING_TRACK : null,
     });
 
     // Fetch the fixed lines while everyone is still joining, so the narrator never starts late
@@ -361,6 +382,7 @@ export default function ReflippedManager() {
             )}
             
             {renderGamePhase()}
+            {showCredits && gameState === 'scoreboard' && <TowerCredits tower={roomData?.tower} onDone={() => setShowCredits(false)} />}
 
             {/* 🎵 Music on/off for the TV */}
             {roomData && <MusicToggle />}

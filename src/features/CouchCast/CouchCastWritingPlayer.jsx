@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Container, Card, Button, Form, InputGroup, Spinner } from 'react-bootstrap';
 import { couchCastSocket as socket } from '../../socket';
 
+// 🔀 What a reshuffle (a whole new hand) costs: the server takes it off the score; it can go below zero
+const RESHUFFLE_COST = 50;
+
 export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTime, isJudge, hasSubmitted }) {
     const [timeLeft, setTimeLeft] = useState(60);
     const [writeIn, setWriteIn] = useState("");
@@ -38,6 +41,18 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
         if (!p) return "";
         if (typeof p === 'string') return p;
         return p.prompt || p.text || "Unknown Prompt";
+    };
+
+    // 🔀 Reshuffle: swap the whole hand for a new one, for points. First tap asks, second tap pays.
+    const [confirmNewHand, setConfirmNewHand] = useState(false);
+    const handleNewHand = () => {
+        if (!confirmNewHand) {
+            setConfirmNewHand(true);
+            return;
+        }
+        setConfirmNewHand(false);
+        setPlayerHand([]);   // shows "Drawing cards..." until the new hand arrives
+        socket.emit('new_hand', { roomCode });
     };
 
     // Tapping a card plays it straight away
@@ -152,6 +167,23 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
                                 </Form>
                             </Card.Body>
                         </Card>
+
+                        {playerHand.length > 0 && (
+                            <div className="d-flex gap-2 mt-2">
+                                <Button
+                                    variant={confirmNewHand ? 'warning' : 'outline-secondary'}
+                                    className="fw-bold flex-grow-1"
+                                    onClick={handleNewHand}
+                                >
+                                    {confirmNewHand ? `Yes, pay ${RESHUFFLE_COST} points` : `🔀 Reshuffle (${RESHUFFLE_COST} points)`}
+                                </Button>
+                                {confirmNewHand && (
+                                    <Button variant="outline-secondary" className="fw-bold" onClick={() => setConfirmNewHand(false)}>
+                                        Keep
+                                    </Button>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </Card.Body>
             </Card>
