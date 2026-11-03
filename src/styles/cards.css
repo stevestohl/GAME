@@ -1801,6 +1801,8 @@ html.cast-screen {
   height: 8px;
   background: #6b8f3a;
 }
+/* A clear gap: a tap meant for the game mustn't land on the start button */
+.tp-start { margin-top: 0.9rem; }
 .tp-turn { margin-top: 0.5rem; font-weight: 700; color: #333; min-height: 1.5em; }
 .tp-turn.is-my-turn { color: #c2185b; font-size: 1.15rem; }
 .tp-last { font-size: 0.85rem; color: #666; min-height: 1.3em; }
