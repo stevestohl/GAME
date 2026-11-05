@@ -1,3 +1,4 @@
+import { useGameVisibility, useKeepDeckVisible } from '../../gameVisibility.js';
 import React, { useEffect, useState } from 'react';
 import { Card, Form, Button, InputGroup, Modal, Spinner, Row, Col } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -44,9 +45,12 @@ export function handleCreateTriviaRoom(playerName, navigate, setIsCreatingRoom, 
 
 export default function TriviaCreateScreen() {
     const navigate = useNavigate();
+    const { visibleDecks } = useGameVisibility();
+    const decks = visibleDecks('trivia', TRIVIA_DECKS);
     const [hostName, setHostName] = useState('');
     const [isCreating, setIsCreating] = useState(false);
     const [expansion, setExpansion] = useState('core');
+    useKeepDeckVisible(decks, expansion, setExpansion);
     const [totalRounds, setTotalRounds] = useState(QUESTION_OPTIONS[0]);
 
     useEffect(() => {
@@ -116,7 +120,7 @@ export default function TriviaCreateScreen() {
                                 Question Deck
                             </Form.Label>
                             <Row className="g-2">
-                                {TRIVIA_DECKS.map((deck, i) => (
+                                {decks.map((deck, i) => (
                                     <Col xs={4} key={deck.id}>
                                         <DeckCard
                                             compact

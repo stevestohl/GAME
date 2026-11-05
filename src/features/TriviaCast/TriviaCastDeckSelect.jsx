@@ -1,3 +1,4 @@
+import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +16,8 @@ import RoundsPicker from '../Menu/RoundsPicker.jsx';
  */
 export default function TriviaCastDeckSelect() {
     const navigate = useNavigate();
+    const { visibleDecks } = useGameVisibility();
+    const decks = visibleDecks('triviacast', TRIVIA_DECKS);
     const [isCreatingRoom, setIsCreatingRoom] = useState(false);
     const [totalRounds, setTotalRounds] = useState(QUESTION_OPTIONS[0]);
 
@@ -80,7 +83,7 @@ export default function TriviaCastDeckSelect() {
 
                     {/* 🃏 Question decks (expansions) */}
                     <Row className="g-2">
-                        {TRIVIA_DECKS.map((deck, i) => (
+                        {decks.map((deck, i) => (
                             <Col xs={4} key={deck.id}>
                                 <DeckCard
                                     compact

@@ -26,11 +26,20 @@ import TriviaManager from './features/Trivia/TriviaManager.jsx'
 import TriviaCastManager from './features/TriviaCast/TriviaCastManager.jsx'
 import TriviaCastDeckSelect from './features/TriviaCast/TriviaCastDeckSelect.jsx'
 import UniversalJoinScreen from './features/Menu/UniversalJoinForm.jsx'
+import SignIn from './features/Menu/SignIn.jsx'
+import { useGameVisibility } from './gameVisibility.js'
 
 // Redirect that keeps the ?room=... part of the address
 function KeepQueryRedirect({ to }) {
     const { search } = useLocation();
     return <Navigate replace to={`${to}${search}`} />;
+}
+
+// A hidden game's setup page goes back to the menu (the owner, signed in, still gets through)
+function GameGate({ game, children }) {
+    const { confirmed, canSeeGame } = useGameVisibility();
+    if (confirmed && !canSeeGame(game)) return <Navigate replace to="/home" state={{ toastMessage: "That game isn't available right now." }} />;
+    return children;
 }
 
 export default function Contents() {
@@ -43,36 +52,37 @@ export default function Contents() {
 
             {/* The Gay Agenda: on the TV (Cast) or phones only */}
             <Route path="/gay-agenda-cast" element={<ListCastManager />} />
-            <Route path="/gay-agenda-cast-setup" element={<ListCastSetup />} />
+            <Route path="/gay-agenda-cast-setup" element={<GameGate game="listcast"><ListCastSetup /></GameGate>} />
             <Route path="/gay-agenda" element={<ListopiaManager />} />
-            <Route path="/gay-agenda-create" element={<ListopiaCreate />} />
+            <Route path="/gay-agenda-create" element={<GameGate game="listopia"><ListopiaCreate /></GameGate>} />
             <Route path="/home" element={<Home />} />
             <Route path="/join" element={<UniversalJoinScreen />} />
+            <Route path="/signin" element={<SignIn />} />
             
             {/* Direct routing to game board */}
             <Route path="/tictactoe" element={<TicTacToe />} />
-            <Route path="/tictactoe-create" element={<TicTacToeCreateScreen />} /> 
+            <Route path="/tictactoe-create" element={<GameGate game="tictactoe"><TicTacToeCreateScreen /></GameGate>} /> 
             <Route path="/trivia" element={<TriviaManager />} />
-            <Route path="/trivia-create" element={<TriviaCreateScreen />} />
+            <Route path="/trivia-create" element={<GameGate game="trivia"><TriviaCreateScreen /></GameGate>} />
             
             {/* Manager Routes */}
             <Route path="/prompt2" element={<Prompt2GameManager />} />
-            <Route path="/prompt2-create" element={<Prompt2CreateScreen />} />
+            <Route path="/prompt2-create" element={<GameGate game="prompt2"><Prompt2CreateScreen /></GameGate>} />
             <Route path="/cast-around-bottom" element={<CouchCastManager />} />
             <Route path="/cast-around-bottom-setup" element={<CouchCastManager />} />
-            <Route path="/cast-around-bottom-decks" element={<CouchCastDeckSelect />} />
+            <Route path="/cast-around-bottom-decks" element={<GameGate game="couchcast"><CouchCastDeckSelect /></GameGate>} />
             {/* 🔄 Cast Around Bottom Re-Flipped (experimental) */}
             <Route path="/reflipped" element={<ReflippedManager />} />
-            <Route path="/reflipped-decks" element={<ReflippedDeckSelect />} />
+            <Route path="/reflipped-decks" element={<GameGate game="reflipped"><ReflippedDeckSelect /></GameGate>} />
             {/* 💪 Throuple Trouble */}
             <Route path="/throuple" element={<ThroupleManager />} />
-            <Route path="/throuple-setup" element={<ThroupleSetup />} />
+            <Route path="/throuple-setup" element={<GameGate game="throuple"><ThroupleSetup /></GameGate>} />
             {/* Old Couch Cast links (bookmarks, open TVs) forward to the new addresses */}
             <Route path="/couchcast" element={<KeepQueryRedirect to="/cast-around-bottom" />} />
             <Route path="/couchcast-setup" element={<KeepQueryRedirect to="/cast-around-bottom-setup" />} />
             <Route path="/couchcast-decks" element={<KeepQueryRedirect to="/cast-around-bottom-decks" />} />
             <Route path="/questioning-cast" element={<TriviaCastManager />} />
-            <Route path="/questioning-cast-decks" element={<TriviaCastDeckSelect />} />
+            <Route path="/questioning-cast-decks" element={<GameGate game="triviacast"><TriviaCastDeckSelect /></GameGate>} />
             {/* Old Trivia Cast addresses (bookmarks, half-finished games) carry on to the new name */}
             <Route path="/triviacast" element={<KeepQueryRedirect to="/questioning-cast" />} />
             <Route path="/triviacast-decks" element={<KeepQueryRedirect to="/questioning-cast-decks" />} />

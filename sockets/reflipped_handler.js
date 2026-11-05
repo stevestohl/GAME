@@ -17,6 +17,7 @@ import { newTower, towerRosterChanged, towerDrop, towerStop, towerReset } from "
 // 🔀 What a reshuffle (a whole new hand) costs; the score can go below zero
 const NEW_HAND_COST = 50;
 import { isCastAroundBottomListCode, shareListedCodes, pickFreeListedCode } from "./castAroundBottomRoomCodes.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
 
 // HELPER: Strips out Node.js objects so Socket.IO doesn't crash!
 const getSafeRoom = (room) => {
@@ -602,14 +603,14 @@ export default function registerReflippedNamespace(CCNS) {
         console.log(`[Re-Flipped Socket]\n Player Connected: ${socket.id}`);
 
         // ----------Event: Room Creation-----------
-        socket.on('createRoom', (data) => {
+        socket.on('createRoom', guardCreateRoom('reflipped', socket, (data) => {
             const nameToUse = data.playerName || 'Caster';
             const expansion = normalizeExpansion(data.expansion);
             leaveOtherRooms(socket);
             const { roomCode, players } = createRoomLogic(socket, activeCCRooms, nameToUse, expansion, normalizeRounds(data.totalRounds, DEFAULT_ROUNDS));
             socket.join(roomCode);
             socket.emit('roomCreated', { roomCode, players });
-        });
+        }));
 
         // --- Event: Room Joining ---
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar }) => {

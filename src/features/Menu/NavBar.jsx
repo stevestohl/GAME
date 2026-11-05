@@ -1,3 +1,4 @@
+import KeyButton from './KeyButton.jsx';
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { MINIMUM_AGE } from '../../siteConfig.js';
@@ -57,6 +58,7 @@ export default function NavBar() {
                         ))}
                     </nav>
                     <span className="gt-adult-chip" title="Adults only">{MINIMUM_AGE}+</span>
+                    <KeyButton />
                 </div>
             </div>
         </header>

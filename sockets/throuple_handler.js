@@ -19,6 +19,7 @@ import { pickMemes, pickThrouplePrompts, markMemeUsed, markPromptUsed } from "..
 import { normalizeItem, isSameItem } from "./listMatching.js";
 import { startRoomJanitor } from "./roomJanitor.js";
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
 
 const activeThroupleRooms = {};
 
@@ -501,7 +502,7 @@ export default function registerThroupleNamespace(MNS) {
     MNS.on('connection', (socket) => {
 
         // ---------- Event: The TV makes a room ----------
-        socket.on('createRoom', (data = {}) => {
+        socket.on('createRoom', guardCreateRoom('throuple', socket, (data = {}) => {
             leaveOtherRooms(socket);
             const roomCode = makeRoomCode();
             const totalRounds = ROUND_OPTIONS.includes(Number(data.totalRounds)) ? Number(data.totalRounds) : ROUND_OPTIONS[0];
@@ -534,7 +535,7 @@ export default function registerThroupleNamespace(MNS) {
             };
             socket.join(roomCode);
             socket.emit('roomCreated', { roomCode });
-        });
+        }));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

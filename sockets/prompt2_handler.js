@@ -3,6 +3,7 @@ import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.
 import { recordPromptRound } from "../db/recordPromptRound.js";
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 import { startRoomJanitor } from "./roomJanitor.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
 
 const activePrompt2Rooms = {}; 
 
@@ -58,13 +59,13 @@ export default function registerPrompt2Namespace(promptNS) {
         console.log(`[Prompt2 Socket] Player connected: ${socket.id}`);
 
     // ---- Event: Room Creation ------
-    socket.on('createRoom', (data) => {
+    socket.on('createRoom', guardCreateRoom('prompt2', socket, (data) => {
         const nameToUse = data.playerName || 'Host';
         const { roomCode, players } = createRoomLogic(socket, activePrompt2Rooms, nameToUse, normalizeExpansion(data.expansion), normalizeRounds(data.totalRounds));
         
     socket.join(roomCode); 
     socket.emit('roomcreated', { roomCode, players });
-});
+}));
 
     // --- Event: Room Joining ---
     socket.on('joinRoom', ({ roomCode, playerName, playerId }) => {

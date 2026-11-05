@@ -1,3 +1,4 @@
+import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +16,8 @@ import DeckCard from '../Menu/DeckCard.jsx';
  */
 export default function CouchCastDeckSelect() {
     const navigate = useNavigate();
+    const { visibleDecks } = useGameVisibility();
+    const decks = visibleDecks('couchcast', CAB_CARD_DECKS);
     const [isCreatingRoom, setIsCreatingRoom] = useState(false);
     const [totalRounds, setTotalRounds] = useState(ROUND_OPTIONS[0]);
 
@@ -80,7 +83,7 @@ export default function CouchCastDeckSelect() {
 
                     {/* 🃏 Card decks (expansions) */}
                     <Row className="g-2">
-                        {CAB_CARD_DECKS.map((deck, i) => (
+                        {decks.map((deck, i) => (
                             <Col xs={6} key={deck.id}>
                                 <DeckCard
                                     deck={deck}

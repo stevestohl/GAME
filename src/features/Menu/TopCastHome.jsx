@@ -1,3 +1,4 @@
+import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Row, Col, Button, Toast, ToastContainer } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
@@ -128,6 +129,7 @@ export const CAST_GAMES = [
  * with a quick "how to cast" guide at the top. Phone-only games live on the home page.
  */
 export default function TopCastHome() {
+    const { canSeeGame, isGameHidden } = useGameVisibility();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -195,11 +197,12 @@ export default function TopCastHome() {
                         {/* 📺 The TV games, alternating sides down the page */}
                         <Col xs={12}>
                             <Row className="g-1">
-                                {CAST_GAMES.map((game, i) => (
+                                {CAST_GAMES.filter((game) => canSeeGame(game.id)).map((game, i) => (
                                     <GameRow
                                         key={game.id}
                                         flip={i % 2 === 1}
                                         title={game.title}
+                                        hidden={isGameHidden(game.id)}
                                         players={game.players}
                                         description={game.description}
                                     >

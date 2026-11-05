@@ -1,3 +1,4 @@
+import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Row, Col, Button, Toast, ToastContainer } from 'react-bootstrap';
 import GameRow from './GameRow.jsx';
@@ -42,6 +43,7 @@ const GAMES = [
 ];
 
 export default function Home() {
+    const { canSeeGame, isGameHidden } = useGameVisibility();
     const navigate = useNavigate();
     const location = useLocation();
 
@@ -119,11 +121,12 @@ export default function Home() {
                         {/* 🎮 The games, alternating sides down the page */}
                         <Col xs={12}>
                             <Row className="g-1">
-                                {GAMES.map((game, i) => (
+                                {GAMES.filter((game) => canSeeGame(game.id)).map((game, i) => (
                                     <GameRow
                                         key={game.id}
                                         flip={i % 2 === 1}
                                         title={game.title}
+                                        hidden={isGameHidden(game.id)}
                                         players={game.players}
                                         description={game.description}
                                     >

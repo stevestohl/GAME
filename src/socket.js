@@ -1,3 +1,4 @@
+import { getToken } from './auth.js';
 import { io } from 'socket.io-client';
 
 import { BACKEND_URL } from './siteConfig.js';
@@ -47,4 +48,16 @@ export const listsSocket = io(`${SOCKET_URL}/lists`, {
     transports: ['websocket', 'polling'],
     autoConnect: false
 })
+// 🔑 Starting a room: every game's createRoom carries the owner's sign-in token (if any), and a refused host
+// (a game or deck hidden from the public, see db/gameVisibility.js on the server) goes back to the menu
+const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, throupleSocket, reflippedSocket, listsSocket];
+allSockets.forEach((s) => {
+    const send = s.emit.bind(s);
+    s.emit = (event, data, ...rest) => (event === 'createRoom' ? send(event, { ...data, authToken: getToken() }, ...rest) : send(event, data, ...rest));
+    s.on('gameHidden', () => {
+        window.alert("That game isn't available right now.");
+        window.location.assign('/topcast');
+    });
+});
+
 export default socket;

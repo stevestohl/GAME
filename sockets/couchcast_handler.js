@@ -5,6 +5,7 @@ import { recordPromptRound } from "../db/recordPromptRound.js"
 import { INVALID_LISTED_CODES, isCastAroundBottomListCode, shareListedCodes, pickFreeListedCode } from "./castAroundBottomRoomCodes.js"
 import { startRoomJanitor } from "./roomJanitor.js";
 import { newTower, towerRosterChanged, towerDrop, towerStop, towerReset } from "./towerParty.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
 
 // 🔀 What a reshuffle (a whole new hand) costs; the score can go below zero
 const NEW_HAND_COST = 50;
@@ -519,14 +520,14 @@ export default function registerCCNamespace(CCNS) {
         console.log(`[CastCouch Socket]\n Player Connected: ${socket.id}`);
 
         // ----------Event: Room Creation-----------
-        socket.on('createRoom', (data) => {
+        socket.on('createRoom', guardCreateRoom('couchcast', socket, (data) => {
             const nameToUse = data.playerName || 'Caster';
             const expansion = normalizeExpansion(data.expansion);
             leaveOtherRooms(socket);
             const { roomCode, players } = createRoomLogic(socket, activeCCRooms, nameToUse, expansion, normalizeRounds(data.totalRounds, DEFAULT_ROUNDS));
             socket.join(roomCode);
             socket.emit('roomCreated', { roomCode, players });
-        });
+        }));
 
         // --- Event: Room Joining ---
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar }) => {

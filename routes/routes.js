@@ -4,10 +4,24 @@ import { getAllPrompt2Cards, getRandomPromptsForHost, getRandomResponsesForPlaye
 
 import { speakLine } from '../controllers/tts_controller.js'
 import { whichGameForCode } from '../controllers/room_controller.js'
+import { gamesFor, isOwnerToken } from '../db/gameVisibility.js'
 
 
 
 const router = express.Router()
+
+// 🎮 The games and decks this visitor may see (the owner's sign-in token shows hidden ones too)
+router.get('/visible-games', async (req, res) => {
+    try {
+        const header = req.get('Authorization') || '';
+        const isOwner = await isOwnerToken(header.startsWith('Bearer ') ? header.slice(7) : null);
+        res.set('Cache-Control', 'no-store');
+        res.json({ games: await gamesFor(isOwner) });
+    } catch (err) {
+        console.error('[Visibility]', err.message);
+        res.status(500).json({ message: 'Something went wrong on the server.' });
+    }
+});
 
 router.route('/prompt2')
     .get(getAllPrompt2Cards)

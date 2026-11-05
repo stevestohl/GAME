@@ -1,3 +1,4 @@
+import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
@@ -15,6 +16,8 @@ import RoundsPicker from '../Menu/RoundsPicker.jsx';
  */
 export default function ListCastSetup() {
     const navigate = useNavigate();
+    const { visibleDecks } = useGameVisibility();
+    const decks = visibleDecks('listcast', LIST_DECKS);
     const [isCreatingRoom, setIsCreatingRoom] = useState(false);
     const [totalRounds, setTotalRounds] = useState(LIST_ROUND_OPTIONS[0]);
 
@@ -77,7 +80,7 @@ export default function ListCastSetup() {
                     </div>
 
                     <Row className="g-2">
-                        {LIST_DECKS.map((deck, i) => (
+                        {decks.map((deck, i) => (
                             <Col xs={6} key={deck.id}>
                                 <DeckCard
                                     deck={deck}

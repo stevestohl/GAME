@@ -1,6 +1,7 @@
 import { drawTriviaQuestions, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { isCastAroundBottomListCode } from "./castAroundBottomRoomCodes.js"
 import { startRoomJanitor } from "./roomJanitor.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
 /**
  * trivia_handler.js
  * Manages game state, answer validation, and score tracking.
@@ -48,7 +49,7 @@ export default function registerTriviaNamespace(namespace) {
         console.log(`Trivia User Connected: ${socket.id}`);
 
         // --- Event: Room Creation ---
-        socket.on('createRoom', (data = {}) => {
+        socket.on('createRoom', guardCreateRoom('trivia', socket, (data = {}) => {
             const { roomCode, players } = createRoomLogic(
                 socket,
                 activeRooms,
@@ -57,7 +58,7 @@ export default function registerTriviaNamespace(namespace) {
             );
             socket.join(roomCode);
             socket.emit('roomCreated', { roomCode, players });
-        });
+        }));
 
         // --- Event: Room Joining ---
         socket.on('joinRoom', ({ roomCode, playerName, sessionToken }) => {
