@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import GameTile from './GameTile.jsx';
 import GameRow from './GameRow.jsx';
 import ButtonBurglar from './ButtonBurglar.jsx';
-import CakeTasteScene from './CakeTasteScene.jsx';
+import TopCastVideo from './TopCastVideo.jsx';
 
 // 📺 Step icons: white line drawings, same style as the game tiles
 const STEP_ICONS = {
@@ -129,7 +129,7 @@ export const CAST_GAMES = [
 
 /**
  * 📺 Top Cast: the landing page. The games that put a shared screen on the TV,
- * with a cake scene at the top and the "how to cast" steps a tap away. Phone-only games live on the home page.
+ * with a looping video at the top and the "how to cast" steps a tap away. Phone-only games live on the home page.
  */
 export default function TopCastHome() {
     const { canSeeGame, isGameHidden } = useGameVisibility();
@@ -173,7 +173,7 @@ export default function TopCastHome() {
                 <Card.Header className="main-card-header">TOP CAST</Card.Header>
 
                 <Card.Body className="p-2">
-                    <CakeTasteScene />
+                    <TopCastVideo />
                     <div className="text-center mt-1">
                         <Button variant="link" size="sm" className="fw-bold" onClick={() => setShowSetup(true)}>
                             How to set up
