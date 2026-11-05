@@ -1,10 +1,11 @@
 import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, Button, Toast, ToastContainer } from 'react-bootstrap';
+import { Card, Row, Col, Button, Modal, Toast, ToastContainer } from 'react-bootstrap';
 import { useNavigate, useLocation } from 'react-router-dom';
 import GameTile from './GameTile.jsx';
 import GameRow from './GameRow.jsx';
 import ButtonBurglar from './ButtonBurglar.jsx';
+import CakeTasteScene from './CakeTasteScene.jsx';
 
 // 📺 Step icons: white line drawings, same style as the game tiles
 const STEP_ICONS = {
@@ -61,11 +62,13 @@ const STEPS = [
     },
 ];
 
-function HowToCast() {
+function HowToSetUp({ show, onClose }) {
     return (
-        <Card className="border-0 shadow-sm gt-cast-steps">
-            <Card.Body className="p-2">
-                <div className="gt-cast-steps-title">How to play on your TV</div>
+        <Modal show={show} onHide={onClose} centered>
+            <Modal.Header closeButton>
+                <Modal.Title className="fw-bold fs-5">How to set up</Modal.Title>
+            </Modal.Header>
+            <Modal.Body className="gt-cast-steps p-2">
                 <ol className="gt-cast-steps-list">
                     {STEPS.map((step, i) => (
                         <li key={step.icon} className="gt-cast-step">
@@ -80,8 +83,8 @@ function HowToCast() {
                         </li>
                     ))}
                 </ol>
-            </Card.Body>
-        </Card>
+            </Modal.Body>
+        </Modal>
     );
 }
 
@@ -126,12 +129,13 @@ export const CAST_GAMES = [
 
 /**
  * 📺 Top Cast: the landing page. The games that put a shared screen on the TV,
- * with a quick "how to cast" guide at the top. Phone-only games live on the home page.
+ * with a cake scene at the top and the "how to cast" steps a tap away. Phone-only games live on the home page.
  */
 export default function TopCastHome() {
     const { canSeeGame, isGameHidden } = useGameVisibility();
     const navigate = useNavigate();
     const location = useLocation();
+    const [showSetup, setShowSetup] = useState(false);
 
     // 🍞 "That game has ended" and friends land here
     const [toastMsg, setToastMsg] = useState(location.state?.toastMessage || '');
@@ -169,7 +173,13 @@ export default function TopCastHome() {
                 <Card.Header className="main-card-header">TOP CAST</Card.Header>
 
                 <Card.Body className="p-2">
-                    <HowToCast />
+                    <CakeTasteScene />
+                    <div className="text-center mt-1">
+                        <Button variant="link" size="sm" className="fw-bold" onClick={() => setShowSetup(true)}>
+                            How to set up
+                        </Button>
+                    </div>
+                    <HowToSetUp show={showSetup} onClose={() => setShowSetup(false)} />
 
                     <Row className="g-2 mt-2">
                         {/* Join a room someone else started */}
