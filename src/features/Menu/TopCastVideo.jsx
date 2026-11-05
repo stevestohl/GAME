@@ -1,69 +1,31 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 
 /**
- * 🎬 The top of the Top Cast page: a short video that plays once, silently, then melts into a cartoon of its own
- * last frame (the two line up, so the fade looks like he's turning into a drawing). Browsers won't autoplay sound,
- * so the button plays it again from the start with the sound on. Phones that won't autoplay (Low Power Mode) and
- * anyone who has asked their device for less motion go straight to the cartoon.
+ * 🎬 The top of the Top Cast page: a short, silent video that plays once and stops on its last frame.
+ * That frame is also the still image, for phones that won't autoplay (Low Power Mode) and anyone who
+ * has asked their device for less motion.
  */
 export default function TopCastVideo() {
     const videoRef = useRef(null);
-    const [isCartoon, setIsCartoon] = useState(false);
-    const [hasSound, setHasSound] = useState(false);
 
     useEffect(() => {
         const video = videoRef.current;
-        if (!video) return;
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-            setIsCartoon(true);
-            return;
-        }
+        if (!video || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         // iPhones only autoplay a video that's muted before it starts, and React doesn't write that into the page
         video.muted = true;
-        video.play().catch(() => setIsCartoon(true));
+        video.play().catch(() => {});   // refused: the still image stays up
     }, []);
 
-    const handlePlayWithSound = () => {
-        const video = videoRef.current;
-        video.currentTime = 0;
-        video.muted = false;
-        setHasSound(true);
-        setIsCartoon(false);
-        video.play().catch(() => {
-            setHasSound(false);
-            setIsCartoon(true);
-        });
-    };
-
-    const handleEnded = () => {
-        setHasSound(false);
-        setIsCartoon(true);
-    };
-
     return (
-        <div className="cast-hero">
-            <video
-                ref={videoRef}
-                className="cast-hero-video"
-                src="/video/topcast-hero.mp4"
-                poster="/video/topcast-hero.jpg"
-                muted
-                playsInline
-                preload="auto"
-                onEnded={handleEnded}
-                onError={() => setIsCartoon(true)}
-                aria-label="A shirtless, muscular man in a kitchen tastes a slice of cake and smiles"
-            />
-            <img
-                className={`cast-hero-cartoon ${isCartoon ? 'is-on' : ''}`}
-                src="/video/topcast-hero-cartoon.jpg"
-                alt=""
-            />
-            {!hasSound && (
-                <button type="button" className="cast-hero-sound" onClick={handlePlayWithSound}>
-                    🔊 Play with sound
-                </button>
-            )}
-        </div>
+        <video
+            ref={videoRef}
+            className="cast-hero-video"
+            src="/video/topcast-kitchen.mp4"
+            poster="/video/topcast-kitchen.jpg"
+            muted
+            playsInline
+            preload="auto"
+            aria-label="A cartoon of a muscular man in a cake-logo apron tasting a slice of cake in a kitchen and smiling"
+        />
     );
 }

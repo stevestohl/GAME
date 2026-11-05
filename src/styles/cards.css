@@ -1975,40 +1975,13 @@ html.cast-screen {
 .cc-deck-hidden { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; }
 
 
-/* 🎬 The video at the top of the Top Cast page, which melts into a cartoon of its last frame (TopCastVideo.jsx) */
-.cast-hero {
-  position: relative;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 14px;
-  background: #111;
-  box-shadow: 0 6px 18px rgba(120, 30, 110, 0.35);
-}
-.cast-hero-video,
-.cast-hero-cartoon {
-  position: absolute;
-  inset: 0;
+/* 🎬 The video at the top of the Top Cast page (TopCastVideo.jsx) */
+.cast-hero-video {
+  display: block;
   width: 100%;
-  height: 100%;
+  aspect-ratio: 16 / 9;
   object-fit: cover;
-}
-.cast-hero-cartoon {
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 1.6s ease-in-out;
-}
-.cast-hero-cartoon.is-on { opacity: 1; }
-.cast-hero-sound {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.5rem;
-  padding: 0.35rem 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-  color: #fff;
-  font-size: 0.8rem;
-  font-weight: 700;
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  border-radius: 14px;
+  background: #2a1033;
+  box-shadow: 0 6px 18px rgba(120, 30, 110, 0.35);
 }
