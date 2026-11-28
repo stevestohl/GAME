@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { isMusicMuted, setMusicMuted, onMusicMuteChange } from '../../musicMute.js';
+import { PauseIcon, PlayIcon, MusicIcon } from '../Menu/LineIcons.jsx';
 
 /**
  * 🔇⏸️ The caster's buttons, pinned to the top right of every TV screen:
- * music on/off (always), and pause/play while a game is running (`canPause`).
+ * music on/off (always), and pause/play while a game is running (`canPause`). Outline icons, no emoji.
  */
 export default function CouchCastCasterControls({ canPause, isPaused, onTogglePause }) {
     const [muted, setMuted] = useState(isMusicMuted());
@@ -19,7 +20,7 @@ export default function CouchCastCasterControls({ canPause, isPaused, onTogglePa
                     aria-label={isPaused ? 'Resume the game' : 'Pause the game'}
                     title={isPaused ? 'Resume the game' : 'Pause the game'}
                 >
-                    {isPaused ? '▶️' : '⏸️'}
+                    {isPaused ? <PlayIcon /> : <PauseIcon />}
                 </button>
             )}
             <button
@@ -30,7 +31,7 @@ export default function CouchCastCasterControls({ canPause, isPaused, onTogglePa
                 aria-pressed={muted}
                 title={muted ? 'Turn the music on' : 'Mute the music'}
             >
-                {muted ? '🔇' : '🎵'}
+                <MusicIcon off={muted} />
             </button>
         </div>
     );
@@ -40,8 +41,8 @@ export default function CouchCastCasterControls({ canPause, isPaused, onTogglePa
 export function CouchCastPausedOverlay({ isCaster }) {
     return (
         <div className="cc-paused-overlay" role="status">
-            <h2>⏸️ Paused</h2>
-            <p>{isCaster ? 'Tap ▶️ at the top to pick up where you left off.' : 'Hang tight, the game will be right back.'}</p>
+            <h2><PauseIcon /> Paused</h2>
+            <p>{isCaster ? 'Tap the play button at the top to pick up where you left off.' : 'Hang tight, the game will be right back.'}</p>
         </div>
     );
 }

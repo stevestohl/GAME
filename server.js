@@ -15,6 +15,7 @@ import registerMixupNamespace from './sockets/mixup_handler.js';
 import registerTownNamespace from './sockets/town_handler.js';
 import registerSpadesNamespace from './sockets/spades_handler.js';
 import registerWordWeaveNamespace from './sockets/wordweave_handler.js';
+import registerDiceCastNamespace from './sockets/dicecast_handler.js';
 
 const PORT = process.env.PORT || 5005;
 const server = http.createServer(app); 
@@ -82,6 +83,11 @@ console.log("Namespace '/spades' registered.");
 const WWNS = io.of('/wordweave');
 registerWordWeaveNamespace(WWNS);
 console.log("Namespace '/wordweave' registered.");
+
+// 🎲 Dice Cast (a five-dice scoring game, on a TV or just phones)
+const DCNS = io.of('/dicecast');
+registerDiceCastNamespace(DCNS);
+console.log("Namespace '/dicecast' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS)

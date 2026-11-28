@@ -59,6 +59,12 @@ export const wordWeaveSocket = io(`${SOCKET_URL}/wordweave`, {
     autoConnect: false
 })
 watchServerClock(wordWeaveSocket)
+// 🎲 Dice Cast (on a TV and just phones): its turn clock follows the server's (see serverClock.js)
+export const diceCastSocket = io(`${SOCKET_URL}/dicecast`, {
+    transports: ['websocket', 'polling'],
+    autoConnect: false
+})
+watchServerClock(diceCastSocket)
 // List Cast and Listopia
 export const listsSocket = io(`${SOCKET_URL}/lists`, {
     transports: ['websocket', 'polling'],
@@ -67,7 +73,7 @@ export const listsSocket = io(`${SOCKET_URL}/lists`, {
 
 // 🔑 Starting a room: every game's createRoom carries the sign-in token (if any), and a refused host
 // (a game or deck hidden from the public, see db/gameVisibility.js on the server) goes back to the menu
-const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, listsSocket];
+const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, listsSocket];
 allSockets.forEach((s) => {
     const send = s.emit.bind(s);
     s.emit = (event, data, ...rest) => (event === 'createRoom' ? send(event, { ...data, authToken: getToken() }, ...rest) : send(event, data, ...rest));

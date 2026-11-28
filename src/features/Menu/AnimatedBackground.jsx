@@ -57,6 +57,40 @@ const ICONS = {
         </>
     ),
 
+    // 🎲 Dice Cast: dice showing other numbers, and a scorecard
+    dieTwo: (
+        <>
+            <rect x="8" y="8" width="84" height="84" rx="18" />
+            <circle cx="30" cy="30" r="6" className="gt-icon-dot" />
+            <circle cx="70" cy="70" r="6" className="gt-icon-dot" />
+        </>
+    ),
+    dieThree: (
+        <>
+            <rect x="8" y="8" width="84" height="84" rx="18" />
+            <circle cx="30" cy="30" r="6" className="gt-icon-dot" />
+            <circle cx="50" cy="50" r="6" className="gt-icon-dot" />
+            <circle cx="70" cy="70" r="6" className="gt-icon-dot" />
+        </>
+    ),
+    dieSix: (
+        <>
+            <rect x="8" y="8" width="84" height="84" rx="18" />
+            <circle cx="32" cy="30" r="6" className="gt-icon-dot" />
+            <circle cx="68" cy="30" r="6" className="gt-icon-dot" />
+            <circle cx="32" cy="50" r="6" className="gt-icon-dot" />
+            <circle cx="68" cy="50" r="6" className="gt-icon-dot" />
+            <circle cx="32" cy="70" r="6" className="gt-icon-dot" />
+            <circle cx="68" cy="70" r="6" className="gt-icon-dot" />
+        </>
+    ),
+    scorecard: (
+        <>
+            <rect x="20" y="8" width="60" height="84" rx="8" />
+            <path d="M32 26 H68 M32 42 H68 M32 58 H56 M32 74 l6 6 12 -14" />
+        </>
+    ),
+
     // 🛋️ Couch Cast
     couch: (
         <>
@@ -367,6 +401,18 @@ const LISTS_FLOATERS = [
 ];
 
 // Each theme = which icons float around. Colours live in cards.css (.gt-bg.theme-*).
+// 🎲 Dice Cast: dice showing different numbers, tumbling past scorecards and stars
+const DICECAST_FLOATERS = [
+    { icon: 'die',       top: '12%', left: '4%',  size: 170, dur: 38, delay: 0,   rot: -16 },
+    { icon: 'dieThree',  top: '60%', left: '79%', size: 180, dur: 44, delay: -8,  rot: 14 },
+    { icon: 'scorecard', top: '68%', left: '5%',  size: 130, dur: 36, delay: -14, rot: 8 },
+    { icon: 'dieTwo',    top: '8%',  left: '82%', size: 130, dur: 48, delay: -20, rot: -24 },
+    { icon: 'star',      top: '42%', left: '91%', size: 60,  dur: 30, delay: -5,  rot: 0 },
+    { icon: 'dieSix',    top: '38%', left: '-1%', size: 110, dur: 42, delay: -26, rot: 20 },
+    { icon: 'dieThree',  top: '84%', left: '44%', size: 90,  dur: 40, delay: -12, rot: -30 },
+    { icon: 'star',      top: '4%',  left: '44%', size: 44,  dur: 34, delay: -18, rot: 10 },
+];
+
 const THEMES = {
     home: FLOATERS,
     couchcast: COUCHCAST_FLOATERS,
@@ -379,6 +425,7 @@ const THEMES = {
     town: FLOATERS,      // 🏙️ Temple Town: the usual icons, in teal
     spades: FLOATERS,    // ♠️ Spades: the usual icons, on card-table green
     wordweave: FLOATERS, // 🧶 Word Weave: the usual icons, on a plum night
+    dicecast: DICECAST_FLOATERS,   // 🎲 Dice Cast: dice of every number and scorecards, on wine-red felt
     jeffinitely: [],   // 📼 draws its own full-colour retro scene instead (RetroBackdrop.jsx)
 };
 

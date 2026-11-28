@@ -4,11 +4,11 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Avatar } from '../../avatars.jsx';
 
 /**
- * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave and Tic-Tac-Toe, no TV):
+ * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast and Tic-Tac-Toe, no TV):
  * the game's own moving picture, the code and QR to get friends in, who's here, and the leader's glossy start
  * button under the players and the settings line.
  *
- *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave')
+ *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast')
  *   players:   [{ id, name, avatar }]; `meId` marks yours
  *   onStart:   the leader's button (leave it out for no button: Tic-Tac-Toe starts by itself)
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
@@ -186,4 +186,29 @@ function WordWeavePicture() {
     );
 }
 
-const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture };
+function DiceCastPicture() {
+    // Five dice on a strip of felt, hopping one after another, over and over
+    const pips = {
+        1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]],
+        5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]],
+    };
+    const faces = [6, 3, 5, 2, 4];
+    return (
+        <svg viewBox="0 0 300 92">
+            <rect x={14} y={58} width={272} height={28} rx={14} fill="#5a1428" stroke="#ffc23d" strokeWidth={2} />
+            {faces.map((face, i) => {
+                const x = 46 + i * 52;
+                return (
+                    <g key={x} className="tw-hop" style={{ animationDelay: `${i * 0.18}s` }}>
+                        <g transform={`rotate(${[-8, 6, -4, 10, -6][i]} ${x} 46)`}>
+                            <rect x={x - 19} y={27} width={38} height={38} rx={8} fill="#fffaf0" stroke="#16245e" strokeWidth={2} />
+                            {pips[face].map(([dx, dy]) => <circle key={`${dx}${dy}`} cx={x + dx * 10} cy={46 + dy * 10} r={3.6} fill="#1d2350" />)}
+                        </g>
+                    </g>
+                );
+            })}
+        </svg>
+    );
+}
+
+const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture, dicecast: DiceCastPicture };

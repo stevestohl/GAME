@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AgainIcon, HomeIcon } from './LineIcons.jsx';
 
 /**
  * 🔁 The caster's choices on the final scores: same players again, or done for the night.
@@ -16,10 +17,10 @@ export default function GameOverActions({ onPlayAgain, onGoHome }) {
     return (
         <div className="game-over-actions">
             <button type="button" className="game-over-btn again" disabled={isBusy} onClick={() => choose(onPlayAgain)}>
-                🔁 Play Again
+                <AgainIcon /> Play Again
             </button>
             <button type="button" className="game-over-btn home" disabled={isBusy} onClick={() => choose(onGoHome)}>
-                🏠 Home
+                <HomeIcon /> Home
             </button>
         </div>
     );

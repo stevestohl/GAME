@@ -23,6 +23,8 @@ import SpadesManager from './features/Spades/SpadesManager.jsx'
 import SpadesSetup from './features/Spades/SpadesSetup.jsx'
 import WordWeaveManager from './features/WordWeave/WordWeaveManager.jsx'
 import WordWeaveSetup from './features/WordWeave/WordWeaveSetup.jsx'
+import DiceCastManager from './features/DiceCast/DiceCastManager.jsx'
+import DiceCastSetup from './features/DiceCast/DiceCastSetup.jsx'
 import AdminApp from './features/Admin/AdminApp.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 import TicTacToe from './features/TicTacToe/TictactoeManager.jsx'
@@ -89,6 +91,9 @@ export default function Contents() {
             {/* 🧶 Word Weave (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
             <Route path="/wordweave" element={<WordWeaveManager />} />
             <Route path="/wordweave-setup" element={<GameGate game={['wordweave', 'wordweavephones']}><WordWeaveSetup /></GameGate>} />
+            {/* 🎲 Dice Cast (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
+            <Route path="/dicecast" element={<DiceCastManager />} />
+            <Route path="/dicecast-setup" element={<GameGate game={['dicecast', 'dicecastphones']}><DiceCastSetup /></GameGate>} />
             {/* 🔐 Admin site (sign-in required; the server checks every request) */}
             <Route path="/admin" element={<AdminApp />} />
             <Route path="/triviacast" element={<TriviaCastManager />} />
