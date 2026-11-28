@@ -178,14 +178,6 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
         }
         return (
             <>
-                {isLeader && (
-                    <div className="tc-leader-bar">
-                        <span className="fw-bold text-dark small">👑 Room Leader</span>
-                        <Button variant="primary" className="fw-bold flex-grow-1" onClick={start}>
-                            Start Word Weave ({plural(people.length, 'player')})
-                        </Button>
-                    </div>
-                )}
                 <Frame title="You're In!">
                     {errorBox}
                     <p className="small text-muted mb-2">{settings}</p>
@@ -194,10 +186,15 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                             <div key={p.id} className={`tw-player ${p.id === socket.id ? 'is-me' : ''}`}>
                                 <Avatar id={p.avatar} name={p.name} size={28} />
                                 <span className="tw-player-name">{p.name}{p.id === socket.id ? ' (you)' : ''}</span>
-                                {p.id === room.hostId && <span aria-label="Room leader">👑</span>}
                             </div>
                         ))}
                     </div>
+                    {/* The leader's start button, under the settings and the players */}
+                    {isLeader && (
+                        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mb-2" onClick={start}>
+                            Start Word Weave ({plural(people.length, 'player')})
+                        </Button>
+                    )}
                     {!isLeader && (
                         <div className="p-2 border rounded bg-light text-muted small mb-2">
                             Waiting for <strong>{leaderName}</strong> to start...

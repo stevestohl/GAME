@@ -5,16 +5,16 @@ import { Avatar } from '../../avatars.jsx';
 
 /**
  * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave and Tic-Tac-Toe, no TV):
- * the game's own moving picture, the code and QR to get friends in, who's here, and the leader's start button
- * pinned under the nav bar so it can't be scrolled away.
+ * the game's own moving picture, the code and QR to get friends in, who's here, and the leader's glossy start
+ * button under the players and the settings line.
  *
  *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave')
- *   players:   [{ id, name, avatar }]; `meId` marks yours, `leaderId` wears the crown
+ *   players:   [{ id, name, avatar }]; `meId` marks yours
  *   onStart:   the leader's button (leave it out for no button: Tic-Tac-Toe starts by itself)
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
  *   status:    the line for everyone else ("Waiting for Ann to start the game...")
  */
-export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, leaderId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status }) {
+export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status }) {
     const [copied, setCopied] = useState(false);
     const joinUrl = `${window.location.origin}/join?room=${roomCode || ''}`;
     const Picture = PICTURES[game];
@@ -35,14 +35,6 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
 
     return (
         <>
-            {onStart && (
-                <div className="tc-leader-bar">
-                    <span className="fw-bold text-dark small">👑 Room Leader</span>
-                    <Button variant={canStart ? 'primary' : 'secondary'} className="fw-bold flex-grow-1" disabled={!canStart} onClick={onStart}>
-                        {canStart ? startLabel : startDisabledLabel}
-                    </Button>
-                </div>
-            )}
             <div className="page-container">
                 <Card className="main-card">
                     <Card.Header className="main-card-header">{title}</Card.Header>
@@ -54,7 +46,7 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 <div className="tw-label">Room code</div>
                                 <div className="tw-code">{roomCode}</div>
                                 <button type="button" className="tw-share" onClick={handleInvite}>
-                                    {copied ? '✅ Link copied' : '🔗 Invite friends'}
+                                    {copied ? 'Link copied' : 'Invite friends'}
                                 </button>
                             </div>
                             <div className="tw-qr">
@@ -71,7 +63,6 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 <div key={p.id} className={`tw-player ${p.id === meId ? 'is-me' : ''}`}>
                                     <Avatar id={p.avatar} name={p.name} size={30} />
                                     <span className="tw-player-name">{p.name}{p.id === meId ? ' (you)' : ''}</span>
-                                    {p.id === leaderId && <span aria-label="Room leader">👑</span>}
                                 </div>
                             ))}
                         </div>
@@ -81,6 +72,18 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 <Spinner animation="grow" size="sm" variant="primary" />
                                 <span>{status}</span>
                             </div>
+                        )}
+
+                        {onStart && (
+                            <Button
+                                variant={canStart ? 'primary' : 'secondary'}
+                                size="lg"
+                                className={`w-100 fw-bold mt-3 ${canStart ? 'gt-btn-glossy' : ''}`}
+                                disabled={!canStart}
+                                onClick={onStart}
+                            >
+                                {canStart ? startLabel : startDisabledLabel}
+                            </Button>
                         )}
                     </Card.Body>
                 </Card>

@@ -259,7 +259,6 @@ export function FinalTV({ room, isRevealed, endActions }) {
             <div className="ww-final">
                 {isRevealed && (
                     <>
-                        <div className="ww-final-crown" aria-hidden="true">👑</div>
                         <div className="ww-final-label">
                             {winners.length > 1 ? "It's a tie!" : winners.length ? `${winners[0].name} wins!` : 'Game over!'}
                         </div>

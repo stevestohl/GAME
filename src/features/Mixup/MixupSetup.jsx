@@ -76,7 +76,7 @@ export default function MixupSetup() {
                     </div>
 
                     <p className="small text-muted text-center mt-2 mb-3">
-                        🖼️ {each} meme rounds, then ✏️ {each} Pictionary, then 🤝 {each} Threefold.
+                        • {each} meme rounds &nbsp;• {each} Pictionary &nbsp;• {each} Threefold
                     </p>
 
                     {/* The decks: tap one to start */}

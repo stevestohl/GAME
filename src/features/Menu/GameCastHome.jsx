@@ -213,24 +213,36 @@ export default function GameCastHome() {
                 <Card.Body className="p-2">
                     <h1 className="gt-home-slogan">Party games for the whole couch</h1>
                     <CastPartyScene />
-                    <div className="text-center mt-1">
-                        <Button variant="link" size="sm" className="fw-bold" onClick={() => setShowSetup(true)}>
-                            How to set up
-                        </Button>
-                    </div>
                     <HowToSetUp show={showSetup} onClose={() => setShowSetup(false)} />
 
                     <Row className="g-2 mt-2">
                         <Col xs={12}>
-                            <Button
-                                variant="primary"
-                                className={imgBtnClass}
-                                onClick={() => navigate('/join')}
-                                aria-label="Join a room"
-                                style={{ '--shimmer-delay': '0s' }}
-                            >
-                                <img src={joinImg} alt="Join a Room" className="w-100 h-100" style={imgStyle} />
-                            </Button>
+                            {/* Join Room, with the square Setup info button beside it (opens How to set up) */}
+                            <div className="gt-join-row">
+                                <Button
+                                    variant="primary"
+                                    className={imgBtnClass}
+                                    onClick={() => navigate('/join')}
+                                    aria-label="Join a room"
+                                    style={{ '--shimmer-delay': '0s' }}
+                                >
+                                    <img src={joinImg} alt="Join a Room" className="w-100 h-100" style={imgStyle} />
+                                </Button>
+                                <Button
+                                    variant="primary"
+                                    className="glass-btn gt-info-btn shadow-sm border-0"
+                                    onClick={() => setShowSetup(true)}
+                                    aria-label="Setup info: how to set up a game"
+                                    style={{ '--shimmer-delay': '0.6s' }}
+                                >
+                                    <svg viewBox="0 0 24 24" className="gt-info-icon" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9.5" />
+                                        <path d="M12 11 V17" />
+                                        <circle cx="12" cy="7.4" r="1.3" className="gt-info-dot" />
+                                    </svg>
+                                    <span>Setup info</span>
+                                </Button>
+                            </div>
                         </Col>
 
                         {/* OR / Cast a New Game — 🥷 the burglar steals the tile behind this text */}

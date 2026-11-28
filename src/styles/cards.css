@@ -61,6 +61,27 @@
   pointer-events: none;
 }
 
+/* 🏠 Home: Join Room and the square Setup info button side by side. The columns follow the Join Room picture's shape
+   (2409 × 488), so the info button comes out square and exactly as tall as the picture. */
+.gt-join-row { display: grid; grid-template-columns: minmax(0, 4.94fr) minmax(0, 1fr); gap: 0.5rem; }
+.btn.gt-info-btn {
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    padding: 0.2rem;
+    color: #fff;
+    background-image: linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%);
+    font-size: clamp(0.55rem, 2.6vw, 0.75rem);
+    font-weight: 800;
+    line-height: 1.05;
+    text-shadow: 0 1px 2px rgba(20, 31, 87, 0.4);
+}
+.gt-info-icon { width: 42%; height: auto; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.gt-info-icon .gt-info-dot { fill: currentColor; stroke: none; }
+
 /* 🛋️ The home page's slogan, between the header and the party scene */
 .gt-home-slogan {
   margin: 0.35rem 0.5rem 0.7rem;

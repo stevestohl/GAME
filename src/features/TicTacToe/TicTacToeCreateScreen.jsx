@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Card, Form, Button, Spinner, InputGroup } from 'react-bootstrap';
+import { Card, Form, Button, Spinner, InputGroup, Row, Col } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { getRandomFunnyName } from '../../funnyNames.js';
 import { tictactoeSocket as socket } from '../../socket.js';
 import useRoomClosed from '../../hooks/useRoomClosed.js';
+import TicTacToeTile from './TicTacToeTile.jsx';
 
  // This is the socket connection logic needed in the create screen form below
 export const handleCreateTttRoom = (playerName, navigate, setIsCreating) => {
@@ -67,17 +68,32 @@ export default function TicTacToeCreateScreen() {
         <div className='page-container'>
             <Card className='main-card'>
                 <Card.Header className='main-card-header'>
-                    Tic-Tac-Toe Setup
+                    Tic-Tac-Toe
                 </Card.Header>
 
-                <Card.Body className="p-4 text-center">
-                    <h4 
-                        className="fw-bold mb-2"
-                        style={{ color: '#014eb6'}}>Host a Match!</h4>
-                    <p className="text-muted small mb-4"></p>
+                <Card.Body className="p-2 text-center">
+                    {/* Game picture + what it is, like the other games' setup screens */}
+                    <Card className="bg-light border-0 shadow-sm m-0">
+                        <Card.Body className="p-2">
+                            <Row className="g-2 align-items-center">
+                                <Col xs={4}>
+                                    <TicTacToeTile className="w-100 rounded shadow-sm" />
+                                </Col>
+                                <Col xs={8} className="text-start">
+                                    <div className="fw-bold mb-1">
+                                        Tic-Tac-Toe
+                                        <span className="text-muted fw-normal small ms-2">2 players</span>
+                                    </div>
+                                    <div className="small text-secondary lh-sm">
+                                        The timeless classic, head to head. Take turns on your own phones: first to get three in a row wins.
+                                    </div>
+                                </Col>
+                            </Row>
+                        </Card.Body>
+                    </Card>
 
-                    <Form onSubmit={handleSubmit}>
-                        <Form.Group className="mb-4 text-start">
+                    <Form onSubmit={handleSubmit} className="mt-3">
+                        <Form.Group className="mb-3 text-start">
                             <Form.Label className="fw-bold text-secondary small">Host Name</Form.Label>
                             <InputGroup>
                                 <Form.Control 
