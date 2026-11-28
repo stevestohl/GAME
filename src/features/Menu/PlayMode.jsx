@@ -39,9 +39,23 @@ export function usePlayMode({ tv = true, phones = true } = {}) {
     return { mode, choose, canChoose: tv && phones };
 }
 
+// White outline icons (they take the button's text colour), in the same line style as the game tiles
+const TvIcon = () => (
+    <svg viewBox="0 0 24 24" className="gt-mode-icon" aria-hidden="true">
+        <rect x="2.5" y="4" width="19" height="13" rx="2.5" />
+        <path d="M12 17 V20.5 M8 20.5 H16" />
+    </svg>
+);
+const PhoneIcon = () => (
+    <svg viewBox="0 0 24 24" className="gt-mode-icon" aria-hidden="true">
+        <rect x="6.5" y="2.5" width="11" height="19" rx="2.5" />
+        <path d="M10.5 18 H13.5" />
+    </svg>
+);
+
 const OPTIONS = [
-    { value: 'tv', icon: '📺', label: 'On a TV' },
-    { value: 'phones', icon: '📱', label: 'Just phones' },
+    { value: 'tv', icon: <TvIcon />, label: 'On a TV' },
+    { value: 'phones', icon: <PhoneIcon />, label: 'Just phones' },
 ];
 
 /** Two big buttons. `hidden`: which versions are hidden from the public (a badge, for the owner and admins). */
