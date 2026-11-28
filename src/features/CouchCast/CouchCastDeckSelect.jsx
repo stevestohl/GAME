@@ -9,12 +9,12 @@ import { preloadLobbyMusic } from './lobbyMusic.js';
 import { CARD_DECKS, ROUND_OPTIONS, DEFAULT_ROUNDS } from '../../cardDecks.js';
 import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
 import DeckCard from '../Menu/DeckCard.jsx';
-import { usePlayMode, PlayModeSwitch, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
+import { usePlayMode, PlayModeSlider, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
 
 /**
  * 🛋️ Couch Cast setup.
- * Sits between the home page button and the game: shows what Couch Cast is, whether it's on a TV or just
- * phones (just phones starts its phone version, the game with id prompt2), then the rounds and a deck to start.
+ * Sits between the home page button and the game: shows what Couch Cast is, then one row with whether it's on a TV
+ * or just phones (just phones starts its phone version, the game with id prompt2) and the rounds, then a deck to start.
  */
 export default function CouchCastDeckSelect() {
     const { visibleDecks, canSeeGame, isGameHidden } = useGameVisibility();
@@ -80,13 +80,15 @@ export default function CouchCastDeckSelect() {
                         </Card.Body>
                     </Card>
 
-                    {canChoose && (
-                        <>
-                            <SetupDivider className="my-2">Where Are You Playing?</SetupDivider>
-                            <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('couchcast'), phones: isGameHidden('prompt2') }} />
-                            <p className="small text-muted text-center mt-1 mb-0">{playModeHint(mode)}</p>
-                        </>
-                    )}
+                    {/* TV or just phones (a sliding switch) beside the rounds, in one row; just the rounds if only one version is open */}
+                    <SetupDivider className="my-2">{canChoose ? 'How Are You Playing?' : 'How Many Rounds?'}</SetupDivider>
+                    <div className={`gt-picker-row ${canChoose ? 'is-mode' : 'is-single'}`}>
+                        {canChoose && (
+                            <PlayModeSlider mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('couchcast'), phones: isGameHidden('prompt2') }} />
+                        )}
+                        <PickerPill label="Rounds" value={totalRounds} options={numberOptions(ROUND_OPTIONS)} onChange={setTotalRounds} disabled={isCreatingRoom} />
+                    </div>
+                    {canChoose && <p className="small text-muted text-center mt-2 mb-0">{playModeHint(mode)}</p>}
 
                     {onPhones && (
                         <>
@@ -94,11 +96,6 @@ export default function CouchCastDeckSelect() {
                             <HostNameField name={host.name} setName={host.setName} disabled={isCreatingRoom} />
                         </>
                     )}
-
-                    <SetupDivider className={canChoose || onPhones ? 'mt-3 mb-2' : 'my-2'}>How Many Rounds?</SetupDivider>
-                    <div className="gt-picker-row is-single">
-                        <PickerPill label="Rounds" value={totalRounds} options={numberOptions(ROUND_OPTIONS)} onChange={setTotalRounds} disabled={isCreatingRoom} />
-                    </div>
 
                     <SetupDivider>Then Tap a Deck to Start</SetupDivider>
 

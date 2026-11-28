@@ -67,6 +67,37 @@ export function PlayModeSwitch({ mode, onChange, disabled, hidden = {} }) {
     );
 }
 
+/**
+ * The same choice as one sliding switch: a gold-ringed thumb slides to the side that's picked. Small enough to sit
+ * beside the rounds picker in one row (Couch Cast); takes the same props as PlayModeSwitch.
+ */
+export function PlayModeSlider({ mode, onChange, disabled, hidden = {} }) {
+    return (
+        <div
+            className={`gt-playslider ${mode === 'phones' ? 'is-phones' : ''} ${disabled ? 'is-disabled' : ''}`}
+            role="radiogroup"
+            aria-label="Where are you playing?"
+        >
+            <span className="gt-playslider-thumb" aria-hidden="true" />
+            {OPTIONS.map(({ value, icon, label }) => (
+                <button
+                    key={value}
+                    type="button"
+                    role="radio"
+                    aria-checked={mode === value}
+                    className={`gt-playslider-option ${mode === value ? 'selected' : ''}`}
+                    disabled={disabled}
+                    onClick={() => onChange(value)}
+                >
+                    <span className="gt-playslider-icon" aria-hidden="true">{icon}</span>
+                    <span>{label}</span>
+                    {hidden[value] && <span className="gt-hidden-badge">Hidden</span>}
+                </button>
+            ))}
+        </div>
+    );
+}
+
 /** What each choice means, under the switch */
 export const playModeHint = (mode) => (mode === 'phones'
     ? 'No TV needed. You play too, right here on this phone.'
