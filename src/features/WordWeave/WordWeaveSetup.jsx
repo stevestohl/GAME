@@ -106,11 +106,11 @@ export default function WordWeaveSetup() {
                         About {minutes} {minutes === 1 ? 'minute' : 'minutes'}: a new grid every round.
                     </p>
 
-                    <Button variant="primary" size="lg" className="w-100 fw-bold" disabled={isCreatingRoom} onClick={start}>
+                    <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" disabled={isCreatingRoom} onClick={start}>
                         Start Word Weave
                     </Button>
 
-                    <Button variant="outline-secondary" className="w-100 fw-bold mt-3" disabled={isCreatingRoom} onClick={() => navigate('/home')}>
+                    <Button variant="outline-secondary" className="gt-btn-clear w-100 fw-bold mt-3" disabled={isCreatingRoom} onClick={() => navigate('/home')}>
                         Back
                     </Button>
                 </Card.Body>

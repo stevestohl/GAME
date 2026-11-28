@@ -1009,7 +1009,7 @@
 .gt-playslider {
     position: relative;
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);   /* two equal halves, so the thumb always fits one */
     padding: 4px;
     border-radius: 0.9rem;
     border: 1px solid rgba(255, 255, 255, 0.55);
@@ -1052,6 +1052,52 @@
 .gt-playslider-option.selected { opacity: 1; }
 .gt-playslider-option:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 1px; }
 .gt-playslider-icon { font-size: 1.2rem; line-height: 1; }
+/* Compact ("TV" / "Phones", in a row of three): the words shrink a touch on the smallest phones */
+.gt-playslider.is-compact .gt-playslider-option { font-size: clamp(0.68rem, 3.4vw, 0.8rem); padding: 0.3rem 0.1rem; }
+/* ✨ Glossy buttons, with the same still gloss as the glass buttons and the card headers (no moving shimmer).
+   .gt-btn-glossy: the blue Start buttons. .gt-btn-clear: the Back buttons, still clear (pale glass, blue-grey text). */
+.btn.gt-btn-glossy {
+    --bs-btn-color: #fff;
+    --bs-btn-bg: #3e6eda;
+    --bs-btn-border-color: rgba(255, 255, 255, 0.45);
+    --bs-btn-hover-color: #fff;
+    --bs-btn-hover-bg: #3e6eda;
+    --bs-btn-hover-border-color: rgba(255, 255, 255, 0.6);
+    --bs-btn-active-color: #fff;
+    --bs-btn-active-bg: #3868d6;
+    --bs-btn-active-border-color: rgba(255, 255, 255, 0.6);
+    --bs-btn-disabled-color: #fff;
+    --bs-btn-disabled-bg: #3e6eda;
+    --bs-btn-disabled-border-color: rgba(255, 255, 255, 0.45);
+    background-image:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%);
+    text-shadow: 0 1px 2px rgba(20, 31, 87, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(20, 31, 87, 0.25);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+.btn.gt-btn-clear {
+    --bs-btn-color: #4a5578;
+    --bs-btn-bg: #fff;
+    --bs-btn-border-color: rgba(58, 83, 196, 0.3);
+    --bs-btn-hover-color: #3a53c4;
+    --bs-btn-hover-bg: #fff;
+    --bs-btn-hover-border-color: rgba(58, 83, 196, 0.5);
+    --bs-btn-active-color: #3a53c4;
+    --bs-btn-active-bg: #f1f4fb;
+    --bs-btn-active-border-color: rgba(58, 83, 196, 0.5);
+    --bs-btn-disabled-color: #4a5578;
+    --bs-btn-disabled-bg: #fff;
+    --bs-btn-disabled-border-color: rgba(58, 83, 196, 0.3);
+    background-image: linear-gradient(to bottom, #ffffff 0%, #f6f8fd 48%, #e9eef9 52%, #f2f5fc 100%);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(20, 31, 87, 0.1);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+.btn.gt-btn-glossy:hover:not(:disabled),
+.btn.gt-btn-clear:hover:not(:disabled) { filter: brightness(1.04); }
+.btn.gt-btn-glossy:active:not(:disabled),
+.btn.gt-btn-clear:active:not(:disabled) { transform: scale(0.98); }
+
 /* The TV and phone icons on both switches: white outlines */
 .gt-mode-icon {
     display: block;
@@ -1672,6 +1718,11 @@
 /* The TV/phones slider and the rounds picker side by side, the same height (Couch Cast) */
 .gt-picker-row.is-mode { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); }
 .gt-picker-row.is-mode .gt-picker { justify-content: center; }
+/* Three in a row (Trivia Cast: the slider, Questions and Level): the pickers' text shrinks a little on small phones */
+.gt-picker-row.is-mode3 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr); }
+.gt-picker-row.is-mode3 .gt-picker { justify-content: center; padding-left: 0.25rem; padding-right: 0.25rem; }
+.gt-picker-row.is-mode3 .gt-picker-value { font-size: clamp(0.8rem, 4vw, 1.3rem); gap: 0.25rem; }
+.gt-picker-row.is-mode3 .gt-picker-caret { font-size: 0.75rem; }
 .gt-picker {
     position: relative;
     display: flex;

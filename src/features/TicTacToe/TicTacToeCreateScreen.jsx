@@ -105,7 +105,7 @@ export default function TicTacToeCreateScreen() {
                     <div className='d-flex gap-2'>
                             <Button 
                                 variant="outline-secondary" 
-                                className="w-50 fw-bold"
+                                className="gt-btn-clear w-50 fw-bold"
                                 onClick={() => navigate('/home')}
                             >
                                 Back
@@ -113,7 +113,7 @@ export default function TicTacToeCreateScreen() {
 
                             <Button 
                                 variant="primary" 
-                                className="w-50 fw-bold"
+                                className="gt-btn-glossy w-50 fw-bold"
                                 type="submit"
                                 disabled={isCreating}
                             >

@@ -109,7 +109,7 @@ export default function CouchCastDeckSelect() {
 
                     <Button
                         variant="outline-secondary"
-                        className="w-100 fw-bold mt-3"
+                        className="gt-btn-clear w-100 fw-bold mt-3"
                         disabled={isCreatingRoom}
                         onClick={() => navigate('/home')}
                     >

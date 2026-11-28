@@ -70,7 +70,7 @@ export default function TownSetup() {
                     <Button
                         variant="primary"
                         size="lg"
-                        className="w-100 fw-bold"
+                        className="gt-btn-glossy w-100 fw-bold"
                         disabled={isCreatingRoom}
                         onClick={() => createTownRoom(navigate, setIsCreatingRoom, { totalRounds })}
                     >
@@ -79,7 +79,7 @@ export default function TownSetup() {
 
                     <Button
                         variant="outline-secondary"
-                        className="w-100 fw-bold mt-3"
+                        className="gt-btn-clear w-100 fw-bold mt-3"
                         disabled={isCreatingRoom}
                         onClick={() => navigate('/home')}
                     >

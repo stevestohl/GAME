@@ -9,13 +9,13 @@ import { preloadLobbyMusic } from '../CouchCast/lobbyMusic.js';
 import { TRIVIA_DECKS, QUESTION_OPTIONS, DEFAULT_QUESTIONS, LEVEL_OPTIONS, DEFAULT_LEVEL } from '../../cardDecks.js';
 import DeckCard from '../Menu/DeckCard.jsx';
 import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
-import { usePlayMode, PlayModeSwitch, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
+import { usePlayMode, PlayModeSlider, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
 
 /**
  * 📺❔ Trivia Cast setup.
- * Sits between the home page button and the game: says what Trivia Cast is, whether it's on a TV or just
- * phones (just phones starts its phone version, the game with id trivia), then how many questions, the level
- * and a deck to start.
+ * Sits between the home page button and the game: says what Trivia Cast is, then one row with whether it's on a TV
+ * or just phones (just phones starts its phone version, the game with id trivia), how many questions and the level,
+ * then a deck to start.
  */
 export default function TriviaCastDeckSelect() {
     const { visibleDecks, canSeeGame, isGameHidden } = useGameVisibility();
@@ -74,24 +74,12 @@ export default function TriviaCastDeckSelect() {
                         </Card.Body>
                     </Card>
 
-                    {canChoose && (
-                        <>
-                            <div className="mt-3">
-                                <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('triviacast'), phones: isGameHidden('trivia') }} />
-                            </div>
-                            <p className="small text-muted text-center mt-1 mb-0">{playModeHint(mode)}</p>
-                        </>
-                    )}
-
-                    {onPhones && (
-                        <>
-                            <SetupDivider>Your Nickname</SetupDivider>
-                            <HostNameField name={host.name} setName={host.setName} disabled={isCreatingRoom} />
-                        </>
-                    )}
-
-                    {/* How many questions and how hard, side by side: each opens the phone's own picker */}
-                    <div className="gt-picker-row mt-3">
+                    {/* Every setting in one row: TV or just phones (a sliding switch), how many questions and how hard.
+                        Each picker opens the phone's own picker. Just the two pickers if only one version is open. */}
+                    <div className={`gt-picker-row mt-3 ${canChoose ? 'is-mode3' : ''}`}>
+                        {canChoose && (
+                            <PlayModeSlider compact mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('triviacast'), phones: isGameHidden('trivia') }} />
+                        )}
                         <PickerPill
                             label="Questions"
                             value={totalRounds}
@@ -107,6 +95,14 @@ export default function TriviaCastDeckSelect() {
                             disabled={isCreatingRoom}
                         />
                     </div>
+                    {canChoose && <p className="small text-muted text-center mt-2 mb-0">{playModeHint(mode)}</p>}
+
+                    {onPhones && (
+                        <>
+                            <SetupDivider>Your Nickname</SetupDivider>
+                            <HostNameField name={host.name} setName={host.setName} disabled={isCreatingRoom} />
+                        </>
+                    )}
 
                     {/* 🃏 Question decks (expansions), tap one to start: each version has its own deck switches in /admin */}
                     <Row className="g-2 mt-2">
@@ -126,7 +122,7 @@ export default function TriviaCastDeckSelect() {
 
                     <Button
                         variant="outline-secondary"
-                        className="w-100 fw-bold mt-3"
+                        className="gt-btn-clear w-100 fw-bold mt-3"
                         disabled={isCreatingRoom}
                         onClick={() => navigate('/home')}
                     >

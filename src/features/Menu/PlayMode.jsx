@@ -54,8 +54,8 @@ const PhoneIcon = () => (
 );
 
 const OPTIONS = [
-    { value: 'tv', icon: <TvIcon />, label: 'On a TV' },
-    { value: 'phones', icon: <PhoneIcon />, label: 'Just phones' },
+    { value: 'tv', icon: <TvIcon />, label: 'On a TV', short: 'TV' },
+    { value: 'phones', icon: <PhoneIcon />, label: 'Just phones', short: 'Phones' },
 ];
 
 /** Two big buttons. `hidden`: which versions are hidden from the public (a badge, for the owner and admins). */
@@ -84,27 +84,29 @@ export function PlayModeSwitch({ mode, onChange, disabled, hidden = {} }) {
 /**
  * The same choice as one sliding switch: a gold-ringed thumb slides to the side that's picked. Small enough to sit
  * beside the rounds picker in one row (Couch Cast); takes the same props as PlayModeSwitch.
+ * `compact`: just "TV" and "Phones" under the icons, for a row of three (Trivia Cast: beside Questions and Level).
  */
-export function PlayModeSlider({ mode, onChange, disabled, hidden = {} }) {
+export function PlayModeSlider({ mode, onChange, disabled, hidden = {}, compact = false }) {
     return (
         <div
-            className={`gt-playslider ${mode === 'phones' ? 'is-phones' : ''} ${disabled ? 'is-disabled' : ''}`}
+            className={`gt-playslider ${mode === 'phones' ? 'is-phones' : ''} ${compact ? 'is-compact' : ''} ${disabled ? 'is-disabled' : ''}`}
             role="radiogroup"
             aria-label="Where are you playing?"
         >
             <span className="gt-playslider-thumb" aria-hidden="true" />
-            {OPTIONS.map(({ value, icon, label }) => (
+            {OPTIONS.map(({ value, icon, label, short }) => (
                 <button
                     key={value}
                     type="button"
                     role="radio"
                     aria-checked={mode === value}
+                    aria-label={compact ? label : undefined}
                     className={`gt-playslider-option ${mode === value ? 'selected' : ''}`}
                     disabled={disabled}
                     onClick={() => onChange(value)}
                 >
                     <span className="gt-playslider-icon" aria-hidden="true">{icon}</span>
-                    <span>{label}</span>
+                    <span>{compact ? short : label}</span>
                     {hidden[value] && <span className="gt-hidden-badge">Hidden</span>}
                 </button>
             ))}
