@@ -2,7 +2,7 @@ import { useGameVisibility } from '../../gameVisibility.js';
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Modal, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import couchCastImg from '../../assets/logos/Couch_Cast_Button.jpg';
+import CouchCastTile from './CouchCastTile.jsx';
 import { handleCreateCouchCast } from './CouchCastCreate.jsx';
 import { handleCreatePrompt2Room } from '../Prompt2/prompt2Create.js';
 import { preloadLobbyMusic } from './lobbyMusic.js';
@@ -59,12 +59,7 @@ export default function CouchCastDeckSelect() {
                         <Card.Body className="p-2">
                             <Row className="g-2 align-items-center">
                                 <Col xs={4}>
-                                    <img
-                                        src={couchCastImg}
-                                        alt="Couch Cast"
-                                        className="w-100 rounded shadow-sm"
-                                        style={{ aspectRatio: '1 / 1', objectFit: 'cover', display: 'block' }}
-                                    />
+                                    <CouchCastTile className="w-100 rounded shadow-sm" />
                                 </Col>
                                 <Col xs={8} className="text-start">
                                     <div className="fw-bold mb-1">

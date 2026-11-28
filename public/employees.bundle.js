@@ -4160,7 +4160,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_bootstrap__WEBPACK_IMPORTED_MODULE_15__ = __webpack_require__(/*! react-bootstrap */ "./node_modules/react-bootstrap/esm/Modal.js");
 /* harmony import */ var react_bootstrap__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! react-bootstrap */ "./node_modules/react-bootstrap/esm/Spinner.js");
 /* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_10__ = __webpack_require__(/*! react-router-dom */ "./node_modules/react-router/dist/development/chunk-QUQL4437.mjs");
-/* harmony import */ var _assets_logos_Couch_Cast_Button_jpg__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../assets/logos/Couch_Cast_Button.jpg */ "./src/assets/logos/Couch_Cast_Button.jpg");
+/* harmony import */ var _CouchCastTile_jsx__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ./CouchCastTile.jsx */ "./src/features/CouchCast/CouchCastTile.jsx");
 /* harmony import */ var _CouchCastCreate_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ./CouchCastCreate.jsx */ "./src/features/CouchCast/CouchCastCreate.jsx");
 /* harmony import */ var _Prompt2_prompt2Create_js__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../Prompt2/prompt2Create.js */ "./src/features/Prompt2/prompt2Create.js");
 /* harmony import */ var _lobbyMusic_js__WEBPACK_IMPORTED_MODULE_5__ = __webpack_require__(/*! ./lobbyMusic.js */ "./src/features/CouchCast/lobbyMusic.js");
@@ -4255,15 +4255,8 @@ function CouchCastDeckSelect() {
     className: "g-2 align-items-center"
   }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(react_bootstrap__WEBPACK_IMPORTED_MODULE_13__["default"], {
     xs: 4
-  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement("img", {
-    src: _assets_logos_Couch_Cast_Button_jpg__WEBPACK_IMPORTED_MODULE_2__,
-    alt: "Couch Cast",
-    className: "w-100 rounded shadow-sm",
-    style: {
-      aspectRatio: '1 / 1',
-      objectFit: 'cover',
-      display: 'block'
-    }
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(_CouchCastTile_jsx__WEBPACK_IMPORTED_MODULE_2__["default"], {
+    className: "w-100 rounded shadow-sm"
   })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(react_bootstrap__WEBPACK_IMPORTED_MODULE_13__["default"], {
     xs: 8,
     className: "text-start"
@@ -7675,6 +7668,129 @@ function CouchCastScoreboardTV(_ref) {
       fontSize: 'clamp(1rem, 2vh, 1.3rem)'
     }
   }, nextLabel))));
+}
+
+/***/ }),
+
+/***/ "./src/features/CouchCast/CouchCastTile.jsx":
+/*!**************************************************!*\
+  !*** ./src/features/CouchCast/CouchCastTile.jsx ***!
+  \**************************************************/
+/***/ ((__unused_webpack_module, __webpack_exports__, __webpack_require__) => {
+
+__webpack_require__.r(__webpack_exports__);
+/* harmony export */ __webpack_require__.d(__webpack_exports__, {
+/* harmony export */   "default": () => (/* binding */ CouchCastTile)
+/* harmony export */ });
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0__ = __webpack_require__(/*! react */ "./node_modules/react/index.js");
+/* harmony import */ var react__WEBPACK_IMPORTED_MODULE_0___default = /*#__PURE__*/__webpack_require__.n(react__WEBPACK_IMPORTED_MODULE_0__);
+function ownKeys(object, enumerableOnly) { var keys = Object.keys(object); if (Object.getOwnPropertySymbols) { var symbols = Object.getOwnPropertySymbols(object); enumerableOnly && (symbols = symbols.filter(function (sym) { return Object.getOwnPropertyDescriptor(object, sym).enumerable; })), keys.push.apply(keys, symbols); } return keys; }
+function _objectSpread(target) { for (var i = 1; i < arguments.length; i++) { var source = null != arguments[i] ? arguments[i] : {}; i % 2 ? ownKeys(Object(source), !0).forEach(function (key) { _defineProperty(target, key, source[key]); }) : Object.getOwnPropertyDescriptors ? Object.defineProperties(target, Object.getOwnPropertyDescriptors(source)) : ownKeys(Object(source)).forEach(function (key) { Object.defineProperty(target, key, Object.getOwnPropertyDescriptor(source, key)); }); } return target; }
+function _defineProperty(obj, key, value) { if (key in obj) { Object.defineProperty(obj, key, { value: value, enumerable: true, configurable: true, writable: true }); } else { obj[key] = value; } return obj; }
+
+
+/**
+ * 🛋️ The Couch Cast button artwork, drawn in code to match the other game tiles (same blue, same white lines):
+ * two friends on a couch in front of the TV, with the cast symbol above it, and the name.
+ * The couch and the people are filled with the tile's own blue, so they hide the lines behind them.
+ */
+function CouchCastTile(_ref) {
+  var _ref$className = _ref.className,
+    className = _ref$className === void 0 ? 'w-100 h-100' : _ref$className,
+    style = _ref.style;
+  return /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("svg", {
+    viewBox: "0 0 200 200",
+    className: className,
+    style: _objectSpread({
+      display: 'block'
+    }, style),
+    role: "img",
+    "aria-label": "Couch Cast"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("defs", null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("linearGradient", {
+    id: "ccTileBg",
+    x1: "0",
+    y1: "0",
+    x2: "0",
+    y2: "200",
+    gradientUnits: "userSpaceOnUse"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("stop", {
+    offset: "0",
+    stopColor: "#5d7fe8"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("stop", {
+    offset: "1",
+    stopColor: "#3550c8"
+  }))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
+    width: "200",
+    height: "200",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("g", {
+    fill: "none",
+    stroke: "#fff",
+    strokeWidth: "5",
+    strokeLinecap: "round",
+    strokeLinejoin: "round"
+  }, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M98 22 H113 a4 4 0 0 1 4 4 V36 a4 4 0 0 1 -4 4 H112"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M98 31 a9 9 0 0 1 9 9"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
+    x: "68",
+    y: "47",
+    width: "64",
+    height: "36",
+    rx: "6"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M101 60 L108 53 M112 54 L114 52",
+    strokeWidth: "4"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M71 90 q0 -10 14 -10 q14 0 14 10",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("circle", {
+    cx: "85",
+    cy: "70",
+    r: "8",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M103 90 q0 -10 12 -10 q12 0 12 10",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M108 80 V72 a7 7 0 0 1 14 0 V80",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M64 112 V94 a7 7 0 0 1 7 -7 H129 a7 7 0 0 1 7 7 V112",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
+    x: "52",
+    y: "96",
+    width: "14",
+    height: "24",
+    rx: "6",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
+    x: "134",
+    y: "96",
+    width: "14",
+    height: "24",
+    rx: "6",
+    fill: "url(#ccTileBg)"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M66 110 H134 M66 120 H134"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M68 121 L64 129 M132 121 L136 129"
+  })), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("circle", {
+    cx: "98.5",
+    cy: "39",
+    r: "2.6",
+    fill: "#fff"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("text", {
+    x: "100",
+    y: "160",
+    textAnchor: "middle",
+    fill: "#fff",
+    fontSize: "25",
+    fontWeight: "700",
+    fontFamily: "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+  }, "Couch Cast"));
 }
 
 /***/ }),
@@ -21397,7 +21513,7 @@ __webpack_require__.r(__webpack_exports__);
 /**
  * 🌌 Full-screen animated background.
  * Deep-blue gradient, slowly drifting light blobs and outlined party icons
- * (dice, martini, cards, controller, stars). Vector-only, so it is sharp on
+ * (dice, a trophy, cards, controller, stars). Vector-only, so it is sharp on
  * any screen and weighs almost nothing. Render it once, near the top of App.
  *
  * Games can swap the floating icons and colours with a theme
@@ -21438,18 +21554,25 @@ var ICONS = {
     r: "6",
     className: "gt-icon-dot"
   })),
-  martini: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement((react__WEBPACK_IMPORTED_MODULE_0___default().Fragment), null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
-    d: "M12 18 H88 L50 58 Z"
+  trophy: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement((react__WEBPACK_IMPORTED_MODULE_0___default().Fragment), null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M30 12 H70 V36 a20 20 0 0 1 -40 0 Z"
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
-    d: "M50 58 V88"
+    d: "M30 20 H19 q-7 0 -7 8 q0 16 22 20"
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
-    d: "M30 92 H70"
+    d: "M70 20 H81 q7 0 7 8 q0 16 -22 20"
   }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
-    d: "M62 8 L44 40"
-  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("circle", {
-    cx: "44",
-    cy: "40",
-    r: "6"
+    d: "M50 56 V70"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M40 70 H60 L64 80 H36 Z"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
+    x: "30",
+    y: "80",
+    width: "40",
+    height: "10",
+    rx: "3"
+  }), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("path", {
+    d: "M50 22 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -4 -7 4 1.5 -7.5 -5.5 -5 7.5 -1 z",
+    className: "gt-icon-dot"
   })),
   card: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement((react__WEBPACK_IMPORTED_MODULE_0___default().Fragment), null, /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("rect", {
     x: "22",
@@ -21899,7 +22022,7 @@ var ICONS = {
 
 // Placement of each floating icon. dur/delay in seconds; rot = base tilt.
 var FLOATERS = [{
-  icon: 'martini',
+  icon: 'trophy',
   top: '14%',
   left: '4%',
   size: 170,
@@ -23421,7 +23544,7 @@ __webpack_require__.r(__webpack_exports__);
 /* harmony import */ var react_bootstrap__WEBPACK_IMPORTED_MODULE_21__ = __webpack_require__(/*! react-bootstrap */ "./node_modules/react-bootstrap/esm/Row.js");
 /* harmony import */ var react_bootstrap__WEBPACK_IMPORTED_MODULE_22__ = __webpack_require__(/*! react-bootstrap */ "./node_modules/react-bootstrap/esm/Col.js");
 /* harmony import */ var react_router_dom__WEBPACK_IMPORTED_MODULE_16__ = __webpack_require__(/*! react-router-dom */ "./node_modules/react-router/dist/development/chunk-QUQL4437.mjs");
-/* harmony import */ var _assets_logos_Couch_Cast_Button_jpg__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../../assets/logos/Couch_Cast_Button.jpg */ "./src/assets/logos/Couch_Cast_Button.jpg");
+/* harmony import */ var _CouchCast_CouchCastTile_jsx__WEBPACK_IMPORTED_MODULE_1__ = __webpack_require__(/*! ../CouchCast/CouchCastTile.jsx */ "./src/features/CouchCast/CouchCastTile.jsx");
 /* harmony import */ var _assets_logos_Join_Room_Button_jpeg__WEBPACK_IMPORTED_MODULE_2__ = __webpack_require__(/*! ../../assets/logos/Join_Room_Button.jpeg */ "./src/assets/logos/Join_Room_Button.jpeg");
 /* harmony import */ var _TriviaCast_TriviaCastTile_jsx__WEBPACK_IMPORTED_MODULE_3__ = __webpack_require__(/*! ../TriviaCast/TriviaCastTile.jsx */ "./src/features/TriviaCast/TriviaCastTile.jsx");
 /* harmony import */ var _Lists_ListTiles_jsx__WEBPACK_IMPORTED_MODULE_4__ = __webpack_require__(/*! ../Lists/ListTiles.jsx */ "./src/features/Lists/ListTiles.jsx");
@@ -23589,10 +23712,6 @@ function HowToSetUp(_ref) {
     }, step.text)));
   }))));
 }
-var ROW_IMG_STYLE = {
-  objectFit: 'cover',
-  display: 'block'
-};
 
 // 🎮 Every game on the menu, in order. `phones`: the id of its phone-only version (started from its setup screen).
 var GAME_ROWS = [{
@@ -23603,12 +23722,7 @@ var GAME_ROWS = [{
   to: '/couchcast-decks',
   label: 'Set up a Couch Cast game',
   description: 'An Apples to Apples–style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
-  tile: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement("img", {
-    src: _assets_logos_Couch_Cast_Button_jpg__WEBPACK_IMPORTED_MODULE_1__,
-    alt: "Couch Cast",
-    className: "w-100 h-100",
-    style: ROW_IMG_STYLE
-  })
+  tile: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_CouchCast_CouchCastTile_jsx__WEBPACK_IMPORTED_MODULE_1__["default"], null)
 }, {
   id: 'triviacast',
   phones: 'trivia',
@@ -53827,16 +53941,6 @@ module.exports = __webpack_require__.p + "eaadce188e228c1070a4.png";
 /***/ ((module, __unused_webpack_exports, __webpack_require__) => {
 
 module.exports = __webpack_require__.p + "f10f724602e4f1f3630e.png";
-
-/***/ }),
-
-/***/ "./src/assets/logos/Couch_Cast_Button.jpg":
-/*!************************************************!*\
-  !*** ./src/assets/logos/Couch_Cast_Button.jpg ***!
-  \************************************************/
-/***/ ((module, __unused_webpack_exports, __webpack_require__) => {
-
-module.exports = __webpack_require__.p + "7310eb89085fb71b47e4.jpg";
 
 /***/ }),
 

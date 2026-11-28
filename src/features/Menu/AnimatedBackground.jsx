@@ -5,7 +5,7 @@ import RetroBackdrop from './RetroBackdrop.jsx';
 /**
  * 🌌 Full-screen animated background.
  * Deep-blue gradient, slowly drifting light blobs and outlined party icons
- * (dice, martini, cards, controller, stars). Vector-only, so it is sharp on
+ * (dice, a trophy, cards, controller, stars). Vector-only, so it is sharp on
  * any screen and weighs almost nothing. Render it once, near the top of App.
  *
  * Games can swap the floating icons and colours with a theme
@@ -24,13 +24,15 @@ const ICONS = {
             <circle cx="70" cy="70" r="6" className="gt-icon-dot" />
         </>
     ),
-    martini: (
+    trophy: (
         <>
-            <path d="M12 18 H88 L50 58 Z" />
-            <path d="M50 58 V88" />
-            <path d="M30 92 H70" />
-            <path d="M62 8 L44 40" />
-            <circle cx="44" cy="40" r="6" />
+            <path d="M30 12 H70 V36 a20 20 0 0 1 -40 0 Z" />
+            <path d="M30 20 H19 q-7 0 -7 8 q0 16 22 20" />
+            <path d="M70 20 H81 q7 0 7 8 q0 16 -22 20" />
+            <path d="M50 56 V70" />
+            <path d="M40 70 H60 L64 80 H36 Z" />
+            <rect x="30" y="80" width="40" height="10" rx="3" />
+            <path d="M50 22 l3.5 7 7.5 1 -5.5 5 1.5 7.5 -7 -4 -7 4 1.5 -7.5 -5.5 -5 7.5 -1 z" className="gt-icon-dot" />
         </>
     ),
     card: (
@@ -277,7 +279,7 @@ const ICONS = {
 
 // Placement of each floating icon. dur/delay in seconds; rot = base tilt.
 const FLOATERS = [
-    { icon: 'martini',    top: '14%', left: '4%',  size: 170, dur: 38, delay: 0,   rot: -14 },
+    { icon: 'trophy',     top: '14%', left: '4%',  size: 170, dur: 38, delay: 0,   rot: -14 },
     { icon: 'die',        top: '62%', left: '78%', size: 190, dur: 44, delay: -8,  rot: 18 },
     { icon: 'card',       top: '70%', left: '6%',  size: 120, dur: 36, delay: -14, rot: 12 },
     { icon: 'controller', top: '10%', left: '80%', size: 150, dur: 48, delay: -20, rot: -8 },

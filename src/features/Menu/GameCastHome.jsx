@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Card, Row, Col, Button, Modal, Toast, ToastContainer } from 'react-bootstrap';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import couchCastImg from '../../assets/logos/Couch_Cast_Button.jpg';
+import CouchCastTile from '../CouchCast/CouchCastTile.jsx';
 import joinImg from '../../assets/logos/Join_Room_Button.jpeg';
 import TriviaCastTile from '../TriviaCast/TriviaCastTile.jsx';
 import { ListCastTile } from '../Lists/ListTiles.jsx';
@@ -97,14 +97,12 @@ function HowToSetUp({ show, onClose }) {
     );
 }
 
-const ROW_IMG_STYLE = { objectFit: 'cover', display: 'block' };
-
 // 🎮 Every game on the menu, in order. `phones`: the id of its phone-only version (started from its setup screen).
 const GAME_ROWS = [
     {
         id: 'couchcast', phones: 'prompt2', title: 'Couch Cast', players: '3+ players', to: '/couchcast-decks', label: 'Set up a Couch Cast game',
         description: 'An Apples to Apples–style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
-        tile: <img src={couchCastImg} alt="Couch Cast" className="w-100 h-100" style={ROW_IMG_STYLE} />,
+        tile: <CouchCastTile />,
     },
     {
         id: 'triviacast', phones: 'trivia', title: 'Trivia Cast', players: '2+ players', to: '/triviacast-decks', label: 'Set up a Trivia Cast game',
