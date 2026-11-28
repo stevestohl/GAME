@@ -210,9 +210,10 @@ export default function GameCastHome() {
             </ToastContainer>
 
             <Card className="main-card">
-                <Card.Header className="main-card-header">GAME-CAST</Card.Header>
+                <Card.Header className="main-card-header">GAME-TEMPLE.ORG</Card.Header>
 
                 <Card.Body className="p-2">
+                    <h1 className="gt-home-slogan">Party games for the whole couch</h1>
                     <CastPartyScene />
                     <div className="text-center mt-1">
                         <Button variant="link" size="sm" className="fw-bold" onClick={() => setShowSetup(true)}>

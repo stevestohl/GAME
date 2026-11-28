@@ -12,7 +12,7 @@ export default function CouchCastWinnerReveal({ roomCode, isJudge, winner, nextH
     return (
         <Container className="mt-4 d-flex justify-content-center pb-5">
             <Card className="shadow-sm w-100 text-center border-0 bg-light" style={{ maxWidth: '420px' }}>
-                <Card.Header className="bg-success text-white py-3 border-0">
+                <Card.Header className="gt-gloss bg-success text-white py-3 border-0">
                     <h4 className="mb-0 fw-bold tracking-widest text-uppercase">Round Over</h4>
                 </Card.Header>
                 

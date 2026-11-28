@@ -82,10 +82,7 @@ export default function TictactoeGameScreen({ roomCode, roomData, playerRole, pl
     return (
         <div className="d-flex justify-content-center align-items-center p-1" style={{ minHeight: "80vh" }}>
             <Card className="text-center shadow-lg border-0" style={{ maxWidth: "450px", width: "100%" }}>
-                <Card.Header 
-                    as="h5" 
-                    className="d-flex align-items-center justify-content-center border-0 py-2 fw-black tracking-widest text-uppercase fs-6"
-                    style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }}>
+                <Card.Header as="h5" className="main-card-header">
                     Tic-Tac-Toe
                 </Card.Header>
                     
@@ -150,11 +147,7 @@ export default function TictactoeGameScreen({ roomCode, roomData, playerRole, pl
                 keyboard={false}    
                 centered
             >
-                <Modal.Header
-                    as="h5" 
-                    style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }} 
-                    className='d-flex align-items-center justify-content-center border-0 py-2 fw-black tracking-widest text-uppercase fs-6'
-                >
+                <Modal.Header as="h5" className="main-card-header">
                     GAME OVER
                 </Modal.Header>
                 <Modal.Body className='text-center p-4'>

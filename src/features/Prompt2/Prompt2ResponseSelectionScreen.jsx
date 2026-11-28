@@ -97,8 +97,7 @@ export default function Prompt2ResponseSelectionScreen({
     return (
       <div className="d-flex justify-content-center align-items-center p-3">
         <Card className="text-center shadow-lg border-0" style={{ maxWidth: '450px', width: '100%' }}>
-          <Card.Header as="h5" className="border-0 py-2 fw-black tracking-widest text-uppercase fs-6" 
-            style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }}>
+          <Card.Header as="h5" className="main-card-header">
             PROMPT2
           </Card.Header>
           
@@ -132,8 +131,7 @@ export default function Prompt2ResponseSelectionScreen({
   return (
     <div className="d-flex justify-content-center align-items-center p-3">
       <Card className="shadow-lg border-0" style={{ maxWidth: '450px', width: '100%' }}>
-        <Card.Header as="h5" className="border-0 py-2 fw-black tracking-widest text-uppercase fs-6 text-center" 
-          style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }}>
+        <Card.Header as="h5" className="main-card-header">
           Response Selection
         </Card.Header>
 

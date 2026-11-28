@@ -123,11 +123,7 @@ export default function Prompt2PromptSelectionScreen({
     <div className="d-flex justify-content-center align-items-center p-3">
       {/* Main Framework Container locked down tightly to 450px */}
       <Card className="text-center shadow-lg border-0" style={{ maxWidth: '450px', width: '100%' }}>
-        <Card.Header
-          as="h5"
-          className="d-flex align-items-center justify-content-center border-0 py-2 fw-black tracking-widest text-uppercase fs-6"
-          style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }}
-        >
+        <Card.Header as="h5" className="main-card-header">
           Prompt Selection
         </Card.Header>
 

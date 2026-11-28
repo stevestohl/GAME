@@ -12,11 +12,7 @@ export default function RulesScreen({ roomCode, isHost, totalQuestions = 5 }) {
 
     <div className="d-flex justify-content-center align-items-center p-1" style={{ minHeight: "80vh" }}>        
         <Card className="text-center shadow-lg border-0" style={{ maxWidth: "450px", width: "100%" }}>
-            <Card.Header
-                as="h5"
-                className="d-flex align-items-center justify-content-center border-0 py-2 fw-bold text-uppercase fs-6"
-                style={{ backgroundColor: '#014eb6', color: '#f1f2f5', letterSpacing: '0.2em' }}
-            >
+            <Card.Header as="h5" className="main-card-header">
                 TRIVIA-TEMPLE
             </Card.Header>
                 <Card.Body className="text-center">

@@ -58,7 +58,7 @@ export default function CouchCastJudging({ roomCode, isJudge, currentPrompt, end
     return (
         <Container className="mt-4 d-flex justify-content-center pb-5">
             <Card className={`shadow-sm w-100 ${isSeasonal ? 'border-warning' : 'border-primary'}`} style={{ maxWidth: '420px' }}>
-                <Card.Header className={`text-center py-3 ${isSeasonal ? 'bg-warning text-dark' : 'bg-primary text-white'}`}>
+                <Card.Header className={`gt-gloss text-center py-3 ${isSeasonal ? 'bg-warning text-dark' : 'bg-primary text-white'}`}>
                     <div className="small fw-bold text-uppercase opacity-75 mb-1" style={{ letterSpacing: '2px' }}>
                         You Are The Judge
                     </div>

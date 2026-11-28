@@ -195,7 +195,7 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
     return (
         <Container className="mt-4 pb-4 d-flex justify-content-center">
             <Card className="shadow-sm w-100 border-0" style={{ maxWidth: '450px' }}>
-                <Card.Header className="bg-primary text-white text-center py-4 border-0">
+                <Card.Header className="gt-gloss bg-primary text-white text-center py-4 border-0">
                     <h4 className="mb-0 fw-bold lh-base">{getPromptText(currentPrompt)}</h4>
                 </Card.Header>
                 

@@ -24,10 +24,15 @@
   box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
 }
 
-/* Custom Card Header styling */
+/* Custom Card Header styling: the blue of the Join Room button, with the same still gloss as the glass buttons
+   (.glass-btn::before) but none of their moving shimmer */
 .main-card-header {
-  background-color: var(--gt-blue-600) !important;
-  color: #f1f2f5 !important;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%) !important;
+  color: #fff !important;
+  text-shadow: 0 1px 2px rgba(20, 31, 87, 0.45);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -38,6 +43,32 @@
   letter-spacing: 0.2em;
   text-transform: uppercase;
   font-size: 1rem !important;
+}
+/* ✨ The same gloss on the in-game headers that keep their own colour (the green winner, the dark scoreboard...) */
+.gt-gloss {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+/* The gloss: brighter top half, behind whatever's in the header (some have buttons) */
+.main-card-header::before,
+.gt-gloss::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 52%);
+  pointer-events: none;
+}
+
+/* 🛋️ The home page's slogan, between the header and the party scene */
+.gt-home-slogan {
+  margin: 0.35rem 0.5rem 0.7rem;
+  font-size: clamp(1.05rem, 4.6vw, 1.3rem);
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  color: var(--gt-blue-800);
 }
 
 /* Custom Text Brand Color */

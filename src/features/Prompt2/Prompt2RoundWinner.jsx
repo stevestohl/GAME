@@ -10,7 +10,7 @@ export default function RoundWinnerScreen({ results, nextHostName, onNextRound, 
   return (
     <div className="d-flex justify-content-center align-items-center p-3">
       <Card className="shadow-lg border-0" style={{ maxWidth: '450px', width: '100%' }}>
-        <Card.Header className="text-center bg-success text-white">
+        <Card.Header className="gt-gloss text-center bg-success text-white">
             <div>
                 <h1>Winner: {results.winner.name}</h1>
                 <p>Answer: {results.winner.currentAnswer.text}</p>
