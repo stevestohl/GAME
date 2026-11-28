@@ -76,8 +76,9 @@ export default function TriviaCastDeckSelect() {
 
                     {canChoose && (
                         <>
-                            <SetupDivider className="my-2">Where Are You Playing?</SetupDivider>
-                            <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('triviacast'), phones: isGameHidden('trivia') }} />
+                            <div className="mt-3">
+                                <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('triviacast'), phones: isGameHidden('trivia') }} />
+                            </div>
                             <p className="small text-muted text-center mt-1 mb-0">{playModeHint(mode)}</p>
                         </>
                     )}
@@ -90,8 +91,7 @@ export default function TriviaCastDeckSelect() {
                     )}
 
                     {/* How many questions and how hard, side by side: each opens the phone's own picker */}
-                    <SetupDivider className={canChoose || onPhones ? 'mt-3 mb-2' : 'my-2'}>Questions &amp; Level</SetupDivider>
-                    <div className="gt-picker-row">
+                    <div className="gt-picker-row mt-3">
                         <PickerPill
                             label="Questions"
                             value={totalRounds}
@@ -108,10 +108,8 @@ export default function TriviaCastDeckSelect() {
                         />
                     </div>
 
-                    <SetupDivider>Then Tap a Deck to Start</SetupDivider>
-
-                    {/* 🃏 Question decks (expansions): each version has its own deck switches in /admin */}
-                    <Row className="g-2">
+                    {/* 🃏 Question decks (expansions), tap one to start: each version has its own deck switches in /admin */}
+                    <Row className="g-2 mt-2">
                         {visibleDecks(onPhones ? 'trivia' : 'triviacast', TRIVIA_DECKS).map((deck, i) => (
                             <Col xs={4} key={deck.id}>
                                 <DeckCard

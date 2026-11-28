@@ -8,7 +8,7 @@ import { useGameVisibility } from '../../gameVisibility.js';
  * Brand on the left, pill-style section switcher on the right.
  * The active section lights up in the Join Room blue.
  *
- * Links: /home (Game-Cast: every game, on a TV or just phones) and /barhome (bartending).
+ * Links: /home (Game-Temple: every game, on a TV or just phones) and /barhome (bartending).
  * The key at the far right is for signing in (managers and content creators).
  */
 
@@ -38,7 +38,7 @@ const MartiniIcon = () => (
 );
 
 const LINKS = [
-    { id: 'home', to: '/home', label: 'Game-Cast', Icon: CastIcon },
+    { id: 'home', to: '/home', label: 'Game-Temple', Icon: CastIcon },
     { id: 'barhome', to: '/barhome', label: 'Bar Training', Icon: MartiniIcon },
 ];
 

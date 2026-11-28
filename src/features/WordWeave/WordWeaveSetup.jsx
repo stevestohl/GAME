@@ -80,8 +80,9 @@ export default function WordWeaveSetup() {
 
                     {canChoose && (
                         <>
-                            <SetupDivider className="my-2">Where Are You Playing?</SetupDivider>
-                            <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('wordweave'), phones: isGameHidden('wordweavephones') }} />
+                            <div className="mt-3">
+                                <PlayModeSwitch mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('wordweave'), phones: isGameHidden('wordweavephones') }} />
+                            </div>
                             <p className="small text-muted text-center mt-1 mb-0">{playModeHint(mode)}</p>
                         </>
                     )}
@@ -93,14 +94,12 @@ export default function WordWeaveSetup() {
                         </>
                     )}
 
-                    <SetupDivider className={canChoose || onPhones ? 'mt-3 mb-2' : 'my-2'}>Grid and Clock</SetupDivider>
-                    <div className="gt-picker-row">
+                    <div className="gt-picker-row mt-3">
                         <PickerPill label="Grid" value={size} options={SIZE_OPTIONS} onChange={pickSize} disabled={isCreatingRoom} />
                         <PickerPill label="Each Round" value={roundSeconds} options={TIME_OPTIONS} onChange={pickTime} disabled={isCreatingRoom} />
                     </div>
 
-                    <SetupDivider>How Many Rounds?</SetupDivider>
-                    <div className="gt-picker-row is-single">
+                    <div className="gt-picker-row is-single mt-3">
                         <PickerPill label="Rounds" value={totalRounds} options={numberOptions(ROUND_OPTIONS)} onChange={setTotalRounds} disabled={isCreatingRoom} />
                     </div>
                     <p className="small text-muted text-center mt-2 mb-3">

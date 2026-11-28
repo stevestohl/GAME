@@ -31,7 +31,7 @@ export const GAMES = [
 
 // The tabs in the nav bar. Hiding one only takes its button away: its page and games still work from a direct link.
 export const SITE_TABS = [
-    { id: 'home', name: 'Game-Cast' },
+    { id: 'home', name: 'Game-Temple' },
     { id: 'barhome', name: 'Bar Training' },
 ];
 

@@ -63,14 +63,8 @@ export default function MixupSetup() {
                         </Card.Body>
                     </Card>
 
-                    <div className="d-flex align-items-center my-2">
-                        <hr className="flex-grow-1 my-0 opacity-25" />
-                        <span className="mx-2 small fw-bold text-muted text-uppercase">Rounds &amp; Drawing Level</span>
-                        <hr className="flex-grow-1 my-0 opacity-25" />
-                    </div>
-
                     {/* How many rounds and how hard to draw, side by side: each opens the phone's own picker */}
-                    <div className="gt-picker-row">
+                    <div className="gt-picker-row mt-3">
                         <PickerPill label="Rounds" value={totalRounds} options={numberOptions(MIXUP_ROUND_OPTIONS)} onChange={setTotalRounds} disabled={isCreatingRoom} />
                         <PickerPill
                             label="Drawing level"
@@ -85,12 +79,7 @@ export default function MixupSetup() {
                         🖼️ {each} meme rounds, then ✏️ {each} Pictionary, then 🤝 {each} Threefold.
                     </p>
 
-                    <div className="d-flex align-items-center mt-3 mb-2">
-                        <hr className="flex-grow-1 my-0 opacity-25" />
-                        <span className="mx-2 small fw-bold text-muted text-uppercase">Then Tap a Deck to Start</span>
-                        <hr className="flex-grow-1 my-0 opacity-25" />
-                    </div>
-
+                    {/* The decks: tap one to start */}
                     <Row className="g-2">
                         {visibleDecks('mixup', MIXUP_DECKS).map((deck, i) => (
                             <Col xs={6} key={deck.id}>

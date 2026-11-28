@@ -16,9 +16,9 @@ export default function CouchCastTile({ className = 'w-100 h-100', style }) {
             </defs>
             <rect width="200" height="200" fill="url(#ccTileBg)" />
             <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-                {/* The cast symbol above the TV */}
-                <path d="M98 22 H113 a4 4 0 0 1 4 4 V36 a4 4 0 0 1 -4 4 H112" />
-                <path d="M98 31 a9 9 0 0 1 9 9" />
+                {/* The cast symbol above the TV: a closed square, with a wave and a dot in its corner */}
+                <rect x="92" y="16" width="28" height="24" rx="5" />
+                <path d="M98 25 a8 8 0 0 1 8 8" strokeWidth="4" />
                 {/* The TV, with a glint */}
                 <rect x="68" y="47" width="64" height="36" rx="6" />
                 <path d="M101 60 L108 53 M112 54 L114 52" strokeWidth="4" />
@@ -34,7 +34,7 @@ export default function CouchCastTile({ className = 'w-100 h-100', style }) {
                 <path d="M66 110 H134 M66 120 H134" />
                 <path d="M68 121 L64 129 M132 121 L136 129" />
             </g>
-            <circle cx="98.5" cy="39" r="2.6" fill="#fff" />
+            <circle cx="98.5" cy="33" r="2.4" fill="#fff" />
             <text x="100" y="160" textAnchor="middle" fill="#fff" fontSize="25" fontWeight="700" fontFamily="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
                 Couch Cast
             </text>

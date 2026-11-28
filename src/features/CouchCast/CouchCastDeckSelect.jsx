@@ -75,9 +75,9 @@ export default function CouchCastDeckSelect() {
                         </Card.Body>
                     </Card>
 
-                    {/* TV or just phones (a sliding switch) beside the rounds, in one row; just the rounds if only one version is open */}
-                    <SetupDivider className="my-2">{canChoose ? 'How Are You Playing?' : 'How Many Rounds?'}</SetupDivider>
-                    <div className={`gt-picker-row ${canChoose ? 'is-mode' : 'is-single'}`}>
+                    {/* TV or just phones (a sliding switch) beside the rounds, in one row; just the rounds if only one version is open.
+                        No headings over this row or the decks: the controls and the cards speak for themselves. */}
+                    <div className={`gt-picker-row mt-3 ${canChoose ? 'is-mode' : 'is-single'}`}>
                         {canChoose && (
                             <PlayModeSlider mode={mode} onChange={choose} disabled={isCreatingRoom} hidden={{ tv: isGameHidden('couchcast'), phones: isGameHidden('prompt2') }} />
                         )}
@@ -92,10 +92,8 @@ export default function CouchCastDeckSelect() {
                         </>
                     )}
 
-                    <SetupDivider>Then Tap a Deck to Start</SetupDivider>
-
-                    {/* 🃏 Card decks (expansions): each version has its own deck switches in /admin */}
-                    <Row className="g-2">
+                    {/* 🃏 Card decks (expansions), tap one to start: each version has its own deck switches in /admin */}
+                    <Row className="g-2 mt-2">
                         {visibleDecks(onPhones ? 'prompt2' : 'couchcast', CARD_DECKS).map((deck, i) => (
                             <Col xs={6} key={deck.id}>
                                 <DeckCard
