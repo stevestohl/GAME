@@ -1,7 +1,8 @@
-// 🎭 Trivia Cast's curtain call: the end credits' music, our own recording (public/audio/TriviaCurtainCall.m4a, made
+// 🎭 The curtain call: Trivia Cast's and Couch Cast's end credits music, our own recording (public/audio/TriviaCurtainCall.m4a, made
 // in audio-originals/trivia-curtain-call). One bar is 1.8 s, so it keeps time with the finale (QuizFinale.jsx): a drum
 // roll while the curtains sweep in (bar 0), a fanfare as they part (bars 1-2), the theme in B-flat (bars 3-10), then
-// a bigger one in C (bars 11-18) that goes round for as long as the credits roll. When they're over it finishes on
+// a bigger one in C (bars 11-18) that goes round for as long as the credits roll. Couch Cast's credits
+// (CouchCastCredits.jsx) start it as they begin to roll and finish it when they're done. When they're over it finishes on
 // the next bar line with one of its two endings, in the key it's playing in.
 // It's part of the soundtrack, so the caster's 🔇 music button silences it like the rest.
 

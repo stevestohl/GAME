@@ -13,6 +13,7 @@ import {
 } from './SpadesTable.jsx';
 import '../../styles/spades.css';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
 /**
  * 📱 Spades on a player's phone: your cards, your bid, and the card you play.
@@ -115,32 +116,27 @@ export default function SpadesPlayer({ roomCode, playerName }) {
     if (room.gameState === 'lobby') {
         const here = Object.values(room.players).filter((p) => !p.isCaster && p.isConnected);
         const partner = mySeat === null ? null : room.seats[partnerOf(mySeat)];
+        const botSeats = 4 - Math.min(4, here.length);
         return (
-            <>
-                {isLeader && (
-                    <div className="tc-leader-bar">
-                        <Button variant="primary" size="lg" className="gt-btn-glossy fw-bold" onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}>
-                            {here.length >= 4 ? 'Deal us in!' : `Deal us in! (bots fill ${4 - Math.min(4, here.length)} ${4 - here.length === 1 ? 'seat' : 'seats'})`}
-                        </Button>
-                    </div>
-                )}
-                <Frame title="Spades">
+            <LobbyGameCard
+                isLeader={isLeader}
+                onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
+                startLabel={botSeats ? `All in! (bots fill ${botSeats} ${botSeats === 1 ? 'seat' : 'seats'})` : 'All in!'}
+                waitingFor={here.find((p) => p.id === room.hostId)?.name}
+                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+            >
+                {/* Your team and the table, between the button and the game */}
+                <div className="mt-3">
                     {errorBox}
                     {mySeat === null
                         ? <div className="p-2 border rounded bg-light small mb-2">The table's full, so you're watching this game. You'll get a seat if one comes free.</div>
                         : <div className="small mb-1">You're on <strong style={{ color: TEAMS[myTeam].ink }}>Team {TEAMS[myTeam].name}</strong>. Your partner: <strong>{partner?.isBot ? 'a bot (for now)' : partner?.name}</strong></div>}
                     <LobbySeats room={room} mySeat={mySeat} />
                     {isLeader && seatedCount(room) > 1 && (
-                        <Button variant="outline-secondary" size="sm" className="mb-2" onClick={() => socket.emit('shuffle_seats', { roomCode })}>🔀 Mix up the teams</Button>
+                        <Button variant="outline-secondary" size="sm" className="mb-1" onClick={() => socket.emit('shuffle_seats', { roomCode })}>🔀 Mix up the teams</Button>
                     )}
-                    {!isLeader && (
-                        <div className="p-2 border rounded bg-light text-muted small mb-2">
-                            Waiting for <strong>{here.find((p) => p.id === room.hostId)?.name || 'the leader'}</strong> to deal...
-                        </div>
-                    )}
-                    <SnakeSnack socket={socket} roomCode={roomCode} room={room} />
-                </Frame>
-            </>
+                </div>
+            </LobbyGameCard>
         );
     }
 

@@ -13,6 +13,7 @@ import {
 } from './TownScreensTV.jsx';
 import '../../styles/town.css';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
 /**
  * 📱 Temple Town on a player's phone: bid on lots, build, and pick where to go out.
@@ -122,30 +123,16 @@ export default function TownPlayer({ roomCode, playerName }) {
         // ===================== LOBBY / RULES =====================
         case 'lobby':
             return (
-                <>
-                    {isLeader && (
-                        <div className="tc-leader-bar">
-                            <Button
-                                variant="primary"
-                                size="lg"
-                                className="gt-btn-glossy fw-bold\"
-                                disabled={here.length < room.minPlayers}
-                                onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}
-                            >
-                                {here.length < room.minPlayers ? `Need ${room.minPlayers} players (${here.length} so far)` : 'All in!'}
-                            </Button>
-                        </div>
-                    )}
-                    <Frame title="Temple Town">
-                        {errorBox}
-                        {!isLeader && (
-                            <div className="p-2 border rounded bg-light text-muted small">
-                                Waiting for <strong>{here.find((p) => p.id === room.hostId)?.name || 'the leader'}</strong> to start the game...
-                            </div>
-                        )}
-                        <SnakeSnack socket={socket} roomCode={roomCode} room={room} />
-                    </Frame>
-                </>
+                <LobbyGameCard
+                    isLeader={isLeader}
+                    onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
+                    canStart={here.length >= room.minPlayers}
+                    startDisabledLabel={`Need ${room.minPlayers} players (${here.length} so far)`}
+                    waitingFor={here.find((p) => p.id === room.hostId)?.name}
+                    game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                >
+                    {error && <div className="mt-2">{errorBox}</div>}
+                </LobbyGameCard>
             );
         case 'rules':
             return (

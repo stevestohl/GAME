@@ -13,6 +13,7 @@ import DiceCastCard from './DiceCastCard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { RollIcon, PauseIcon, PlayIcon, AgainIcon, HomeIcon, TrophyIcon } from './DiceCastIcons.jsx';
 import { playDiceRattle, playFullCastFanfare } from './diceSound.js';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 import {
     useCountdown, clockText, turnClockLabel, boxName, plural, placeText, turnPlayerOf, scoredLine, autoLine,
     ROUNDS, ROLLS_PER_TURN, TOP_BONUS, TOP_BONUS_AT,
@@ -176,29 +177,16 @@ export default function DiceCastPlayer({ roomCode, playerName }) {
                 </>
             );
         }
+        // On a TV game: the same lobby card as every game with a lobby game (the TV shows who's in)
         return (
-            <Frame title="Dice Cast">
-                {errorBox}
-                <p className="small text-muted mb-2">{settings}</p>
-                <div className="tw-players justify-content-center mb-2">
-                    {people.map((p) => (
-                        <div key={p.id} className={`tw-player ${p.id === socket.id ? 'is-me' : ''}`}>
-                            <Avatar id={p.avatar} name={p.name} size={28} />
-                            <span className="tw-player-name">{p.name}{p.id === socket.id ? ' (you)' : ''}</span>
-                        </div>
-                    ))}
-                </div>
-                {isLeader ? (
-                    <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mb-2" onClick={start}>
-                        Start Dice Cast ({plural(people.length, 'player')})
-                    </Button>
-                ) : (
-                    <div className="p-2 border rounded bg-light text-muted small mb-2">
-                        Waiting for <strong>{leaderName}</strong> to start...
-                    </div>
-                )}
-                <SnakeSnack socket={socket} roomCode={roomCode} room={room} />
-            </Frame>
+            <LobbyGameCard
+                isLeader={isLeader}
+                onStart={start}
+                waitingFor={leaderName}
+                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+            >
+                {errorBox && <div className="mt-2">{errorBox}</div>}
+            </LobbyGameCard>
         );
     }
 

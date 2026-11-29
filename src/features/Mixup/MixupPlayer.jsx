@@ -15,6 +15,7 @@ import { JudgeReview, ReviewWatch } from './MatchReview.jsx';
 import '../../styles/mixup.css';
 import { getMyAvatar } from '../../avatars.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
 /**
  * 📱 Temple Mix Up on a player's phone: write captions, vote, draw or guess, match the group's answers.
@@ -142,33 +143,18 @@ export default function MixupPlayer({ roomCode, playerName }) {
     switch (room.gameState) {
         // ===================== LOBBY / RULES =====================
         case 'lobby':
+            // 🐍 Something to do while everyone joins
             return (
-                <>
-                    {/* The leader's start button, pinned under the nav bar so it can't be scrolled away */}
-                    {isLeader && (
-                        <div className="tc-leader-bar">
-                            <Button
-                                variant="primary"
-                                size="lg"
-                                className="gt-btn-glossy fw-bold\"
-                                disabled={players.length < room.minPlayers}
-                                onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}
-                            >
-                                {players.length < room.minPlayers ? `Need ${room.minPlayers} players (${players.length} so far)` : 'All in!'}
-                            </Button>
-                        </div>
-                    )}
-                    <Frame title="3 Ring Circus">
-                        {error && <Alert variant="warning" className="py-2">{error}</Alert>}
-                        {!isLeader && (
-                            <div className="p-2 border rounded bg-light text-muted small">
-                                Waiting for <strong>{players.find((p) => p.id === room.hostId)?.name || 'the leader'}</strong> to start the game...
-                            </div>
-                        )}
-                        {/* 🐍 Something to do while everyone joins */}
-                        <SnakeSnack socket={socket} roomCode={roomCode} room={room} />
-                    </Frame>
-                </>
+                <LobbyGameCard
+                    isLeader={isLeader}
+                    onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
+                    canStart={players.length >= room.minPlayers}
+                    startDisabledLabel={`Need ${room.minPlayers} players (${players.length} so far)`}
+                    waitingFor={players.find((p) => p.id === room.hostId)?.name}
+                    game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                >
+                    {error && <Alert variant="warning" className="py-2 mt-2 mb-0">{error}</Alert>}
+                </LobbyGameCard>
             );
         case 'rules':
             return (

@@ -1559,20 +1559,26 @@
     flex-shrink: 0;
 }
 
-/* The room leader's glossy start button in the phone lobbies (Trivia Cast, 3 Ring Circus, Temple Town, Spades):
-   pinned just under the nav bar, so it can't be scrolled away from the lobby game */
+/* A bar of buttons pinned just under the nav bar (3 Ring Circus's match review: the judge's buttons) */
 .tc-leader-bar {
   position: sticky;
   top: 64px;
   z-index: 900;
   display: flex;
   align-items: center;
+  gap: 0.6rem;
   width: 100%;
   max-width: 450px;
-  margin: 0.5rem auto 0;
-  padding: 0 0.75rem;
+  margin: 0.25rem auto 0;
+  padding: 0.45rem 0.6rem;
+  background: #fff;
+  border: 2px solid #ffc107;
+  border-radius: 0.6rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
 }
-.tc-leader-bar .btn { flex: 1 1 auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
+
+/* 🎮 The phone lobby on a TV game with a lobby game (LobbyGameCard.jsx): the same card in every game */
+.gt-lobby-card { max-width: 400px; background-color: #f8f9fa; }
 
 /* 👾 Avatar Attack: Couch Cast's lobby game on the phones (AvatarAttack.jsx) */
 .aa-card {

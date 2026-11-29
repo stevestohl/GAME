@@ -15,7 +15,12 @@ export const getTriviaCastRoom = (roomCode) => activeTCRooms[roomCode] || null;
 
 // --- Game pacing ---
 const QUESTION_TIME = 25 * 1000;    // time to answer
-const REVEAL_TIME = 7 * 1000;       // the right answer on screen
+const REVEAL_TIME = 7 * 1000;       // the right answer on screen, at least
+// The TV reads the question again and then the answer: a long question can take longer than REVEAL_TIME, and the
+// scores coming up would cut the narrator off mid-answer. So a TV that says it's reading ('reveal_reading') gets the
+// answer held until it's done ('reveal_read'), plus a moment, and never longer than this:
+const REVEAL_READING_MAX = 20 * 1000;
+const AFTER_READING_MS = 1500;
 const SCOREBOARD_TIME = 6 * 1000;   // scores between questions
 const ROUND_INTRO_BACKUP_MS = 8 * 1000;   // the "Round 3" card, if the TV never says it's done
 const DEFAULT_QUESTIONS = 5;
@@ -112,6 +117,7 @@ const resumeRoom = (room) => {
     const pausedFor = now - room.pausedAt;
     // Speed bonuses and the saved answer times shouldn't include the break
     if (room.questionStartedAt) room.questionStartedAt += pausedFor;
+    if (room.revealStartedAt) room.revealStartedAt += pausedFor;
     Object.values(room.players).forEach((p) => { if (p.answeredAt) p.answeredAt += pausedFor; });
     const { pausedTimerLeft, pausedEndTimeLeft } = room;
     room.isPaused = false;   // first, so the clock below really starts
@@ -234,6 +240,9 @@ export default function registerTriviaCastNamespace(TCNS) {
 
         room.gameState = 'reveal';
         room.endTime = null;
+        room.revealStartedAt = Date.now();
+        room.revealReading = false;
+        room.revealRead = false;
         broadcast(roomCode);
 
         setRoomTimer(room, () => showScoreboard(roomCode, room), REVEAL_TIME);
@@ -594,6 +603,30 @@ export default function registerTriviaCastNamespace(TCNS) {
             room.timerId = null;
             room.timerFn = null;
             startQuestion(roomCode);
+        });
+
+        // ---------- 🎙️ Events: The TV is reading the answer out, and has finished ----------
+        // (an older TV page never says, and keeps the plain REVEAL_TIME)
+        const revealRoomFor = (roomCode, round) => {
+            const room = activeTCRooms[roomCode];
+            if (!room || !room.players[socket.id]?.isCaster) return null;
+            if (room.gameState !== 'reveal' || room.questionIndex + 1 !== round) return null;
+            return room;
+        };
+        socket.on('reveal_reading', ({ roomCode, round } = {}) => {
+            const room = revealRoomFor(roomCode, round);
+            if (!room || room.revealReading || room.revealRead) return;
+            room.revealReading = true;
+            const shown = Date.now() - room.revealStartedAt;
+            setRoomTimer(room, () => showScoreboard(roomCode, room), Math.max(0, REVEAL_READING_MAX - shown));
+        });
+        socket.on('reveal_read', ({ roomCode, round } = {}) => {
+            const room = revealRoomFor(roomCode, round);
+            if (!room || room.revealRead) return;
+            room.revealRead = true;
+            const shown = Date.now() - room.revealStartedAt;
+            console.log(`[Trivia Cast] Room ${roomCode}: question ${round}'s answer read out after ${(shown / 1000).toFixed(1)}s.`);
+            setRoomTimer(room, () => showScoreboard(roomCode, room), Math.max(REVEAL_TIME - shown, AFTER_READING_MS));
         });
 
         // ---------- Event: A player taps an answer ----------

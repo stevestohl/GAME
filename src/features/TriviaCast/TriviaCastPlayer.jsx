@@ -12,6 +12,7 @@ import CouchCastRoundIntro from '../CouchCast/CouchCastRoundIntro.jsx';
 import { roundKicker } from './TriviaCastScreensTV.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -135,28 +136,14 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
 
     switch (gameState) {
         case 'lobby':
+            // 🔨 Something to do while everyone joins
             return (
-                <>
-                    {/* The leader's start button, pinned under the nav bar so it can't be scrolled away, well away from the game's controls */}
-                    {me.isPlayerHost && (
-                        <div className="tc-leader-bar">
-                            <Button variant="primary" size="lg" className="gt-btn-glossy fw-bold" onClick={() => socket.emit('startGame', { roomCode })}>
-                                Everyone's in!
-                            </Button>
-                        </div>
-                    )}
-                    {frame('Trivia Cast', (
-                        <>
-                            {!me.isPlayerHost && (
-                                <div className="p-2 border border-dashed rounded bg-light text-muted small">
-                                    Waiting for <strong>{leader?.name || 'the room leader'}</strong> to start the game...
-                                </div>
-                            )}
-                            {/* 🔨 Something to do while everyone joins */}
-                            <WhackAnAvatar socket={socket} roomCode={roomCode} room={room} />
-                        </>
-                    ))}
-                </>
+                <LobbyGameCard
+                    isLeader={me.isPlayerHost}
+                    onStart={() => socket.emit('startGame', { roomCode })}
+                    waitingFor={leader?.name}
+                    game={<WhackAnAvatar socket={socket} roomCode={roomCode} room={room} />}
+                />
             );
 
         case 'rules':

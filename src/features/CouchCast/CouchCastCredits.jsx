@@ -1,7 +1,8 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Avatar } from '../../avatars.jsx';
 import CreditsChase from './CreditsChase.jsx';
 import { startCreditsMarch } from '../../celebrationSounds.js';
+import { startCurtainCall } from '../TriviaCast/curtainCallMusic.js';
 
 // 🎬 Couch Cast's end credits: after the final scores are read, they roll up the screen like the end of a movie
 // (on the TV and every phone), after every game: everyone's final scores, the lobby game's results if anyone
@@ -10,7 +11,10 @@ import { startCreditsMarch } from '../../celebrationSounds.js';
 // `attack`: Avatar Attack's results (room.attack), the lobby game.
 // `tower`: Tower Party's (room.tower), the old lobby game, switched off for now.
 // `crewTheme`: whose crew gets the "Featuring" lines: 'core', 'halloween', 'holiday' or 'jeffinitely' (the deck).
-// `chase`: the crew chases the cat along the bottom to a march while they roll (on the TV).
+// `chase`: the crew chases the cat along the bottom while they roll (on the TV), to our own "Curtain Call"
+// (curtainCallMusic.js, the same recording as Trivia Cast's credits): its drum roll and fanfare as the credits start,
+// the theme for as long as they roll, and its own ending on the next bar line when they finish. If it hasn't
+// downloaded yet, the browser-made march plays instead.
 
 // 🛋️ Each deck's crew (CouchCrew.jsx and friends), for the "Featuring" lines
 const CAST = {
@@ -66,7 +70,23 @@ export default function CouchCastCredits({ players = [], attack, tower, onDone, 
     const cast = CAST[crewTheme] || CAST.core;
     const hasCredits = standings.length + shooters.length + builders.length > 0;
 
-    useEffect(() => (chase && hasCredits ? startCreditsMarch() : undefined), [chase, hasCredits]);
+    const music = useRef(null);
+    useEffect(() => {
+        if (!chase || !hasCredits) return undefined;
+        const song = startCurtainCall();
+        if (!song) return startCreditsMarch();
+        music.current = song;
+        // Gone (the credits finished, or Play Again): it fades, but lets its last hit land first
+        return () => {
+            song.stop();
+            music.current = null;
+        };
+    }, [chase, hasCredits]);
+    // The credits are done: the music ends on its next bar line, then the screen goes back to the scores
+    const handleEnd = () => {
+        music.current?.finish();
+        onDone?.();
+    };
     if (!hasCredits) return null;
 
     // Everyone tied on the top score is a champion (nobody, if nobody scored)
@@ -79,7 +99,7 @@ export default function CouchCastCredits({ players = [], attack, tower, onDone, 
     return (
         <div className={`tp-credits ${showChase ? `tp-chase-${crewTheme}` : ''}`} aria-live="polite">
             {showChase && <div className="tp-chase-floor" />}
-            <div className="tp-credits-roll" style={{ animationDuration: `${seconds}s` }} onAnimationEnd={onDone}>
+            <div className="tp-credits-roll" style={{ animationDuration: `${seconds}s` }} onAnimationEnd={handleEnd}>
                 <div className="tp-credits-kicker">That's a wrap!</div>
                 <h2>🛋️ Couch Cast</h2>
                 {champions.length > 0 && (

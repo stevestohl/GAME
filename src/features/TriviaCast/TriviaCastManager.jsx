@@ -155,8 +155,16 @@ export default function TriviaCastManager() {
             // Two lines, so the question on its own is cached and re-reading it at the reveal is free
             speak([`Question ${room.currentRound}.`, room.question.text], code);
         } else if (voiceMoment.startsWith('reveal')) {
-            // Read the question again, then the answer (the question is already cached, so it's instant)
-            speak([room.question.text, `The answer is: ${room.correctAnswer}.`], code);
+            // Read the question again, then the answer (the question is already cached, so it's instant). A long
+            // question doesn't fit the reveal's usual 7 seconds, so the server holds the answer on screen while the
+            // narrator reads ('reveal_reading') until it's done ('reveal_read'), instead of cutting it off.
+            const round = room.currentRound;
+            let isCurrent = true;
+            socket.emit('reveal_reading', { roomCode: code, round });
+            speak([room.question.text, `The answer is: ${room.correctAnswer}.`], code).then(() => {
+                if (isCurrent) socket.emit('reveal_read', { roomCode: code, round });
+            });
+            return () => { isCurrent = false; };
         } else if (voiceMoment === 'game-over') {
             // 🥁 The narrator waits for the drum roll and announces the champion over the cheers, the fireworks
             // get their moment, then the curtain comes down

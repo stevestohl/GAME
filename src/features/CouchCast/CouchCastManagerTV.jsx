@@ -35,6 +35,7 @@ import CouchCastRoundIntro from './CouchCastRoundIntro.jsx';
 import { SCENE_MS as ROUND_SCENE_MS } from './RoundCatScene.jsx';
 import { usePlayerSounds } from '../../playerSounds.js';
 import { AvatarTheme } from '../../avatars.jsx';
+import { preloadCurtainCall } from '../TriviaCast/curtainCallMusic.js';
 
 // 🎙️ Narrator lines that never change. They're fetched in the lobby so they start instantly,
 // and they give the changing part of each announcement a moment to load behind them.
@@ -108,6 +109,9 @@ export default function CouchCastManager() {
     const lobbyTrack = lobbyTrackFor('couchCast', roomData?.expansion);
     const hasCrew = !!roomData;   // 🛋️ the Couch Cast crew shows up in every deck
     const crewTheme = crewThemeFor(roomData?.expansion);
+
+    // 🎭 Fetch the end credits' music ("Curtain Call") once the game's under way, so it's ready for the end
+    useEffect(() => { if (gameState && !['creating', 'lobby'].includes(gameState)) preloadCurtainCall(); }, [gameState]);
 
     // 🎙️ Voice-overs: one key per "moment worth announcing", so each is spoken exactly once
     const round = roomData?.currentRound;

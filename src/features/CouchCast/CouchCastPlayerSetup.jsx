@@ -20,6 +20,7 @@ import { getMyAvatar } from '../../avatars.jsx';
 import AvatarAttack from '../TriviaCast/AvatarAttack.jsx';
 import CouchCastCredits, { crewThemeFor } from './CouchCastCredits.jsx';
 import CouchCastRoundIntro from './CouchCastRoundIntro.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
 export default function CouchCastPlayerSetup({ roomCode, playerName }) {
     const [gameState, setGameState] = useState('joining');
@@ -227,38 +228,18 @@ useEffect(() => {
     const hostPlayer = roomData.hostId ? roomData.players[roomData.hostId] : null;
     const hostName = hostPlayer ? hostPlayer.name : 'the host';
 
-    const startButton = (
-        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" onClick={handleStartGame}>
-            All in!
-        </Button>
-    );
-
     // ⏸️ The caster paused the game: "Paused" covers whatever this phone was showing
     const renderPhase = () => {
         switch (gameState) {
             case 'lobby':
+                // 👾 Something to do while everyone joins (the old lobby game, Tower Party, is switched off for now)
                 return (
-                    <Container className="mt-3 pb-4 d-flex justify-content-center">
-                        <Card className="text-center shadow-sm w-100 border-0" style={{ maxWidth: '400px', backgroundColor: '#f8f9fa' }}>
-                            <Card.Body className="p-3">
-                                {/* The leader's start button (normally under the tower, where the leader is looking; without one it's here) */}
-                                {isHost ? (
-                                    !roomData.tower && startButton
-                                ) : (
-                                    <div className="p-3 border border-dashed rounded bg-light text-muted fs-6">
-                                        Waiting for <strong>{hostName}</strong> to start the game...
-                                    </div>
-                                )}
-
-                                {/* 🏗️ The old lobby game, switched off for now:
-                                <TowerParty socket={socket} roomCode={roomCode} roomData={roomData}>
-                                    {isHost && startButton}
-                                </TowerParty> */}
-                                {/* 👾 Something to do while everyone joins */}
-                                {roomData.players && <AvatarAttack socket={socket} roomCode={roomCode} room={roomData} />}
-                            </Card.Body>
-                        </Card>
-                    </Container>
+                    <LobbyGameCard
+                        isLeader={isHost}
+                        onStart={handleStartGame}
+                        waitingFor={hostName}
+                        game={roomData.players && <AvatarAttack socket={socket} roomCode={roomCode} room={roomData} />}
+                    />
                 );
 
             case 'rules':
