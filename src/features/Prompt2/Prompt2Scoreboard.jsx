@@ -20,9 +20,7 @@ export default function Prompt2Scoreboard({ players = [], isHost }) {
       {isRevealed && <FinaleConfetti />}
       {isRevealed && <div className="w-100 mb-3" style={{ maxWidth: '500px' }}><ChampionBanner champions={champions} /></div>}
       <Card className="shadow-lg border-0" style={{ maxWidth: '500px', width: '100%' }}>
-        <Card.Header className="gt-gloss text-center bg-dark text-white py-3">
-          <h3 className="mb-0">Final Scores</h3>
-        </Card.Header>
+        <Card.Header className="main-card-header">Final Scores</Card.Header>
 
         <Card.Body>
           <Table hover responsive className="mt-2">
@@ -50,7 +48,7 @@ export default function Prompt2Scoreboard({ players = [], isHost }) {
         <Card.Footer className="text-center bg-white border-0 py-3">
           <p className="text-muted">Thanks for playing!</p>
           {isHost && (
-            <Button variant="outline-primary" onClick={() => window.location.reload()}>
+            <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" onClick={() => window.location.reload()}>
               Play Again
             </Button>
           )}

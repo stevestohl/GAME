@@ -178,7 +178,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
         }
         return (
             <>
-                <Frame title="You're In!">
+                <Frame title="Word Weave">
                     {errorBox}
                     <p className="small text-muted mb-2">{settings}</p>
                     <div className="tw-players justify-content-center mb-2">

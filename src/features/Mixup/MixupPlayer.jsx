@@ -14,6 +14,7 @@ import ListBoard from '../Lists/ListBoard.jsx';
 import { JudgeReview, ReviewWatch } from './MatchReview.jsx';
 import '../../styles/mixup.css';
 import { getMyAvatar } from '../../avatars.jsx';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 /**
  * 📱 Temple Mix Up on a player's phone: write captions, vote, draw or guess, match the group's answers.
@@ -136,20 +137,20 @@ export default function MixupPlayer({ roomCode, playerName }) {
     const isLeader = room.hostId === socket.id;
     const players = Object.values(room.players).filter((p) => !p.isCaster && p.isConnected);
     const roundTitle = round ? ROUND_LOOKS[round.type].title : '3 Ring Circus';
-    const clock = timeLeft !== null && <span className={`mx-phone-clock ${timeLeft <= 10 ? 'low' : ''}`}>⏱️ {timeLeft}s</span>;
+    const clock = timeLeft !== null && <span className={`mx-phone-clock ${timeLeft <= 10 ? 'low' : ''}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>;
 
     switch (room.gameState) {
         // ===================== LOBBY / RULES =====================
         case 'lobby':
             return (
                 <>
-                    {/* 👑 Pinned under the nav bar, so the leader can't scroll away from it */}
+                    {/* The leader's start button, pinned under the nav bar so it can't be scrolled away */}
                     {isLeader && (
                         <div className="tc-leader-bar">
-                            <span className="fw-bold text-dark small">👑 Room Leader</span>
                             <Button
-                                variant={players.length < room.minPlayers ? 'secondary' : 'primary'}
-                                className="fw-bold flex-grow-1"
+                                variant="primary"
+                                size="lg"
+                                className="gt-btn-glossy fw-bold\"
                                 disabled={players.length < room.minPlayers}
                                 onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}
                             >
@@ -157,7 +158,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
                             </Button>
                         </div>
                     )}
-                    <Frame title="You're In!">
+                    <Frame title="3 Ring Circus">
                         {error && <Alert variant="warning" className="py-2">{error}</Alert>}
                         {!isLeader && (
                             <div className="p-2 border rounded bg-light text-muted small">
@@ -316,7 +317,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
             const iDrew = round.drawerId === socket.id;
             return (
                 <Frame title={roundTitle}>
-                    <div className="mx-phone-intro-icon">{iGuessed ? '🎯' : iDrew && round.guessedBy ? '🎨' : round.guessedBy ? '✏️' : '⏰'}</div>
+                    <div className="mx-phone-intro-icon">{iGuessed ? '🎯' : iDrew && round.guessedBy ? '🎨' : round.guessedBy ? '✏️' : <ClockIcon className="gt-icon-big" />}</div>
                     <h3 className="fw-bold">
                         {iGuessed ? 'You got it! +100' : iDrew && round.guessedBy ? `${round.guessedBy} guessed your drawing! +50` : round.guessedBy ? `${round.guessedBy} got it!` : "Time's up!"}
                     </h3>

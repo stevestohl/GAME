@@ -1,6 +1,7 @@
 import React from 'react';
 import { Container, Card, ListGroup, Badge, Button } from 'react-bootstrap';
 import { triviaSocket as socket } from '../../socket.js';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 export default function GameOverScreen({ players, roomCode, isHost }) {
     // Sort players to find the ultimate winner
@@ -48,7 +49,7 @@ export default function GameOverScreen({ players, roomCode, isHost }) {
                             </Button>
                         ) : (
                             <div className="text-muted small py-2.5 border border-dashed rounded bg-white text-center">
-                                ⏳ Waiting for the host to start a new match...
+                                <ClockIcon /> Waiting for the host to start a new match...
                             </div>
                         )}
                         

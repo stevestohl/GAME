@@ -11,6 +11,16 @@ export const LineIcon = ({ children, className = '', label }) => (
     </svg>
 );
 
+/** ⏱️ The Game-Temple clock: a stopwatch, for every countdown (instead of the clock emoji) */
+export const ClockIcon = (props) => (
+    <LineIcon {...props}>
+        <circle cx="12" cy="13.5" r="7.5" />
+        <path d="M12 13.5 V9.2 M12 13.5 L15 15.3" />
+        <path d="M10 2.75 H14 M12 2.75 V6" />
+        <path d="M18.4 6.9 L19.8 5.5" />
+    </LineIcon>
+);
+
 export const PauseIcon = (props) => (
     <LineIcon {...props}>
         <path d="M9 5 V19 M15 5 V19" />

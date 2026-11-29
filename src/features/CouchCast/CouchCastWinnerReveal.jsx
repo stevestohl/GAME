@@ -12,9 +12,7 @@ export default function CouchCastWinnerReveal({ roomCode, isJudge, winner, nextH
     return (
         <Container className="mt-4 d-flex justify-content-center pb-5">
             <Card className="shadow-sm w-100 text-center border-0 bg-light" style={{ maxWidth: '420px' }}>
-                <Card.Header className="gt-gloss bg-success text-white py-3 border-0">
-                    <h4 className="mb-0 fw-bold tracking-widest text-uppercase">Round Over</h4>
-                </Card.Header>
+                <Card.Header className="main-card-header">Round Over</Card.Header>
                 
                 <Card.Body className="p-4">
                     {/* Personalized message based on if THEY won */}
@@ -47,10 +45,10 @@ export default function CouchCastWinnerReveal({ roomCode, isJudge, winner, nextH
                                     <h5 className="text-warning fw-bold text-uppercase tracking-widest mb-3">
                                         You are the next Judge!
                                     </h5>
-                                    <Button 
-                                        variant="warning" 
-                                        size="lg" 
-                                        className="w-100 fw-bold py-3 shadow-sm text-dark border-0"
+                                    <Button
+                                        variant="primary"
+                                        size="lg"
+                                        className="gt-btn-glossy w-100 fw-bold"
                                         onClick={handleNextRound}
                                     >
                                         Start Next Round

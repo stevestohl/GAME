@@ -1,6 +1,7 @@
 import React from 'react';
 import { Container, Card, ListGroup, Badge, Button } from 'react-bootstrap';
 import { triviaSocket as socket } from '../../socket.js';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 export default function ScoreboardScreen({ roomCode, players, isHost, question, playerAnswers = {}, questionNumber, totalQuestions }) {
     const handleNextRound = () => {
@@ -76,7 +77,7 @@ export default function ScoreboardScreen({ roomCode, players, isHost, question, 
                         </Button>
                     ) : (
                         <div className="text-muted small py-2 border border-dashed rounded bg-light">
-                            ⏳ Waiting for the host to continue...
+                            <ClockIcon /> Waiting for the host to continue...
                         </div>
                     )}
 

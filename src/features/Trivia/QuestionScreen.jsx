@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Card, Button } from 'react-bootstrap'; 
 import { triviaSocket as socket } from '../../socket.js';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 export default function QuestionScreen({ roomCode, currentQuestion, playerAnswers }) {
     const hasAnswered = !!playerAnswers?.[socket.id];
@@ -58,7 +59,7 @@ export default function QuestionScreen({ roomCode, currentQuestion, playerAnswer
                         {hasAnswered && (
                             // 4. Added 'text-break' to the locked message banner
                             <div className="text-muted small py-2 border border-dashed rounded bg-light mt-4 animate-pulse text-break">
-                                ⏳ Answer locked! Waiting for remaining players...
+                                <ClockIcon /> Answer locked! Waiting for remaining players...
                             </div>
                         )}
                     </div>

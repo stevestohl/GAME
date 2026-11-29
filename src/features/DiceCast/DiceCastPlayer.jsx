@@ -177,7 +177,7 @@ export default function DiceCastPlayer({ roomCode, playerName }) {
             );
         }
         return (
-            <Frame title="You're In!">
+            <Frame title="Dice Cast">
                 {errorBox}
                 <p className="small text-muted mb-2">{settings}</p>
                 <div className="tw-players justify-content-center mb-2">

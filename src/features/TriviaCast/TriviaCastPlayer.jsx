@@ -11,6 +11,7 @@ import CouchCastScoreboard, { preloadBurglar } from '../CouchCast/CouchCastScore
 import CouchCastRoundIntro from '../CouchCast/CouchCastRoundIntro.jsx';
 import { roundKicker } from './TriviaCastScreensTV.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -136,16 +137,15 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
         case 'lobby':
             return (
                 <>
-                    {/* 👑 Pinned under the nav bar, so the leader can't scroll away from it, and well away from the game's controls */}
+                    {/* The leader's start button, pinned under the nav bar so it can't be scrolled away, well away from the game's controls */}
                     {me.isPlayerHost && (
                         <div className="tc-leader-bar">
-                            <span className="fw-bold text-dark small">👑 Room Leader</span>
-                            <Button variant="success" className="fw-bold flex-grow-1" onClick={() => socket.emit('startGame', { roomCode })}>
+                            <Button variant="primary" size="lg" className="gt-btn-glossy fw-bold" onClick={() => socket.emit('startGame', { roomCode })}>
                                 Everyone's in!
                             </Button>
                         </div>
                     )}
-                    {frame("You're In!", (
+                    {frame('Trivia Cast', (
                         <>
                             {!me.isPlayerHost && (
                                 <div className="p-2 border border-dashed rounded bg-light text-muted small">
@@ -186,7 +186,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
                 <>
                     <div className="d-flex justify-content-between align-items-center mb-2">
                         <span className="fw-bold text-muted text-uppercase small">Tap your answer:</span>
-                        <span className={`fw-bold fs-5 ${timeLeft !== null && timeLeft <= 5 ? 'text-danger' : 'text-info'}`}>⏱️ {timeLeft ?? ''}s</span>
+                        <span className={`fw-bold fs-5 ${timeLeft !== null && timeLeft <= 5 ? 'text-danger' : 'text-info'}`}><span className="gt-timer"><ClockIcon />{timeLeft ?? ''}s</span></span>
                     </div>
                     <div className="fw-bold text-dark text-start mb-3">{room.question?.text}</div>
                     <div className="d-flex flex-column gap-2">
@@ -211,7 +211,7 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
                         </>
                     ) : (
                         <>
-                            <h1 className="display-3 mb-2">{me.currentAnswer ? '❌' : '⏰'}</h1>
+                            <h1 className="display-3 mb-2">{me.currentAnswer ? '❌' : <ClockIcon className="gt-icon-big" />}</h1>
                             <h3 className="fw-bold text-danger mb-2">{me.currentAnswer ? 'Not quite!' : "Time's up!"}</h3>
                         </>
                     )}

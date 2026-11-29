@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { Container, Card, Button, Spinner, ProgressBar } from 'react-bootstrap';
 import { couchCastSocket as socket } from '../../socket';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 export default function CouchCastPromptSelection({ 
     isCastScreen, 
@@ -186,15 +187,13 @@ export default function CouchCastPromptSelection({
     if (isJudge) {
         return (
             <Container className='mt-4 d-flex justify-content-center'>
-                <Card className='shadow-sm w-100' style={{ maxWidth: '420px' }}>
+                <Card className='shadow-sm w-100 border-0' style={{ maxWidth: '420px' }}>
+                    <Card.Header className='main-card-header'>Set the Vibe</Card.Header>
                     <Card.Body className='text-center'>
-                        <Card.Title className='fw-bold mb-3 fs-4 text-primary'>
-                            Set the Vibe
-                        </Card.Title>
                         <p className='text-muted mb-3'>Tap 1 of the 3 prompts below to pick it.</p>
 
                         <h4 className={`fw-bold mb-4 ${timeLeft <= 5 ? 'text-danger' : 'text-info'}`}>
-                            ⏱️ {timeLeft}s
+                            <span className="gt-timer"><ClockIcon />{timeLeft}s</span>
                         </h4>
 
                         <div className='d-flex flex-column' style={{ gap: '10px' }}>
@@ -221,12 +220,10 @@ export default function CouchCastPromptSelection({
     // ==========================================
     return (
         <Container className='mt-5 d-flex justify-content-center'>
-            <Card className='shadow-sm w-100 border-warning' style={{ maxWidth: '420px' }}>
+            <Card className='shadow-sm w-100 border-0' style={{ maxWidth: '420px' }}>
+                <Card.Header className='main-card-header'>Hold Your Horses...</Card.Header>
                 <Card.Body className='text-center p-5'>
                     <Spinner animation="grow" variant="warning" className='mb-4' style={{ width: '3rem', height: '3rem' }} />
-                    <Card.Title className='fw-bold fs-4 text-dark mb-2'>
-                        Hold Your Horses...
-                    </Card.Title>
                     <Card.Text className='text-muted fs-6'>
                         <strong>{judgeName}</strong> is judging their options. <br/>({timeLeft}s left)
                     </Card.Text>

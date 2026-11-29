@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { Card, Row, Col, Badge } from 'react-bootstrap';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 // 📜 More answers than fit on the screen: drift slowly down through them, rest at the bottom,
 // glide back to the top and go again, so everyone can read every answer without anyone scrolling.
@@ -112,7 +113,7 @@ export default function CouchCastJudgingTV({
                                     ? `${judgeName} is deciding the winner! Read them aloud:`
                                     : 'Time is up!'}
                                 {timeLeft !== null && (
-                                    <span className={`ms-3 ${timeLeft <= 10 ? 'text-danger' : ''}`}>⏱️ {timeLeft}s</span>
+                                    <span className={`ms-3 ${timeLeft <= 10 ? 'text-danger' : ''}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>
                                 )}
                             </h4>
                             

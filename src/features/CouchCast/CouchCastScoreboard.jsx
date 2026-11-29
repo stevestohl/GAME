@@ -36,10 +36,8 @@ export default function CouchCastScoreboard({ playerData, players, isGameOver, e
     return (
         <Container className="mt-4 d-flex justify-content-center pb-5">
             <Card className="shadow-sm w-100 text-center border-0 bg-light overflow-hidden" style={{ maxWidth: '420px' }}>
-                <Card.Header className="gt-gloss bg-dark text-white py-3 border-0">
-                    <h4 className="mb-0 fw-bold text-uppercase" style={{ letterSpacing: '2px' }}>
-                        {isGameOver ? 'Game Over' : 'Current Standings'}
-                    </h4>
+                <Card.Header className="main-card-header">
+                    {isGameOver ? 'Game Over' : 'Current Standings'}
                 </Card.Header>
 
                 <Card.Body className="p-3">
@@ -100,7 +98,7 @@ export default function CouchCastScoreboard({ playerData, players, isGameOver, e
                         <Button
                             variant="primary"
                             size="lg"
-                            className="w-100 fw-bold py-3 shadow-sm"
+                            className="gt-btn-glossy w-100 fw-bold"
                             onClick={() => navigate('/')}
                         >
                             Return to Hub

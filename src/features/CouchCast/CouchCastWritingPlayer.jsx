@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { Container, Card, Button, Form, InputGroup, Spinner } from 'react-bootstrap';
 import { couchCastSocket as socket } from '../../socket';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 // 🔀 How a card reads in this prompt (see models/ReshuffledCard.js for the tags).
 // Every card can still be played; the ones that fit the blank are listed first.
@@ -56,8 +57,6 @@ function PromptStars({ roomCode, promptOptions = [], judgeStars = [], currentPro
 
     return (
         <div className="text-start mt-4">
-            <div className="fw-bold text-dark mb-1">⭐ Any funny prompts?</div>
-            <p className="small text-muted mb-2">Star as many as you like. The best ones go in an All-Stars deck.</p>
             <div className="d-flex flex-column gap-2">
                 {promptOptions.map((prompt) => {
                     const isStarred = starred.has(String(prompt._id));
@@ -158,13 +157,13 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
     if (isJudge) {
         return (
             <Container className="mt-5 d-flex justify-content-center">
-                <Card className="shadow-sm w-100 border-primary" style={{ maxWidth: '420px' }}>
+                <Card className="shadow-sm w-100 border-0" style={{ maxWidth: '420px' }}>
+                    <Card.Header className="main-card-header">You set the vibe!</Card.Header>
                     <Card.Body className="text-center p-4">
-                        <h3 className="text-primary fw-bold mb-3">You set the vibe!</h3>
                         <h5 className="text-dark mb-4">"{getPromptText(currentPrompt)}"</h5>
                         <Spinner animation="border" variant="primary" className="mb-3" />
                         <p className="text-muted">Waiting for players to submit their answers...</p>
-                        <h4 className={`fw-bold mt-4 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}>⏱️ {timeLeft}s</h4>
+                        <h4 className={`fw-bold mt-4 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></h4>
                         <PromptStars roomCode={roomCode} promptOptions={promptOptions} judgeStars={judgeStars} currentPrompt={currentPrompt} />
                     </Card.Body>
                 </Card>
@@ -178,11 +177,11 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
     if (hasSubmitted) {
         return (
             <Container className="mt-5 d-flex justify-content-center">
-                <Card className="shadow-sm w-100 bg-success text-white border-0" style={{ maxWidth: '420px' }}>
+                <Card className="shadow-sm w-100 border-0" style={{ maxWidth: '420px' }}>
+                    <Card.Header className="main-card-header">Answer Locked!</Card.Header>
                     <Card.Body className="text-center p-5">
                         <h1 className="display-1 mb-3">✅</h1>
-                        <h2 className="fw-bold mb-3">Answer Locked!</h2>
-                        <p className="fs-5">Waiting for the rest of the room...</p>
+                        <p className="fs-5 text-muted mb-0">Waiting for the rest of the room...</p>
                     </Card.Body>
                 </Card>
             </Container>
@@ -195,14 +194,14 @@ export default function CouchCastWritingPlayer({ roomCode, currentPrompt, endTim
     return (
         <Container className="mt-4 pb-4 d-flex justify-content-center">
             <Card className="shadow-sm w-100 border-0" style={{ maxWidth: '450px' }}>
-                <Card.Header className="gt-gloss bg-primary text-white text-center py-4 border-0">
-                    <h4 className="mb-0 fw-bold lh-base">{getPromptText(currentPrompt)}</h4>
+                <Card.Header className="main-card-header gt-header-prompt">
+                    {getPromptText(currentPrompt)}
                 </Card.Header>
                 
                 <Card.Body className="p-4 bg-light">
                     <div className="d-flex justify-content-between align-items-center mb-1">
                         <span className="fw-bold text-muted text-uppercase small">Tap your answer:</span>
-                        <span className={`fw-bold fs-5 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}>⏱️ {timeLeft}s</span>
+                        <span className={`fw-bold fs-5 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>
                     </div>
                     {SLOT_HINTS[slot] && <p className="small text-muted mb-3">💡 {SLOT_HINTS[slot]}, so those cards are on top.</p>}
 

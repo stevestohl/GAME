@@ -228,7 +228,7 @@ useEffect(() => {
     const hostName = hostPlayer ? hostPlayer.name : 'the host';
 
     const startButton = (
-        <Button variant={roomData.expansion === 'halloween' ? 'success' : 'primary'} size="lg" className="w-100 fw-bold py-2 fs-5 shadow-sm" onClick={handleStartGame}>
+        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" onClick={handleStartGame}>
             All in!
         </Button>
     );
@@ -241,14 +241,9 @@ useEffect(() => {
                     <Container className="mt-3 pb-4 d-flex justify-content-center">
                         <Card className="text-center shadow-sm w-100 border-0" style={{ maxWidth: '400px', backgroundColor: '#f8f9fa' }}>
                             <Card.Body className="p-3">
-                                <h2 className="text-primary fw-bold mb-3">You're In!</h2>
-                            
+                                {/* The leader's start button (normally under the tower, where the leader is looking; without one it's here) */}
                                 {isHost ? (
-                                    <div className="p-3 border border-warning rounded bg-white shadow-sm">
-                                        <p className="fw-bold text-dark mb-0">👑 You are the Room Leader</p>
-                                        {/* Normally under the tower, where the leader is looking; without one it stays here */}
-                                        {!roomData.tower && <div className="mt-3">{startButton}</div>}
-                                    </div>
+                                    !roomData.tower && startButton
                                 ) : (
                                     <div className="p-3 border border-dashed rounded bg-light text-muted fs-6">
                                         Waiting for <strong>{hostName}</strong> to start the game...
@@ -268,10 +263,14 @@ useEffect(() => {
 
             case 'rules':
                 return (
-                    <Container className="mt-5 pt-4 text-center">
-                        <h1 className="text-primary fw-bold mb-3">Welcome to Couch Cast!</h1>
-                        <h4 className="text-muted fw-normal">Keep your eyes on the TV to learn how to play.</h4>
-                        <Spinner animation="grow" variant="warning" className="mt-5" />
+                    <Container className="mt-4 d-flex justify-content-center">
+                        <Card className="shadow-sm w-100 border-0 text-center" style={{ maxWidth: '420px' }}>
+                            <Card.Header className="main-card-header">Welcome to Couch Cast!</Card.Header>
+                            <Card.Body className="p-4">
+                                <p className="text-muted fs-5 mb-4">Keep your eyes on the TV to learn how to play.</p>
+                                <Spinner animation="grow" variant="warning" />
+                            </Card.Body>
+                        </Card>
                     </Container>
                 );
 
@@ -325,16 +324,17 @@ useEffect(() => {
                      : null;
              
                  return (
-                     <Container className="mt-5 d-flex justify-content-center">
-                         <Card className={`text-center shadow-sm w-100 border-0 ${didIWin ? 'bg-success text-white' : 'bg-light'}`} style={{ maxWidth: '400px' }}>
+                     <Container className="mt-4 d-flex justify-content-center">
+                         <Card className="text-center shadow-sm w-100 border-0 bg-light" style={{ maxWidth: '400px' }}>
+                             <Card.Header className="main-card-header">Round Over</Card.Header>
                              <Card.Body className="p-4 p-sm-5">
                                  <h1 className="display-1 mb-2">{didIWin ? '🏆' : '🎉'}</h1>
-                                 <h2 className={`fw-bold mb-3 ${didIWin ? '' : 'text-primary'}`}>
+                                 <h2 className={`fw-bold mb-3 ${didIWin ? 'text-success' : 'text-primary'}`}>
                                      {didIWin ? 'You Won!' : `${winnerName} wins!`}
                                  </h2>
 
                                  {card && (
-                                     <div className={`rounded p-3 mb-3 text-start fs-5 ${didIWin ? 'bg-white text-dark' : 'bg-white border'}`}>
+                                     <div className="rounded p-3 mb-3 text-start fs-5 bg-white border">
                                          {card.hasBlank ? (
                                              <>
                                                  {card.before}<strong className="text-primary">{card.answer}</strong>{card.after}
@@ -348,7 +348,7 @@ useEffect(() => {
                                      </div>
                                  )}
 
-                                 <p className={`mb-0 ${didIWin ? '' : 'text-muted'}`}>
+                                 <p className="mb-0 text-muted">
                                      {didIWin ? 'The judge loved your answer.' : '+100 points'}
                                  </p>
                              </Card.Body>

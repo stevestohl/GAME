@@ -14,6 +14,7 @@ import '../../styles/lists.css';
 import { getMyAvatar } from '../../avatars.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import CouchCastScoreboard, { preloadBurglar } from '../CouchCast/CouchCastScoreboard.jsx';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 const blankList = (size) => Array.from({ length: size }, () => '');
 
@@ -190,7 +191,7 @@ export default function ListPlayer({ roomCode, playerName, mode }) {
         <div className="d-flex justify-content-between align-items-center mb-2">
             <span className="fw-bold text-muted text-uppercase small">{label}</span>
             {timeLeft !== null && (
-                <span className={`fw-bold fs-5 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}>⏱️ {timeLeft}s</span>
+                <span className={`fw-bold fs-5 ${timeLeft <= 10 ? 'text-danger' : 'text-info'}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>
             )}
         </div>
     );

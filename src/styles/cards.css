@@ -44,6 +44,19 @@
   text-transform: uppercase;
   font-size: 1rem !important;
 }
+/* A header that holds a card prompt ("The world would be a better place without ____."): the same glossy blue,
+   the sentence in normal case and a size you can read across the room */
+.main-card-header.gt-header-prompt {
+  flex-direction: column;
+  text-align: center;
+  text-transform: none;
+  letter-spacing: normal;
+  line-height: 1.35;
+  font-size: 1.2rem !important;
+  padding: 0.9rem 1rem !important;
+}
+.gt-header-kicker { font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase; opacity: 0.85; margin-bottom: 0.25rem; }
+
 /* ✨ The same gloss on the in-game headers that keep their own colour (the green winner, the dark scoreboard...) */
 .gt-gloss {
   position: relative;
@@ -747,7 +760,12 @@
 }
 
 /* ✏️ Outline icons on buttons (src/features/Menu/LineIcons.jsx): they take the text colour */
-.gt-line-icon { width: 1.2em; height: 1.2em; flex: 0 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.gt-line-icon { width: 1.2em; height: 1.2em; flex: 0 0 auto; vertical-align: -0.22em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* A countdown ("⏱ 41s"): the clock and the seconds side by side, the numbers not jiggling as they change */
+.gt-timer { display: inline-flex; align-items: center; gap: 0.3em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.gt-timer .gt-line-icon { vertical-align: 0; }
+/* A big clock in place of an emoji picture (time ran out) */
+.gt-line-icon.gt-icon-big { width: 1em; height: 1em; stroke-width: 1.6; }
 
 /* 🔁 End of game: Play Again / Home (on the final scores) */
 .game-over-actions {
@@ -1541,23 +1559,20 @@
     flex-shrink: 0;
 }
 
-/* 👑 The room leader's start button in the phone lobbies (Trivia Cast, Temple Mix Up): pinned just under the nav bar */
+/* The room leader's glossy start button in the phone lobbies (Trivia Cast, 3 Ring Circus, Temple Town, Spades):
+   pinned just under the nav bar, so it can't be scrolled away from the lobby game */
 .tc-leader-bar {
   position: sticky;
   top: 64px;
   z-index: 900;
   display: flex;
   align-items: center;
-  gap: 0.6rem;
   width: 100%;
   max-width: 450px;
-  margin: 0.25rem auto 0;
-  padding: 0.45rem 0.6rem;
-  background: #fff;
-  border: 2px solid #ffc107;
-  border-radius: 0.6rem;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  margin: 0.5rem auto 0;
+  padding: 0 0.75rem;
 }
+.tc-leader-bar .btn { flex: 1 1 auto; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); }
 
 /* 👾 Avatar Attack: Couch Cast's lobby game on the phones (AvatarAttack.jsx) */
 .aa-card {
@@ -1607,17 +1622,25 @@
 }
 .aa-hint { position: absolute; left: 12px; right: 12px; top: 40%; font-size: 0.8rem; color: rgba(255, 255, 255, 0.7); pointer-events: none; }
 .aa-controls { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
-.aa-arrow, .aa-fire { border: 0; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.aa-arrow, .aa-fire { touch-action: none; -webkit-tap-highlight-color: transparent; }
+.aa-fire { border: 0; }
+/* The arrows: the same glossy blue as the Start buttons (.gt-btn-glossy) */
 .aa-arrow {
   flex: 1 1 0;
   height: 72px;
   border-radius: 1rem;
   font-size: 1.8rem;
   color: #fff;
-  background: linear-gradient(180deg, #93a7f0, #3a53c4);
-  box-shadow: 0 3px 8px rgba(10, 16, 50, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background-color: #3e6eda;
+  background-image:
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 52%),
+    linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%);
+  text-shadow: 0 1px 2px rgba(20, 31, 87, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(20, 31, 87, 0.25);
+  transition: filter 0.15s ease, transform 0.15s ease;
 }
-.aa-arrow:active { filter: brightness(1.25); }
+.aa-arrow:active { filter: brightness(1.04); transform: scale(0.98); }
 .aa-fire { flex: 0 0 auto; padding: 0; border-radius: 50%; background: none; box-shadow: 0 0 0 4px #ffd36e, 0 4px 12px rgba(10, 16, 50, 0.35); }
 .aa-fire:active { transform: scale(0.92); }
 .aa-fire > * { pointer-events: none; }

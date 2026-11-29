@@ -12,6 +12,7 @@ import {
     Building, HOOD_LOOKS, PHASES, money, signedMoney, playerColor, playerByKey, rankPlayers, rentFor, useCountdown, townPlayers,
 } from './TownScreensTV.jsx';
 import '../../styles/town.css';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 /**
  * 📱 Temple Town on a player's phone: bid on lots, build, and pick where to go out.
@@ -113,7 +114,7 @@ export default function TownPlayer({ roomCode, playerName }) {
     const myLots = room.town.lots.filter((l) => l.ownerKey && l.ownerKey === me.key);
     const lotById = (id) => room.town.lots.find((l) => l.id === id);
     const hoodName = (id) => room.town.hoods.find((h) => h.id === id)?.name || '';
-    const clock = timeLeft !== null && <span className={`tt-phone-clock ${timeLeft <= 5 ? 'low' : ''}`}>⏱️ {timeLeft}s</span>;
+    const clock = timeLeft !== null && <span className={`tt-phone-clock ${timeLeft <= 5 ? 'low' : ''}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>;
     const status = <MyStatus me={me} lots={myLots.length} />;
     const errorBox = error && <Alert variant="warning" className="py-2 small">{error}</Alert>;
 
@@ -124,10 +125,10 @@ export default function TownPlayer({ roomCode, playerName }) {
                 <>
                     {isLeader && (
                         <div className="tc-leader-bar">
-                            <span className="fw-bold text-dark small">👑 Room Leader</span>
                             <Button
-                                variant={here.length < room.minPlayers ? 'secondary' : 'primary'}
-                                className="fw-bold flex-grow-1"
+                                variant="primary"
+                                size="lg"
+                                className="gt-btn-glossy fw-bold\"
                                 disabled={here.length < room.minPlayers}
                                 onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}
                             >
@@ -135,7 +136,7 @@ export default function TownPlayer({ roomCode, playerName }) {
                             </Button>
                         </div>
                     )}
-                    <Frame title="You're In!">
+                    <Frame title="Temple Town">
                         {errorBox}
                         {!isLeader && (
                             <div className="p-2 border rounded bg-light text-muted small">

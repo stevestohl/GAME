@@ -12,6 +12,7 @@ import {
     PlayingCard, SeatFace, TEAMS, teamOf, partnerOf, seatName, bidLabel, cardLabel, cardWords, teamResultLines, useCountdown,
 } from './SpadesTable.jsx';
 import '../../styles/spades.css';
+import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 /**
  * 📱 Spades on a player's phone: your cards, your bid, and the card you play.
@@ -107,7 +108,7 @@ export default function SpadesPlayer({ roomCode, playerName }) {
 
     const isLeader = room.hostId === socket.id;
     const errorBox = error && <Alert variant="warning" className="py-2 small">{error}</Alert>;
-    const clock = timeLeft !== null && <span className={`sp-phone-clock ${timeLeft <= 5 ? 'low' : ''}`}>⏱️ {timeLeft}s</span>;
+    const clock = timeLeft !== null && <span className={`sp-phone-clock ${timeLeft <= 5 ? 'low' : ''}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>;
     const myTeam = mySeat === null ? null : teamOf(mySeat);
 
     // ===================== LOBBY =====================
@@ -118,13 +119,12 @@ export default function SpadesPlayer({ roomCode, playerName }) {
             <>
                 {isLeader && (
                     <div className="tc-leader-bar">
-                        <span className="fw-bold text-dark small">👑 Room Leader</span>
-                        <Button variant="primary" className="fw-bold flex-grow-1" onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}>
+                        <Button variant="primary" size="lg" className="gt-btn-glossy fw-bold" onClick={() => { setError(''); socket.emit('startGame', { roomCode }); }}>
                             {here.length >= 4 ? 'Deal us in!' : `Deal us in! (bots fill ${4 - Math.min(4, here.length)} ${4 - here.length === 1 ? 'seat' : 'seats'})`}
                         </Button>
                     </div>
                 )}
-                <Frame title="You're In!">
+                <Frame title="Spades">
                     {errorBox}
                     {mySeat === null
                         ? <div className="p-2 border rounded bg-light small mb-2">The table's full, so you're watching this game. You'll get a seat if one comes free.</div>
