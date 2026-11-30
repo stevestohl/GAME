@@ -7,7 +7,7 @@ import useFitText from '../../hooks/useFitText.js';
 
 // 🎙️ What the host voice says while the rules are on screen
 export const RULES_NARRATION = [
-    "Welcome to Couch Cast! An Apples to Apples style party game, with a rotating judge.",
+    "Welcome to Couch Cast! A party card game, with a rotating judge.",
     "Here's how it works. Each round, the judge picks one of three prompts to set the vibe. Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.",
     "Then the judge crowns the winner. Let's get started!",
 ];

@@ -67,7 +67,7 @@ export default function CouchCastDeckSelect() {
                                         <span className="text-muted fw-normal small ms-2">3+ players</span>
                                     </div>
                                     <div className="small text-secondary lh-sm">
-                                        An Apples to Apples–style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.
+                                        A party card game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.
                                         {onPhones ? ' No TV needed: the whole game runs on your phones.' : ' Cast one extra device to the TV as the main screen.'}
                                     </div>
                                 </Col>

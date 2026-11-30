@@ -4302,7 +4302,7 @@ function CouchCastDeckSelect() {
     className: "text-muted fw-normal small ms-2"
   }, "3+ players")), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement("div", {
     className: "small text-secondary lh-sm"
-  }, "An Apples to Apples\u2013style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.", onPhones ? ' No TV needed: the whole game runs on your phones.' : ' Cast one extra device to the TV as the main screen.'))))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement("div", {
+  }, "A party card game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.", onPhones ? ' No TV needed: the whole game runs on your phones.' : ' Cast one extra device to the TV as the main screen.'))))), /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement("div", {
     className: "gt-picker-row mt-3 ".concat(canChoose ? 'is-mode' : 'is-single')
   }, canChoose && /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_1___default().createElement(_Menu_PlayMode_jsx__WEBPACK_IMPORTED_MODULE_9__.PlayModeSlider, {
     mode: mode,
@@ -6794,7 +6794,7 @@ function _arrayWithHoles(arr) { if (Array.isArray(arr)) return arr; }
 
 
 // 🎙️ What the host voice says while the rules are on screen
-var RULES_NARRATION = ["Welcome to Couch Cast! An Apples to Apples style party game, with a rotating judge.", "Here's how it works. Each round, the judge picks one of three prompts to set the vibe. Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.", "Then the judge crowns the winner. Let's get started!"];
+var RULES_NARRATION = ["Welcome to Couch Cast! A party card game, with a rotating judge.", "Here's how it works. Each round, the judge picks one of three prompts to set the vibe. Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.", "Then the judge crowns the winner. Let's get started!"];
 
 // If the voice stalls, start the game anyway this many seconds after the countdown ends
 var NARRATION_GRACE_SECONDS = 20;
@@ -26083,7 +26083,7 @@ var GAME_ROWS = [{
   players: '3+ players',
   to: '/couchcast-decks',
   label: 'Set up a Couch Cast game',
-  description: 'An Apples to Apples–style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
+  description: 'A party card game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
   tile: /*#__PURE__*/react__WEBPACK_IMPORTED_MODULE_0___default().createElement(_CouchCast_CouchCastTile_jsx__WEBPACK_IMPORTED_MODULE_1__["default"], null)
 }, {
   id: 'triviacast',

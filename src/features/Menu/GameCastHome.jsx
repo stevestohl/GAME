@@ -102,7 +102,7 @@ function HowToSetUp({ show, onClose }) {
 const GAME_ROWS = [
     {
         id: 'couchcast', phones: 'prompt2', title: 'Couch Cast', players: '3+ players', to: '/couchcast-decks', label: 'Set up a Couch Cast game',
-        description: 'An Apples to Apples–style party game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
+        description: 'A party card game. A rotating judge reads a prompt and everyone secretly plays their best card from their phone.',
         tile: <CouchCastTile />,
     },
     {
