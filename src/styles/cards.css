@@ -30,6 +30,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
+  flex-shrink: 0;                  /* never squeezed by a card with a height limit (Join a Room) */
   background: linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%) !important;
   color: #fff !important;
   text-shadow: 0 1px 2px rgba(20, 31, 87, 0.45);

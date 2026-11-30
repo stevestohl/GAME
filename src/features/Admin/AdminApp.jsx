@@ -116,7 +116,7 @@ function SignIn({ onSignedIn }) {
                             <Form.Control type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
                         </Form.Group>
                         {error && <Alert variant="danger" className="py-2">{error}</Alert>}
-                        <Button type="submit" variant="primary" className="w-100 fw-bold" disabled={busy}>
+                        <Button type="submit" variant="primary" className="gt-btn-glossy w-100 fw-bold" disabled={busy}>
                             {busy ? <Spinner size="sm" animation="border" /> : 'Sign in'}
                         </Button>
                     </Form>
