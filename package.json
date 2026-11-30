@@ -6,7 +6,7 @@
   "scripts": {
     "start": "nodemon server.js",
     "compile": "webpack",
-    "watch": "webpack --watch",
+    "watch": "webpack --watch --mode development",
     "seed:lists": "node db/seedListCategories.js",
     "reshuffled:alternates": "node db/addReshuffledAlternates.js",
     "seed:memes": "node db/seedMixupMemes.js",

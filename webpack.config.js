@@ -30,8 +30,9 @@ const config = {
                 type: 'asset/resource',
             },
             {
+                // Stylesheets go into the code (style-loader). Their source maps would too, so production leaves them out (below)
                 test: /\.css$/i,
-                use: ['style-loader', 'css-loader'],
+                use: ['style-loader', { loader: 'css-loader', options: { sourceMap: true } }],
             },
             {
                 // Handles video and audio files (including your new logo!)
@@ -49,16 +50,20 @@ const config = {
             chunks: 'all',
         },
     },
-    devtool: 'source-map'
+    devtool: 'source-map',
+    // The game code is big on purpose (every game in one file); webpack's size warnings would only be noise
+    performance: { hints: false },
 }
 
-// Webpack passes the environment variables and CLI arguments (argv) here
+// Webpack passes the environment variables and CLI arguments (argv) here.
+// 🚀 Builds are production builds (minified, about a third of the download) unless `--mode development` is passed,
+// as `npm run watch` does. The live site and the iPhone app load whatever is built here, so a plain `npx webpack`
+// or `npm run compile` must give the fast version. A production build also changes vendor.bundle.js: upload it
+// together with employees.bundle.js, never one without the other.
 export default function(env, argv) {
-    // Dynamically checks if '--mode production' was passed in the terminal script
-    if (argv.mode === 'production') {
-        config.mode = 'production'
-    } else {
-        config.mode = 'development'
-    }
+    const production = argv.mode !== 'development'
+    config.mode = production ? 'production' : 'development'
+    // Stylesheet source maps baked into the code: about 400 KB the phone would download for nothing
+    config.module.rules.find((rule) => String(rule.test) === String(/\.css$/i)).use[1].options.sourceMap = !production
     return config
 }
