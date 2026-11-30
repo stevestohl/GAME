@@ -40,6 +40,24 @@ const STEP_ICONS = {
             <path d="M44 50 L49 64 L52 57 L59 60 Z" className="gt-pointer" />
         </>
     ),
+    // A phone with the app coming down onto it
+    getApp: (
+        <>
+            <rect x="34" y="6" width="30" height="62" rx="6" />
+            <path d="M44 61 H54" />
+            <path d="M49 18 V42 M40 34 L49 43 L58 34" className="gt-download" />
+        </>
+    ),
+    // A laptop plugged into a TV
+    laptop: (
+        <>
+            <rect x="8" y="26" width="40" height="28" rx="4" />
+            <path d="M2 60 H54" />
+            <rect x="62" y="12" width="32" height="22" rx="3" />
+            <path d="M78 34 V40" />
+            <path d="M48 46 C 60 46, 62 40, 72 40 H78" className="gt-cable" />
+        </>
+    ),
     // A TV with cast waves: the game is on, friends join
     cast: (
         <>
@@ -55,45 +73,155 @@ const STEP_ICONS = {
     ),
 };
 
-const STEPS = [
+// The last step is the same whichever way the game gets onto the TV
+const INVITE_STEP = {
+    icon: 'cast',
+    title: 'Invite friends',
+    text: 'Everyone scans the QR code on the TV (or taps Join Room and types the code) to play from their own phone.',
+};
+
+// 📺 The ways to get a game onto the TV: a tab each, with its own steps
+const CONNECTIONS = [
     {
-        icon: 'mirror',
-        title: 'Mirror your TV',
-        text: 'Grab an extra phone, tablet or laptop and screen-mirror it to your TV (AirPlay, Chromecast, Smart View or an HDMI cable). That device becomes the game screen.',
+        id: 'app',
+        label: 'iPhone app',
+        badge: 'Testing',
+        intro: 'One iPhone does it all: the game goes on the TV, and your phone stays yours to play on.',
+        steps: [
+            {
+                icon: 'getApp',
+                title: 'Get the Game Temple app',
+                text: "Our iPhone app is in testing: testers get it through Apple's TestFlight app. It's coming to the App Store.",
+            },
+            {
+                icon: 'mirror',
+                title: 'Turn on Screen Mirroring',
+                text: 'On the iPhone, swipe down from the top-right corner, tap Screen Mirroring and pick your TV. Works with Apple TV and TVs with AirPlay (many Samsung, LG, Sony, Vizio and Roku TVs).',
+            },
+            {
+                icon: 'choose',
+                title: 'Start a game in the app',
+                text: "The game's big screen moves to the TV by itself. The app's TV button taps the TV's buttons for you, like Pause.",
+            },
+            INVITE_STEP,
+        ],
     },
     {
-        icon: 'choose',
-        title: 'Choose a game',
-        text: 'On that same device, pick one of the games on this page.',
+        id: 'device',
+        label: 'Extra device',
+        intro: 'A spare phone or tablet becomes the game screen.',
+        steps: [
+            {
+                icon: 'mirror',
+                title: 'Mirror a spare device',
+                text: 'Screen-mirror an extra phone or tablet to your TV: AirPlay on iPhone and iPad, Chromecast or Smart View on Android.',
+            },
+            {
+                icon: 'choose',
+                title: 'Choose a game',
+                text: 'On that same device, go to game-temple.org, pick a game and start it.',
+            },
+            INVITE_STEP,
+        ],
     },
     {
-        icon: 'cast',
-        title: 'Start & invite friends',
-        text: 'Start the game, then everyone scans the QR code on the TV (or taps Join Room and types the code) to play from their own phone.',
+        id: 'computer',
+        label: 'Computer',
+        intro: 'A laptop becomes the game screen.',
+        steps: [
+            {
+                icon: 'laptop',
+                title: 'Connect a computer',
+                text: 'Plug a laptop into the TV with an HDMI cable, or mirror it: AirPlay from a Mac, or Cast from Chrome.',
+            },
+            {
+                icon: 'choose',
+                title: 'Choose a game',
+                text: 'Go to game-temple.org, pick a game and start it. Full screen looks best (F11, or Control-Command-F on a Mac).',
+            },
+            INVITE_STEP,
+        ],
     },
 ];
 
+// The tabs' small icons: white outlines, like the TV and phone icons on the setup screens
+const CONNECTION_ICONS = {
+    app: (
+        <>
+            <rect x="4" y="3" width="10" height="18" rx="2.5" />
+            <path d="M7.5 18 H10.5" />
+            <path d="M17 9.5 a4 4 0 0 1 0 5 M19.5 7 a7.5 7.5 0 0 1 0 10" />
+        </>
+    ),
+    device: (
+        <>
+            <rect x="2.5" y="4" width="12" height="16" rx="2" />
+            <rect x="16" y="8.5" width="6" height="11.5" rx="1.5" />
+        </>
+    ),
+    computer: (
+        <>
+            <rect x="4.5" y="5" width="15" height="10.5" rx="1.5" />
+            <path d="M2 19 H22" />
+        </>
+    ),
+};
+
+// Which tab opens first: the app tab inside the app, the computer tab on a computer, else a spare device
+const firstConnection = () => {
+    if (typeof navigator !== 'undefined' && /GameTempleApp/.test(navigator.userAgent)) return 'app';
+    if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches) return 'computer';
+    return 'device';
+};
+
 function HowToSetUp({ show, onClose }) {
+    const [choice, setChoice] = useState(firstConnection);
+    const connection = CONNECTIONS.find((c) => c.id === choice) || CONNECTIONS[0];
     return (
         <Modal show={show} onHide={onClose} centered>
             <Modal.Header closeButton>
                 <Modal.Title className="fw-bold fs-5">How to set up</Modal.Title>
             </Modal.Header>
             <Modal.Body className="gt-cast-steps p-2">
-                <ol className="gt-cast-steps-list">
-                    {STEPS.map((step, i) => (
-                        <li key={step.icon} className="gt-cast-step">
-                            <span className="gt-cast-step-icon" aria-hidden="true">
-                                <svg viewBox="0 0 98 80">{STEP_ICONS[step.icon]}</svg>
-                                <span className="gt-cast-step-num">{i + 1}</span>
-                            </span>
-                            <span className="text-start">
-                                <span className="d-block fw-bold text-dark">Step {i + 1}: {step.title}</span>
-                                <span className="d-block small text-secondary lh-sm">{step.text}</span>
-                            </span>
-                        </li>
+                <p className="small text-secondary text-center mb-2">How will you put the game on your TV?</p>
+                <div className="gt-connect-tabs" role="tablist" aria-label="How you'll connect to the TV">
+                    {CONNECTIONS.map((c) => (
+                        <button
+                            key={c.id}
+                            type="button"
+                            role="tab"
+                            id={`gt-connect-tab-${c.id}`}
+                            aria-selected={choice === c.id}
+                            aria-controls="gt-connect-panel"
+                            className={`gt-connect-tab ${choice === c.id ? 'selected' : ''}`}
+                            onClick={() => setChoice(c.id)}
+                        >
+                            <svg viewBox="0 0 24 24" className="gt-connect-icon" aria-hidden="true">{CONNECTION_ICONS[c.id]}</svg>
+                            <span>{c.label}</span>
+                            {c.badge && <span className="gt-connect-badge">{c.badge}</span>}
+                        </button>
                     ))}
-                </ol>
+                </div>
+                <div id="gt-connect-panel" role="tabpanel" aria-labelledby={`gt-connect-tab-${connection.id}`}>
+                    <p className="small text-dark text-center fw-bold my-2">{connection.intro}</p>
+                    <ol className="gt-cast-steps-list">
+                        {connection.steps.map((step, i) => (
+                            <li key={`${connection.id}-${step.title}`} className="gt-cast-step">
+                                <span className="gt-cast-step-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 98 80">{STEP_ICONS[step.icon]}</svg>
+                                    <span className="gt-cast-step-num">{i + 1}</span>
+                                </span>
+                                <span className="text-start">
+                                    <span className="d-block fw-bold text-dark">Step {i + 1}: {step.title}</span>
+                                    <span className="d-block small text-secondary lh-sm">{step.text}</span>
+                                </span>
+                            </li>
+                        ))}
+                    </ol>
+                    <p className="small text-secondary text-center mt-2 mb-1">
+                        No TV? Many games also play on just phones: pick Just phones on the game&apos;s setup screen.
+                    </p>
+                </div>
             </Modal.Body>
         </Modal>
     );
