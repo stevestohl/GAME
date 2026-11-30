@@ -32,7 +32,7 @@ final class CastCoordinator {
     static let shared = CastCoordinator()
 
     // The cast games' TV pages
-    private let tvPaths: Set<String> = ["/couchcast", "/triviacast", "/listcast", "/mixup", "/town", "/spades", "/wordweave", "/dicecast"]
+    private let tvPaths: Set<String> = ["/couchcast", "/triviacast", "/listcast", "/mixup", "/town", "/spades", "/wordweave", "/dicecast", "/hotmic"]
 
     weak var phone: PhoneViewController?
     weak var tv: TVViewController?

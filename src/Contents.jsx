@@ -25,6 +25,8 @@ import WordWeaveManager from './features/WordWeave/WordWeaveManager.jsx'
 import WordWeaveSetup from './features/WordWeave/WordWeaveSetup.jsx'
 import DiceCastManager from './features/DiceCast/DiceCastManager.jsx'
 import DiceCastSetup from './features/DiceCast/DiceCastSetup.jsx'
+import HotMicManager from './features/HotMic/HotMicManager.jsx'
+import HotMicSetup from './features/HotMic/HotMicSetup.jsx'
 import AdminApp from './features/Admin/AdminApp.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 import TicTacToe from './features/TicTacToe/TictactoeManager.jsx'
@@ -94,6 +96,9 @@ export default function Contents() {
             {/* 🎲 Dice Cast (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
             <Route path="/dicecast" element={<DiceCastManager />} />
             <Route path="/dicecast-setup" element={<GameGate game={['dicecast', 'dicecastphones']}><DiceCastSetup /></GameGate>} />
+            {/* 🎤 Hot Mic (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
+            <Route path="/hotmic" element={<HotMicManager />} />
+            <Route path="/hotmic-setup" element={<GameGate game={['hotmic', 'hotmicphones']}><HotMicSetup /></GameGate>} />
             {/* 🔐 Admin site (sign-in required; the server checks every request) */}
             <Route path="/admin" element={<AdminApp />} />
             <Route path="/triviacast" element={<TriviaCastManager />} />

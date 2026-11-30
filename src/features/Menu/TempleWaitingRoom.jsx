@@ -4,17 +4,18 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Avatar } from '../../avatars.jsx';
 
 /**
- * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast and Tic-Tac-Toe, no TV):
+ * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic and Tic-Tac-Toe, no TV):
  * the game's own moving picture, the code and QR to get friends in, who's here, and the leader's glossy start
  * button under the players and the settings line.
  *
- *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast')
+ *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast', 'hotmic')
  *   players:   [{ id, name, avatar }]; `meId` marks yours
  *   onStart:   the leader's button (leave it out for no button: Tic-Tac-Toe starts by itself)
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
  *   status:    the line for everyone else ("Waiting for Ann to start the game...")
+ *   children:  anything a game adds under the players (Hot Mic: the two teams)
  */
-export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status }) {
+export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status, children }) {
     const [copied, setCopied] = useState(false);
     const joinUrl = `${window.location.origin}/join?room=${roomCode || ''}`;
     const Picture = PICTURES[game];
@@ -66,6 +67,8 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 </div>
                             ))}
                         </div>
+
+                        {children}
 
                         {status && (
                             <div className="tw-status">
@@ -211,4 +214,21 @@ function DiceCastPicture() {
     );
 }
 
-const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture, dicecast: DiceCastPicture };
+function HotMicPicture() {
+    // A mic handed back and forth between a coral speech bubble and a teal one, over and over
+    return (
+        <svg viewBox="0 0 300 92">
+            <path d="M 22 18 h 70 a 10 10 0 0 1 10 10 v 26 a 10 10 0 0 1 -10 10 h -44 l -14 12 v -12 h -12 a 10 10 0 0 1 -10 -10 v -26 a 10 10 0 0 1 10 -10 z" fill="#ff6b57" stroke="#16245e" strokeWidth={2} />
+            <path d="M 278 18 h -70 a 10 10 0 0 0 -10 10 v 26 a 10 10 0 0 0 10 10 h 44 l 14 12 v -12 h 12 a 10 10 0 0 0 10 -10 v -26 a 10 10 0 0 0 -10 -10 z" fill="#14a99a" stroke="#16245e" strokeWidth={2} />
+            {[46, 58, 70].map((x, i) => <circle key={x} className={`tw-float tw-delay-${i}`} cx={x} cy={41} r={4.5} fill="#fff" />)}
+            {[230, 242, 254].map((x, i) => <circle key={x} className={`tw-float tw-delay-${i}`} cx={x} cy={41} r={4.5} fill="#fff" />)}
+            <g className="tw-mic-pass">
+                <rect x={141} y={20} width={18} height={30} rx={9} fill="#fff" stroke="#16245e" strokeWidth={2} />
+                <path d="M 141 32 H 159 M 141 40 H 159" stroke="#16245e" strokeWidth={2} />
+                <path d="M 134 44 a 16 16 0 0 0 32 0 M 150 60 V 70 M 142 70 H 158" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" />
+            </g>
+        </svg>
+    );
+}
+
+const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture, dicecast: DiceCastPicture, hotmic: HotMicPicture };

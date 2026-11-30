@@ -1378,6 +1378,18 @@
     --gt-bg-vignette: rgba(18, 2, 8, 0.55);
 }
 
+/* 🎤 Hot Mic: same recipe, a studio at night with a coral on-air glow */
+.gt-bg.theme-hotmic {
+    --gt-navy:     #0d1030;
+    --gt-blue-800: #1d2257;
+    --gt-blue-500: #3a3f8f;
+    --gt-blue-400: #6a6fc4;
+    --gt-blue-300: #c9cbf2;
+    --gt-ice:      #f2f2ff;
+    --gt-bg-accent: #ff6b57;
+    --gt-bg-vignette: rgba(4, 5, 20, 0.6);
+}
+
 /* 🐾 Animals deck: same recipe, forest-green palette */
 .gt-bg.theme-animals {
     --gt-navy:     #082a1e;
@@ -1869,6 +1881,9 @@
 .tw-picture .tw-delay-2 { animation-delay: 0.8s !important; }
 .tw-picture .tw-delay-3 { animation-delay: 1.2s !important; }
 .tw-float { animation: tw-float 2.4s ease-in-out infinite alternate; }
+/* 🎤 Hot Mic: the mic swings from one team's bubble to the other's */
+.tw-mic-pass { transform-box: view-box; transform-origin: 150px 92px; animation: tw-mic-pass 3.2s ease-in-out infinite; }
+@keyframes tw-mic-pass { 0%, 12% { transform: rotate(-24deg); } 38%, 62% { transform: rotate(24deg); } 88%, 100% { transform: rotate(-24deg); } }
 /* 🎲 Dice Cast: each die hops and lands, one after another */
 .tw-hop { transform-box: fill-box; transform-origin: 50% 100%; animation: tw-hop 2.6s cubic-bezier(.3, .7, .4, 1) infinite; }
 @keyframes tw-hop { 0%, 40%, 100% { transform: translateY(0); } 12% { transform: translateY(-14px) rotate(-8deg); } 24% { transform: translateY(0); } 30% { transform: translateY(-4px); } }

@@ -6,6 +6,7 @@ import { getTownRoom } from "../sockets/town_handler.js";
 import { getSpadesRoom } from "../sockets/spades_handler.js";
 import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
+import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { readMp3, cutMp3 } from "./mp3.js";
 
 // ==========================================
@@ -185,9 +186,9 @@ export const speakLine = async (req, res) => {
             return res.status(400).json({ success: false, message: "Text is missing or too long." });
         }
 
-        // Only a live TV game (Couch Cast, Trivia Cast, List Cast, Mix Up, Temple Town, Spades, Word Weave or Dice Cast) can ask for speech
+        // Only a live TV game (Couch Cast, Trivia Cast, List Cast, Mix Up, Temple Town, Spades, Word Weave, Dice Cast or Hot Mic) can ask for speech
         const couchCastRoom = getCouchCastRoom(roomCode);
-        const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode);
+        const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode) || getHotMicRoom(roomCode);
         if (!room) {
             return res.status(404).json({ success: false, message: "Room not found." });
         }

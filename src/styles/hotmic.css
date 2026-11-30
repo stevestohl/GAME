@@ -1,0 +1,204 @@
+/* 🎤 Hot Mic (src/features/HotMic): a studio at night, a mic that pulses faster and faster, Team Coral and Team Teal */
+
+.hm-root {
+    --hm-ink: #1d2350;
+    --hm-coral: #ff6b57;
+    --hm-teal: #14a99a;
+    --hm-live: #ff3b3b;
+    --hm-gold: #ffc23d;
+}
+
+/* Icons on buttons (LineIcons.jsx and HotMicIcons.jsx) */
+.hm-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.hm-icon-btn .gt-line-icon { width: 1.35em; height: 1.35em; }
+.gt-line-icon.hm-icon-big { width: 3.4rem; height: 3.4rem; color: #3550c8; stroke-width: 1.6; }
+.gt-line-icon.hm-icon-big.is-gold { color: #b37800; }
+.hm-buzz-icon { color: var(--hm-live) !important; animation: hm-shake 0.5s ease-in-out 2; }
+@keyframes hm-shake { 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+.hm-pause-btn { display: inline-flex; border: 0; border-radius: 999px; padding: 0.2rem 0.45rem; background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+/* ---------- 📱 The phone ---------- */
+.hm-myteam {
+    display: inline-block;
+    padding: 0.25rem 0.9rem;
+    border-radius: 999px;
+    background: var(--hm-team-soft, #eef1fd);
+    color: var(--hm-ink);
+    box-shadow: inset 0 0 0 2px var(--hm-team, #3550c8);
+    font-weight: 700;
+}
+.hm-myteam strong { color: var(--hm-team); }
+.hm-team-lists { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-top: 0.75rem; text-align: start; }
+.hm-team-list { padding: 0.4rem 0.5rem; border-radius: 0.7rem; background: var(--hm-team-soft); border-top: 4px solid var(--hm-team); }
+.hm-team-list-name { font-weight: 900; color: var(--hm-team); font-size: 0.8rem; letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 0.2rem; }
+.hm-team-member { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; font-weight: 700; color: var(--hm-ink); padding: 0.1rem 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hm-team-member.is-me span { text-decoration: underline; text-decoration-color: var(--hm-team); text-decoration-thickness: 2px; }
+.hm-rules-phone { text-align: start; font-size: 0.92rem; }
+.hm-rules-phone p { margin-bottom: 0.55rem; }
+.hm-countdown { font-size: 4.5rem; font-weight: 900; color: var(--hm-coral); line-height: 1; margin: 0.4rem 0 0.8rem; animation: hm-tick 0.35s ease-out; }
+@keyframes hm-tick { from { transform: scale(1.5); } to { transform: none; } }
+
+/* Holding the mic */
+.hm-holding .card-body { background: linear-gradient(180deg, #fff, #fff6f3); }
+.hm-word-card {
+    margin: 0.5rem 0 0.75rem;
+    padding: 1.3rem 0.8rem;
+    border-radius: 1rem;
+    background: linear-gradient(160deg, #262c63, #141838);
+    color: #fff;
+    box-shadow: inset 0 0 0 3px var(--hm-team, var(--hm-coral)), 0 8px 24px rgba(20, 24, 56, 0.35);
+    animation: hm-arrive 0.35s cubic-bezier(.2, 1.3, .5, 1);
+}
+@keyframes hm-arrive { from { transform: scale(0.85) rotate(-2deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.hm-word-category { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.18em; text-transform: uppercase; opacity: 0.7; margin-bottom: 0.3rem; }
+.hm-word { font-size: clamp(1.8rem, 9vw, 2.6rem); font-weight: 900; line-height: 1.15; overflow-wrap: anywhere; }
+.btn.hm-gotit { padding-top: 0.9rem; padding-bottom: 0.9rem; font-size: 1.4rem; }
+
+/* The mic's pulse: faster at each tempo */
+.hm-tempo { display: inline-flex; color: var(--hm-coral); }
+.hm-tempo .gt-line-icon { width: 2.2rem; height: 2.2rem; stroke-width: 1.8; }
+.hm-tempo.is-small .gt-line-icon { width: 1.6rem; height: 1.6rem; }
+.hm-tempo.is-1 { animation: hm-pulse 0.64s ease-in-out infinite; }
+.hm-tempo.is-2 { animation: hm-pulse 0.4s ease-in-out infinite; }
+.hm-tempo.is-3 { animation: hm-pulse 0.21s ease-in-out infinite; color: var(--hm-live); }
+@keyframes hm-pulse { 50% { transform: scale(1.18); } }
+
+/* Someone else has it */
+.hm-holder {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    border-radius: 0.9rem;
+    background: var(--hm-team-soft);
+    box-shadow: inset 0 0 0 2px var(--hm-team);
+    animation: hm-arrive 0.3s ease-out;
+}
+.hm-holder .hm-tempo { margin-left: auto; color: var(--hm-team); }
+.hm-holder-name { font-weight: 900; color: var(--hm-ink); line-height: 1.15; }
+.hm-holder-team { font-size: 0.8rem; font-weight: 800; color: var(--hm-team); }
+.hm-callout { margin: 0.75rem 0; padding: 0.7rem; border-radius: 0.8rem; font-weight: 800; font-size: 1.05rem; }
+.hm-callout.is-guess { background: #fff1c2; color: #6b4a00; box-shadow: inset 0 0 0 2px var(--hm-gold); }
+.hm-callout.is-wait { background: #f1f3f9; color: #4b5480; }
+
+.hm-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.hm-score { display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 0.8rem; border-radius: 0.8rem; background: var(--hm-team-soft); border-left: 6px solid var(--hm-team); font-weight: 900; }
+.hm-score-name { color: var(--hm-team); letter-spacing: 0.05em; }
+.hm-score-points { font-size: 1.5rem; color: var(--hm-ink); font-variant-numeric: tabular-nums; }
+.hm-score.is-winner { box-shadow: 0 0 0 3px var(--hm-gold); }
+.hm-point { display: inline-block; margin: 0.2rem 0 0.75rem; padding: 0.25rem 1rem; border-radius: 999px; background: var(--hm-team); color: #fff; font-weight: 900; font-size: 1.1rem; animation: hm-arrive 0.4s ease-out; }
+.hm-stats { font-size: 0.9rem; color: #4b5480; }
+
+/* ---------- 📺 The TV ---------- */
+.hm-tv { color: #fff; padding: 2.5vh 2.5vw; }
+.hm-tv-top { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 1vh; padding-right: 7.5rem; }
+.hm-tv-title { font-size: clamp(1.4rem, 3.4vh, 2.6rem); font-weight: 900; letter-spacing: 0.02em; text-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+.hm-tv-sub { font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; opacity: 0.85; }
+.hm-tv-center { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 0; }
+.hm-tv-round-big { font-size: clamp(2.4rem, 11vh, 8rem); font-weight: 900; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+.hm-tv-count-big { font-size: clamp(4rem, 22vh, 15rem); font-weight: 900; color: var(--hm-gold); line-height: 1; animation: hm-tick 0.4s ease-out; }
+
+/* The teams along the bottom */
+.hm-tv-teams { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 2.5vw; margin-top: 1.5vh; }
+.hm-tv-teams.is-compact { margin: 2vh 0 0; }
+.hm-tv-team {
+    padding: 1.4vh 1.4vw;
+    border-radius: 2vh;
+    background: rgba(10, 12, 30, 0.45);
+    box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--hm-team) 55%, transparent);
+    transition: box-shadow 0.3s, transform 0.3s;
+}
+.hm-tv-team.is-holding { box-shadow: inset 0 0 0 4px var(--hm-team), 0 0 4vh color-mix(in srgb, var(--hm-team) 60%, transparent); transform: translateY(-0.6vh); }
+.hm-tv-team.is-winner { box-shadow: inset 0 0 0 4px var(--hm-gold), 0 0 4vh rgba(255, 194, 61, 0.5); }
+.hm-tv-team-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.8vh; }
+.hm-tv-team-name { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; color: var(--hm-team); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.hm-tv-team-score { font-size: clamp(2rem, 7vh, 5rem); font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; animation: hm-tick 0.5s ease-out; }
+.hm-tv-team-members { display: flex; flex-wrap: wrap; gap: 0.6vh 1vw; }
+.hm-tv-member { display: inline-flex; align-items: center; gap: 0.5vw; padding: 0.3vh 0.8vw 0.3vh 0.3vh; border-radius: 999px; font-size: clamp(0.8rem, 2vh, 1.3rem); font-weight: 800; background: rgba(255, 255, 255, 0.08); }
+.hm-tv-member.is-holder { background: var(--hm-team); color: #fff; box-shadow: 0 0 2vh color-mix(in srgb, var(--hm-team) 70%, transparent); }
+.hm-tv-member.is-away { opacity: 0.45; }
+
+/* The mic in the middle: it leans to whichever team has it, and its ring pulses faster at each tempo */
+.hm-tv-live { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; }
+.hm-tv-mic {
+    position: relative;
+    width: min(30vh, 22vw);
+    height: min(30vh, 22vw);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at 50% 40%, #2c3370, #12153a 70%);
+    box-shadow: 0 0 0 0.6vh var(--hm-team, var(--hm-coral)), 0 2vh 5vh rgba(0, 0, 0, 0.45);
+    transition: transform 0.45s cubic-bezier(.3, 1.4, .5, 1), box-shadow 0.3s;
+}
+.hm-tv-mic-pop { display: flex; width: 55%; height: 55%; animation: hm-arrive 0.35s ease-out; }
+.hm-tv-mic.lean-coral { transform: translateX(-10vw) rotate(-8deg); }
+.hm-tv-mic.lean-teal { transform: translateX(10vw) rotate(8deg); }
+.hm-tv-mic-icon { width: 100%; height: 100%; color: #fff; stroke-width: 1.6; }
+.hm-tv-mic-ring { position: absolute; inset: -1vh; border-radius: 50%; box-shadow: 0 0 0 0.5vh var(--hm-team, var(--hm-coral)); opacity: 0; }
+.hm-tv-mic.is-1 .hm-tv-mic-ring { animation: hm-ring 0.64s ease-out infinite; }
+.hm-tv-mic.is-2 .hm-tv-mic-ring { animation: hm-ring 0.4s ease-out infinite; }
+.hm-tv-mic.is-3 .hm-tv-mic-ring { animation: hm-ring 0.21s ease-out infinite; box-shadow: 0 0 0 0.6vh var(--hm-live); }
+.hm-tv-mic.is-3 { box-shadow: 0 0 0 0.6vh var(--hm-live), 0 0 6vh rgba(255, 59, 59, 0.5); }
+@keyframes hm-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.45); opacity: 0; } }
+.hm-tv-holder {
+    display: flex;
+    align-items: center;
+    gap: 1vw;
+    padding: 0.8vh 2vw 0.8vh 0.8vh;
+    border-radius: 999px;
+    background: rgba(10, 12, 30, 0.5);
+    box-shadow: inset 0 0 0 3px var(--hm-team);
+    font-size: clamp(1.3rem, 4.4vh, 3.2rem);
+    font-weight: 900;
+    animation: hm-arrive 0.35s ease-out;
+}
+.hm-tv-hint { font-size: clamp(1rem, 2.8vh, 2rem); font-weight: 800; opacity: 0.9; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+
+/* The buzz */
+.hm-tv-buzzing::before { content: ''; position: fixed; inset: 0; background: var(--hm-live); animation: hm-flash 0.9s ease-out; pointer-events: none; z-index: -1; }
+@keyframes hm-flash { from { opacity: 0.6; } to { opacity: 0; } }
+.hm-tv-buzz-word {
+    font-size: clamp(3rem, 18vh, 12rem);
+    font-weight: 900;
+    line-height: 1;
+    color: #fff;
+    -webkit-text-stroke: 0.5vh var(--hm-live);
+    text-shadow: 0 1.2vh 0 #7a1010, 0 2vh 4vh rgba(0, 0, 0, 0.5);
+    animation: hm-slam 0.6s cubic-bezier(.2, 1.4, .4, 1) both, hm-shake 0.5s ease-in-out 0.6s 2;
+}
+@keyframes hm-slam { from { transform: scale(2.2); opacity: 0; } to { transform: none; opacity: 1; } }
+.hm-tv-caught { display: flex; align-items: center; gap: 1.2vw; margin-top: 2vh; font-size: clamp(1.2rem, 4vh, 2.8rem); font-weight: 900; }
+.hm-tv-phrase { margin-top: 1.2vh; font-size: clamp(1rem, 3.2vh, 2.2rem); font-weight: 700; }
+.hm-tv-phrase strong { color: var(--hm-gold); }
+.hm-tv-point { margin-top: 2vh; padding: 0.6vh 2.4vw; border-radius: 999px; background: var(--hm-team); font-size: clamp(1.2rem, 4.4vh, 3rem); font-weight: 900; animation: hm-arrive 0.5s 0.4s both; }
+.hm-tv-foot { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: 1.2vh; font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; }
+
+/* How to play */
+.hm-tv-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; width: 100%; margin: 3vh 0 1vh; }
+.hm-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--hm-ink); text-align: center; animation: hm-arrive 0.5s ease-out both; }
+.hm-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
+.hm-tv-rule-title { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; margin: 0.6vh 0; }
+.hm-tv-rule-text { font-size: clamp(0.85rem, 2.3vh, 1.5rem); font-weight: 600; line-height: 1.3; }
+.hm-tv-skip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 1.2rem; border: 0; border-radius: 0.5rem; background: #f8f9fa; color: var(--hm-ink); font-weight: 800; font-size: 0.9rem; }
+.hm-tv-skip .gt-line-icon { width: 1rem; height: 1rem; }
+
+/* The winners */
+.hm-final { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; overflow: auto; }
+.hm-final-label { display: flex; align-items: center; gap: 1.5vw; font-size: clamp(1.8rem, 7vh, 4.5rem); font-weight: 900; color: var(--hm-team); text-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); animation: hm-arrive 0.5s ease-out; }
+.hm-final-trophy { width: 1em; height: 1em; color: var(--hm-gold); stroke-width: 1.8; }
+.hm-final-score { font-size: clamp(1.4rem, 5vh, 3.4rem); font-weight: 900; margin-top: 0.5vh; }
+.hm-final-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vw; margin: 1.5vh 0; font-size: clamp(1.1rem, 3.4vh, 2.2rem); font-weight: 900; }
+.hm-final-stats { margin-top: 2vh; font-size: clamp(0.95rem, 2.4vh, 1.5rem); font-weight: 700; text-align: center; }
+.hm-final-stats strong { color: var(--hm-gold); }
+
+@media (orientation: portrait) {
+    .hm-tv-mic.lean-coral { transform: translateX(-6vw) rotate(-8deg); }
+    .hm-tv-mic.lean-teal { transform: translateX(6vw) rotate(8deg); }
+    .hm-tv-rules { grid-template-columns: 1fr 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hm-tempo, .hm-tv-mic-ring, .hm-tv-buzz-word, .hm-buzz-icon, .hm-tv-buzzing::before { animation: none !important; }
+}

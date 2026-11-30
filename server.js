@@ -16,6 +16,7 @@ import registerTownNamespace from './sockets/town_handler.js';
 import registerSpadesNamespace from './sockets/spades_handler.js';
 import registerWordWeaveNamespace from './sockets/wordweave_handler.js';
 import registerDiceCastNamespace from './sockets/dicecast_handler.js';
+import registerHotMicNamespace from './sockets/hotmic_handler.js';
 
 const PORT = process.env.PORT || 5005;
 const server = http.createServer(app); 
@@ -88,6 +89,11 @@ console.log("Namespace '/wordweave' registered.");
 const DCNS = io.of('/dicecast');
 registerDiceCastNamespace(DCNS);
 console.log("Namespace '/dicecast' registered.");
+
+// 🎤 Hot Mic (a pass-the-mic word game for two teams, on a TV or just phones)
+const HMNS = io.of('/hotmic');
+registerHotMicNamespace(HMNS);
+console.log("Namespace '/hotmic' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS)

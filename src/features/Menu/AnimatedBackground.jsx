@@ -57,6 +57,20 @@ const ICONS = {
         </>
     ),
 
+    // 🎤 Hot Mic: a handheld mic, and sound waves
+    mic: (
+        <>
+            <rect x="35" y="8" width="30" height="46" rx="15" />
+            <path d="M35 26 H65 M35 38 H65" />
+            <path d="M24 46 a26 26 0 0 0 52 0 M50 72 V90 M36 90 H64" />
+        </>
+    ),
+    soundwaves: (
+        <>
+            <path d="M20 50 H28 M36 34 V66 M48 22 V78 M60 38 V62 M72 28 V72 M84 44 V56" />
+        </>
+    ),
+
     // 🎲 Dice Cast: dice showing other numbers, and a scorecard
     dieTwo: (
         <>
@@ -413,6 +427,18 @@ const DICECAST_FLOATERS = [
     { icon: 'star',      top: '4%',  left: '44%', size: 44,  dur: 34, delay: -18, rot: 10 },
 ];
 
+// 🎤 Hot Mic: mics and sound waves drifting past speech bubbles
+const HOTMIC_FLOATERS = [
+    { icon: 'mic',        top: '12%', left: '4%',  size: 170, dur: 38, delay: 0,   rot: -18 },
+    { icon: 'soundwaves', top: '60%', left: '78%', size: 180, dur: 44, delay: -8,  rot: 10 },
+    { icon: 'bubble',     top: '68%', left: '5%',  size: 130, dur: 36, delay: -14, rot: 8 },
+    { icon: 'mic',        top: '8%',  left: '82%', size: 130, dur: 48, delay: -20, rot: 20 },
+    { icon: 'star',       top: '42%', left: '91%', size: 60,  dur: 30, delay: -5,  rot: 0 },
+    { icon: 'soundwaves', top: '38%', left: '-1%', size: 110, dur: 42, delay: -26, rot: -6 },
+    { icon: 'mic',        top: '84%', left: '44%', size: 90,  dur: 40, delay: -12, rot: -24 },
+    { icon: 'star',       top: '4%',  left: '44%', size: 44,  dur: 34, delay: -18, rot: 10 },
+];
+
 const THEMES = {
     home: FLOATERS,
     couchcast: COUCHCAST_FLOATERS,
@@ -426,6 +452,7 @@ const THEMES = {
     spades: FLOATERS,    // ♠️ Spades: the usual icons, on card-table green
     wordweave: FLOATERS, // 🧶 Word Weave: the usual icons, on a plum night
     dicecast: DICECAST_FLOATERS,   // 🎲 Dice Cast: dice of every number and scorecards, on wine-red felt
+    hotmic: HOTMIC_FLOATERS,       // 🎤 Hot Mic: mics, sound waves and speech bubbles, in a studio at night
     jeffinitely: [],   // 📼 draws its own full-colour retro scene instead (RetroBackdrop.jsx)
 };
 

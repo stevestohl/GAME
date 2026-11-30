@@ -101,6 +101,10 @@ export default function UniversalJoinScreen() {
                 // Dice Cast (on a TV or just phones: the phone page is the same)
                 targetRoute = `/dicecast?room=${code}&role=guest&name=${name}`;
                 break;
+            case 'H':
+                // Hot Mic (on a TV or just phones: the phone page is the same)
+                targetRoute = `/hotmic?room=${code}&role=guest&name=${name}`;
+                break;
             case 'Q':
                 targetRoute = `/triviacast?room=${code}&role=guest&name=${name}`;
                 break;
