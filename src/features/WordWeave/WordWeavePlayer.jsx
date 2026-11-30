@@ -122,7 +122,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
         return (
             <Frame title="Word Weave">
                 <Alert variant="danger">{error}</Alert>
-                <Button variant="primary" className="w-100" onClick={() => navigate('/join')}>Back to Join</Button>
+                <Button variant="primary" className="gt-btn-glossy w-100 fw-bold" onClick={() => navigate('/join')}>Back to Join</Button>
             </Frame>
         );
     }
@@ -149,7 +149,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                 <Frame title="Paused">
                     <div className="ww-big">⏸️</div>
                     <p className="fw-bold">The game is paused for everyone.</p>
-                    <Button variant="success" size="lg" className="w-100 fw-bold" onClick={() => socket.emit('set_paused', { roomCode, paused: false })}>▶️ Carry on</Button>
+                    <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" onClick={() => socket.emit('set_paused', { roomCode, paused: false })}>▶️ Carry on</Button>
                 </Frame>
             );
         }
@@ -202,7 +202,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                 </div>
                 <PointsTable />
                 {onPhones && isLeader
-                    ? <Button variant="primary" size="lg" className="w-100 fw-bold" onClick={() => socket.emit('startRounds', { roomCode })}>Let's weave!</Button>
+                    ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" onClick={() => socket.emit('startRounds', { roomCode })}>Let's weave!</Button>
                     : <p className="text-muted small mb-0">{onPhones ? `${leaderName} will start the first round.` : 'Listen to the TV!'}</p>}
             </Frame>
         );
@@ -301,8 +301,8 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                             spellCheck={false}
                             disabled={isOver}
                         />
-                        <Button type="submit" variant="success" className="fw-bold" disabled={isOver || typed.length < MIN_LENGTH}>Send</Button>
-                        <Button variant="outline-secondary" onClick={() => setIsTyping(false)} aria-label="Stop typing">✕</Button>
+                        <Button type="submit" variant="primary" className="gt-btn-glossy fw-bold" disabled={isOver || typed.length < MIN_LENGTH}>Send</Button>
+                        <Button variant="outline-secondary" className="gt-btn-clear" onClick={() => setIsTyping(false)} aria-label="Stop typing">✕</Button>
                     </Form>
                 ) : (
                     <Button variant="link" size="sm" className="ww-type-toggle" onClick={() => setIsTyping(true)}>⌨️ Rather type? Tap here</Button>
@@ -380,7 +380,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                     </>
                 )}
                 {isLeader ? (
-                    <Button variant="primary" className="w-100 fw-bold" onClick={() => socket.emit('next_round', { roomCode })}>
+                    <Button variant="primary" className="gt-btn-glossy w-100 fw-bold" onClick={() => socket.emit('next_round', { roomCode })}>
                         {room.isGameOver ? 'See the winners' : 'Next round'}{timeLeft !== null ? ` (${timeLeft}s)` : ''}
                     </Button>
                 ) : (
@@ -404,10 +404,10 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                 {best && <p className="small">Best word of the game: <strong>{best.word.toUpperCase()}</strong> by {best.key === myKey ? 'you' : best.name}</p>}
                 {onPhones && isLeader ? (
                     <>
-                        <Button variant="primary" size="lg" className="w-100 fw-bold mb-2" onClick={() => socket.emit('playAgain', { roomCode })}>🔁 Play Again</Button>
+                        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mb-2" onClick={() => socket.emit('playAgain', { roomCode })}>🔁 Play Again</Button>
                         <Button
                             variant="outline-secondary"
-                            className="w-100 fw-bold"
+                            className="gt-btn-clear w-100 fw-bold"
                             onClick={() => {
                                 socket.emit('endGame', { roomCode });
                                 navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
