@@ -43,7 +43,8 @@ final class PhoneViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .black
+        // The site's navy (like the launch screen), so the moment before the page appears isn't a black or white flash
+        view.backgroundColor = UIColor(named: "LaunchNavy") ?? .black
         askForTVScreen()
         #if DEBUG
         logTVScreenChanges()

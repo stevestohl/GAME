@@ -34,6 +34,13 @@
 			</array>
 		</dict>
 	</dict>
+	<!-- 🚀 The launch screen is the site's navy (Assets: LaunchNavy), so opening the app goes straight from navy into the
+	     site, with no white flash -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchNavy</string>
+	</dict>
 	<!-- The app only uses standard HTTPS, which is exempt, so App Store Connect doesn't ask about encryption on every upload -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
