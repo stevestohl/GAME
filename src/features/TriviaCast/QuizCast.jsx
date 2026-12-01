@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 
 // 🎓 The drawings for Trivia Cast's lobby show (QuizShow.jsx). Like the Couch Cast crew, each character is
 // ~100 units tall with its feet at (0, 0), and uses the same class names for the parts that move.
@@ -7,105 +7,203 @@ const INK = '#16161d';
 const ink = { stroke: INK, strokeWidth: 2.4, strokeLinejoin: 'round' };
 const line = { stroke: INK, strokeLinecap: 'round', fill: 'none' };
 
+// 🎨 The four contestants are shaded, lit from the upper left: gradients for the light, see-through shapes for the
+// shadows, and eyes with a colored iris and a glint. Their outlines are finer than the props' and softer than black.
+const OUTLINE = '#1b1a24';
+const edge = { stroke: OUTLINE, strokeWidth: 1.8, strokeLinejoin: 'round' };
+const fine = (width) => ({ stroke: OUTLINE, strokeWidth: width, strokeLinejoin: 'round' });
+const pen = (color, width) => ({ stroke: color, strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' });
+
+// Gradient ids have to be unique on the page (the lobby show and a round's scene can both be drawing Lincoln)
+const useGradients = () => {
+    const base = `qg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+    return { id: (name) => base + name, url: (name) => `url(#${base}${name})` };
+};
+// Stops are colors spread evenly, or [offset, color]
+const stopsOf = (stops) => stops.map((s, i) => {
+    const [offset, color] = Array.isArray(s) ? s : [i / (stops.length - 1), s];
+    return <stop key={i} offset={offset} stopColor={color} />;
+});
+const Across = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">{stopsOf(stops)}</linearGradient>;
+const Down = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stopsOf(stops)}</linearGradient>;
+const Glow = ({ id, stops }) => <radialGradient id={id} cx="0.36" cy="0.3" r="0.85">{stopsOf(stops)}</radialGradient>;
+
+// A pair of eyes dx either side of the middle: the whites, an iris with a pupil and a glint (they move together
+// in .crew-pupils), and an upper lid
+const Eyes = ({ y, dx, rx = 2.7, ry = 2.2, iris, irisR = 1.5, lid = 1.1 }) => (
+    <g className="crew-eyes">
+        {[-dx, dx].map((x) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill="#fbf8f0" stroke={OUTLINE} strokeWidth={0.6} />)}
+        <g className="crew-pupils">
+            {[-dx, dx].map((x) => (
+                <g key={x}>
+                    <circle cx={x} cy={y} r={irisR} fill={iris} />
+                    <circle cx={x} cy={y} r={irisR * 0.52} fill="#0d0d10" />
+                    <circle cx={x + irisR * 0.37} cy={y - irisR * 0.4} r={irisR * 0.3} fill="#fff" />
+                </g>
+            ))}
+        </g>
+        <path d={[-dx, dx].map((x) => `M ${x - rx - 0.2} ${y - 0.6} Q ${x} ${y - ry - 1.6} ${x + rx + 0.2} ${y - 0.6}`).join(' ')} {...pen(OUTLINE, lid)} />
+    </g>
+);
+
 export function Lincoln({ elRef }) {
-    // A tall stovepipe hat, a chin beard with no mustache, a bow tie and a long black frock coat
-    const skin = '#e0b793';
-    const coat = '#23232c';
+    // A tall stovepipe hat, a chin beard with no mustache, a bow tie, a long black frock coat, and the mole
+    const g = useGradients();
+    const hand = g.url('hand');
     return (
         <g ref={elRef} className="crew-actor quiz-lincoln" data-look="front">
+            <defs>
+                <Across id={g.id('coat')} stops={['#4a4a5c', '#292935', '#15151c']} />
+                <Across id={g.id('sleeve')} stops={['#40404f', '#1a1a22']} />
+                <Across id={g.id('hat')} stops={['#26262f', [0.28, '#5a5a70'], [0.42, '#25252e'], [1, '#0d0d12']]} />
+                <Glow id={g.id('skin')} stops={['#f3d2b2', '#ddb08a', '#c08a64']} />
+                <Glow id={g.id('hand')} stops={['#f3d2b2', '#c99470']} />
+                <Down id={g.id('beard')} stops={['#3a2f29', '#110e0d']} />
+                <Across id={g.id('trousers')} stops={['#56566b', '#2c2c37']} />
+                <Across id={g.id('shirt')} stops={['#ffffff', '#dcd6c8']} />
+            </defs>
             <g className="crew-fig">
-                <g className="crew-leg crew-leg-l">
-                    <rect x={-12} y={-30} width={9} height={25} fill="#2f2f39" {...ink} strokeWidth={2} />
-                    <path d="M -3 0 H -18 Q -18 -6 -12 -6 H -3 Z" fill="#101016" {...ink} strokeWidth={1.8} />
-                </g>
-                <g className="crew-leg crew-leg-r">
-                    <rect x={3} y={-30} width={9} height={25} fill="#2f2f39" {...ink} strokeWidth={2} />
-                    <path d="M 3 0 H 18 Q 18 -6 12 -6 H 3 Z" fill="#101016" {...ink} strokeWidth={1.8} />
-                </g>
-                <path d="M -15 -62 L -18 -22 H 18 L 15 -62 Q 0 -67 -15 -62 Z" fill={coat} {...ink} />
-                <path d="M -7 -63 L 0 -38 L 7 -63 Z" fill="#f2efe6" stroke={INK} strokeWidth={1.4} strokeLinejoin="round" />
-                <path d="M 0 -60 L -7 -64 V -56 Z M 0 -60 L 7 -64 V -56 Z" fill="#101016" stroke={INK} strokeWidth={1} strokeLinejoin="round" />
-                <rect x={-22} y={-60} width={7} height={25} rx={2} fill={coat} {...ink} strokeWidth={2} />
-                <circle cx={-18.5} cy={-34} r={3.6} fill={skin} {...ink} strokeWidth={1.6} />
+                {[-1, 1].map((side) => (
+                    <g key={side} className={`crew-leg crew-leg-${side < 0 ? 'l' : 'r'}`}>
+                        <path d={`M ${side * 12.5} -31 H ${side * 3} V -5 H ${side * 11.5} Z`} fill={g.url('trousers')} {...fine(1.6)} />
+                        <path d={`M ${side * 7.5} -28 V -7`} stroke="#000" strokeOpacity={0.25} strokeWidth={0.8} />
+                        <path d={`M ${side * 3} 0 H ${side * 19.5} Q ${side * 20} -6.5 ${side * 12.5} -7 H ${side * 3} Z`} fill="#121218" {...fine(1.4)} />
+                        <ellipse cx={side * 13} cy={-4.6} rx={3.2} ry={1} fill="#fff" opacity={0.32} />
+                    </g>
+                ))}
+                {/* The frock coat, with a split tail */}
+                <path d="M -15 -62 L -19 -20 Q -9 -18.5 -1.5 -21 L 0 -36 L 1.5 -21 Q 9 -18.5 19 -20 L 15 -62 Q 0 -67 -15 -62 Z" fill={g.url('coat')} {...edge} />
+                <path d="M -13.5 -59 L -16.8 -24" {...pen('#fff', 1.6)} opacity={0.14} />
+                <path d="M 10 -50 Q 11.5 -38 13.5 -23" {...pen('#000', 0.9)} opacity={0.35} />
+                <path d="M -7 -63 L 0 -38 L 7 -63 Z" fill={g.url('shirt')} {...fine(1)} />
+                <path d="M -4 -52 L 0 -42 L 4 -52 L 2.5 -47 L 0 -40.5 L -2.5 -47 Z" fill="#2b2b36" />
+                {/* The lapels, the lit one paler */}
+                <path d="M -7.5 -63.5 L -12 -60 L -8.5 -55.5 L -10 -53 L -0.8 -39 Z" fill="#40404f" {...fine(1)} />
+                <path d="M 7.5 -63.5 L 12 -60 L 8.5 -55.5 L 10 -53 L 0.8 -39 Z" fill="#2e2e3b" {...fine(1)} />
+                <circle cx={-2.4} cy={-33} r={1} fill="#6b6b7c" />
+                <circle cx={-2.4} cy={-27} r={1} fill="#6b6b7c" />
+                <path d="M 0 -60 L -7 -64.5 Q -8.2 -60 -7 -55.5 Z M 0 -60 L 7 -64.5 Q 8.2 -60 7 -55.5 Z" fill="#0f0f14" {...fine(0.8)} />
+                <circle cx={0} cy={-60} r={1.6} fill="#22222b" />
+                <rect x={-22.5} y={-60} width={7.5} height={25} rx={3} fill={g.url('sleeve')} {...fine(1.6)} />
+                <rect x={-22} y={-37.8} width={6.5} height={2.4} rx={0.8} fill="#f2efe6" />
+                <circle cx={-18.7} cy={-33.6} r={3.7} fill={hand} {...fine(1.3)} />
                 <g className="crew-arm-bump">
-                    <rect x={15} y={-60} width={7} height={25} rx={2} fill={coat} {...ink} strokeWidth={2} />
-                    <circle cx={18.5} cy={-34} r={3.6} fill={skin} {...ink} strokeWidth={1.6} />
+                    <rect x={15} y={-60} width={7.5} height={25} rx={3} fill={g.url('sleeve')} {...fine(1.6)} />
+                    <rect x={15.5} y={-37.8} width={6.5} height={2.4} rx={0.8} fill="#f2efe6" />
+                    <circle cx={18.7} cy={-33.6} r={3.7} fill={hand} {...fine(1.3)} />
                 </g>
-                <rect x={-3.5} y={-70} width={7} height={8} fill={skin} {...ink} strokeWidth={1.8} />
-                {/* A long, gaunt face */}
-                <path d="M -12 -94 V -76 Q -12 -66 0 -65 Q 12 -66 12 -76 V -94 Z" fill={skin} {...ink} />
-                <circle cx={-13} cy={-83} r={2.4} fill={skin} {...ink} strokeWidth={1.4} />
-                <circle cx={13} cy={-83} r={2.4} fill={skin} {...ink} strokeWidth={1.4} />
-                <g className="crew-eyes">
-                    <circle cx={-5} cy={-85} r={2.5} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <circle cx={5} cy={-85} r={2.5} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <g className="crew-pupils"><circle cx={-5} cy={-85} r={1.3} fill={INK} /><circle cx={5} cy={-85} r={1.3} fill={INK} /></g>
-                </g>
-                <path d="M -9 -89.5 L -2 -88.5 M 9 -89.5 L 2 -88.5" {...line} strokeWidth={2.4} />
-                <path d="M 0 -84 L -1.8 -77.5 H 1.5" {...line} strokeWidth={1.4} />
-                <path d="M -4 -74 H 4" {...line} strokeWidth={1.6} />
+                <rect x={-3.5} y={-70} width={7} height={8} fill="#c99470" {...fine(1.3)} />
+                {/* A long, gaunt face: sunken eyes, hollow cheeks, shaded on the right */}
+                <ellipse cx={-12.6} cy={-83} rx={2.5} ry={3.6} fill={hand} {...fine(1.1)} />
+                <ellipse cx={12.6} cy={-83} rx={2.5} ry={3.6} fill="#c99470" {...fine(1.1)} />
+                <path d="M -12 -94 V -76 Q -12 -66 0 -65 Q 12 -66 12 -76 V -94 Z" fill={g.url('skin')} {...edge} />
+                <path d="M 6.5 -93 Q 12 -90 11.6 -78 Q 11 -69 4 -66.5 Q 9.5 -75 8.6 -85 Z" fill="#9c6444" opacity={0.28} />
+                <path d="M -8.6 -79 Q -7.6 -75 -5.6 -73.6 M 8.6 -79 Q 7.6 -75 5.6 -73.6" {...pen('#8a5a3c', 0.8)} opacity={0.45} />
+                <ellipse cx={-5} cy={-85} rx={4} ry={3.2} fill="#a8704e" opacity={0.3} />
+                <ellipse cx={5} cy={-85} rx={4} ry={3.2} fill="#a8704e" opacity={0.3} />
+                <Eyes y={-85} dx={5} iris="#5d6570" />
+                <path d="M -9.6 -89 Q -6 -91.8 -1.9 -89.6 L -2.2 -88.5 Q -6 -90.2 -9.3 -87.9 Z M 9.6 -89 Q 6 -91.8 1.9 -89.6 L 2.2 -88.5 Q 6 -90.2 9.3 -87.9 Z" fill="#1d1714" />
+                <path d="M 0.2 -86 Q -1.6 -80.5 -2.3 -78.6 Q -1 -77 1.9 -77.9" {...pen('#7a4a30', 1.1)} />
+                <path d="M 0.9 -85 Q 0.4 -82 0.6 -80" {...pen('#fff', 0.8)} opacity={0.35} />
+                <ellipse cx={-7.2} cy={-78.4} rx={2.4} ry={1.4} fill="#e3897a" opacity={0.3} />
+                <ellipse cx={7.2} cy={-78.4} rx={2.4} ry={1.4} fill="#e3897a" opacity={0.22} />
+                <circle cx={5.9} cy={-76.4} r={0.85} fill="#6a4532" />
+                <path d="M -3.8 -73.8 Q 0 -72.9 3.8 -73.8" {...pen('#5a3424', 1.3)} />
                 {/* The chin beard: along the jaw, with a clean upper lip */}
-                <path d="M -12.5 -80 Q -13 -62 0 -60 Q 13 -62 12.5 -80 L 9 -77 Q 8 -71 4 -71 H -4 Q -8 -71 -9 -77 Z" fill="#17151a" {...ink} strokeWidth={1.4} />
-                <path d="M -12 -90 Q -14 -96 -9 -96 H 9 Q 14 -96 12 -90 Q 8 -93 0 -92 Q -8 -93 -12 -90 Z" fill="#17151a" />
-                {/* The hat */}
-                <rect x={-12} y={-132} width={24} height={38} fill="#15151b" {...ink} />
-                <rect x={-12} y={-102} width={24} height={5} fill="#3b3b47" stroke={INK} strokeWidth={1} />
-                <rect x={-19} y={-98} width={38} height={5} rx={2.5} fill="#15151b" {...ink} strokeWidth={2} />
+                <path d="M -12.5 -80 Q -13 -62 0 -60 Q 13 -62 12.5 -80 L 9 -77 Q 8 -71 4 -71 H -4 Q -8 -71 -9 -77 Z" fill={g.url('beard')} {...fine(1.1)} />
+                <path d="M -10.5 -75 Q -9.5 -68 -6.5 -64 M -6.5 -69.5 Q -4.5 -65 -2.2 -62.3 M 10.5 -75 Q 9.5 -68 6.5 -64 M 6.5 -69.5 Q 4.5 -65 2.2 -62.3 M 0 -69 V -61.5" {...pen('#4a3d35', 0.5)} opacity={0.8} />
+                <path d="M -12 -90 Q -14 -96 -9 -96 H 9 Q 14 -96 12 -90 Q 8 -93 0 -92 Q -8 -93 -12 -90 Z" fill={g.url('beard')} />
+                <path d="M -12 -91 Q -16.5 -92 -15 -86.5 Q -13.5 -88.5 -12 -87 Z M 12 -91 Q 16.5 -92 15 -86.5 Q 13.5 -88.5 12 -87 Z" fill="#1d1714" />
+                {/* The hat, with a sheen down the crown */}
+                <path d="M -11.6 -97 L -12.4 -132 Q 0 -134.4 12.4 -132 L 11.6 -97 Z" fill={g.url('hat')} {...edge} />
+                <ellipse cx={0} cy={-132.2} rx={12.4} ry={2.1} fill="#2e2e3a" {...fine(1.1)} />
+                <path d="M -11.8 -103.5 Q 0 -105 11.8 -103.5 V -98.5 Q 0 -100 -11.8 -98.5 Z" fill="#3a3a48" {...fine(0.9)} />
+                <path d="M -19 -96 Q -19 -99.6 -12 -99.1 H 12 Q 19 -99.6 19 -96 Q 19 -93.4 12 -94 H -12 Q -19 -93.4 -19 -96 Z" fill="#121218" {...fine(1.5)} />
+                <path d="M -16 -97.9 Q 0 -99 16 -97.9" {...pen('#fff', 0.8)} opacity={0.18} />
             </g>
         </g>
     );
 }
 
+// Babe Ruth's bat, lying from his hand (23.5, -41) up over his shoulder: a thin handle swelling to a round-ended barrel
+const BAT = 'M 24.4 -38.7 L 32.1 -64.6 L 37 -76.7 L 42.8 -97.4 Q 43.7 -100.7 40.4 -101.6 Q 37.2 -102.5 36.3 -99.2 L 30.5 -78.5 L 28.4 -65.6 L 21.5 -39.5 Z';
+
 export function BabeRuth({ elRef }) {
     // A round-faced slugger in old-time pinstripes and a plain navy cap, with a bat over the shoulder
-    const skin = '#e8bd98';
-    const flannel = '#f3f0e6';
+    const g = useGradients();
+    const flannel = g.url('flannel');
+    const navy = g.url('navy');
+    const hand = g.url('hand');
+    const stripe = { stroke: '#27386b', strokeOpacity: 0.7, strokeWidth: 0.8, fill: 'none' };
     return (
         <g ref={elRef} className="crew-actor quiz-ruth" data-look="front">
+            <defs>
+                <Across id={g.id('flannel')} stops={['#ffffff', '#efeadb', '#cdc5b0']} />
+                <Across id={g.id('navy')} stops={['#3a4e84', '#1b2a4e', '#0f1830']} />
+                <Glow id={g.id('skin')} stops={['#f8d4b4', '#e6b690', '#c98f6a']} />
+                <Glow id={g.id('hand')} stops={['#f8d4b4', '#d29c76']} />
+                <Across id={g.id('wood')} stops={['#f0c784', '#c6924f', '#93622e']} />
+            </defs>
             <g className="crew-fig">
-                <g className="crew-leg crew-leg-l">
-                    <rect x={-15} y={-30} width={12} height={18} fill={flannel} {...ink} strokeWidth={2} />
-                    <rect x={-15} y={-14} width={12} height={9} fill="#1b2a4e" {...ink} strokeWidth={2} />
-                    <path d="M -3 0 H -20 Q -20 -6 -14 -6 H -3 Z" fill="#101016" {...ink} strokeWidth={1.8} />
-                </g>
-                <g className="crew-leg crew-leg-r">
-                    <rect x={3} y={-30} width={12} height={18} fill={flannel} {...ink} strokeWidth={2} />
-                    <rect x={3} y={-14} width={12} height={9} fill="#1b2a4e" {...ink} strokeWidth={2} />
-                    <path d="M 3 0 H 20 Q 20 -6 14 -6 H 3 Z" fill="#101016" {...ink} strokeWidth={1.8} />
-                </g>
-                {/* The barrel chest, in pinstripes */}
-                <path d="M -19 -62 Q -26 -42 -19 -26 H 19 Q 26 -42 19 -62 Q 0 -68 -19 -62 Z" fill={flannel} {...ink} />
-                <path d="M -13 -63 V -27 M -6.5 -64 V -26 M 6.5 -64 V -26 M 13 -63 V -27" stroke="#27386b" strokeWidth={1.1} />
-                <path d="M 0 -64 V -26" stroke={INK} strokeWidth={1.6} />
-                <rect x={-20} y={-31} width={40} height={5} fill="#1b2a4e" stroke={INK} strokeWidth={1.4} />
-                <rect x={-28} y={-60} width={9} height={22} rx={3} fill={flannel} {...ink} strokeWidth={2} />
-                <circle cx={-23.5} cy={-36} r={4.4} fill={skin} {...ink} strokeWidth={1.6} />
+                {[-1, 1].map((side) => (
+                    <g key={side} className={`crew-leg crew-leg-${side < 0 ? 'l' : 'r'}`}>
+                        <rect x={side < 0 ? -15 : 3} y={-30} width={12} height={18} fill={flannel} {...fine(1.6)} />
+                        <path d={`M ${side * 7} -29 V -13 M ${side * 11} -29 V -13`} {...stripe} />
+                        <rect x={side < 0 ? -15 : 3} y={-14} width={12} height={9} fill={navy} {...fine(1.6)} />
+                        <path d={`M ${side * 3.8} -10.4 H ${side * 14.2}`} stroke="#c8242c" strokeWidth={1.2} />
+                        <path d={`M ${side * 3} 0 H ${side * 20} Q ${side * 20.5} -6.5 ${side * 14} -6.5 H ${side * 3} Z`} fill="#121218" {...fine(1.4)} />
+                        <ellipse cx={side * 14} cy={-4.4} rx={3} ry={0.9} fill="#fff" opacity={0.3} />
+                    </g>
+                ))}
+                {/* The barrel chest, in pinstripes, buttoned down the middle */}
+                <path d="M -19 -62 Q -26 -42 -19 -26 H 19 Q 26 -42 19 -62 Q 0 -68 -19 -62 Z" fill={flannel} {...edge} />
+                <path d="M -13 -63 Q -14.6 -45 -13 -27 M -6.5 -64 V -26 M 6.5 -64 V -26 M 13 -63 Q 14.6 -45 13 -27" {...stripe} strokeWidth={0.9} />
+                <path d="M 13.5 -63.4 L 19 -62 Q 26 -42 19 -26 H 14 Q 20 -42 13.5 -63.4 Z" fill="#3a3550" opacity={0.16} />
+                <path d="M 0 -60 V -26" stroke={OUTLINE} strokeWidth={1.1} />
+                <circle cx={-1.9} cy={-54} r={0.8} fill="#8f897c" />
+                <circle cx={-1.9} cy={-46} r={0.8} fill="#8f897c" />
+                <circle cx={-1.9} cy={-38} r={0.8} fill="#8f897c" />
+                <rect x={-20} y={-31} width={40} height={5} fill={navy} {...fine(1.2)} />
+                <rect x={-2.6} y={-30.4} width={5.2} height={3.8} rx={0.8} fill="none" stroke="#d9b45a" strokeWidth={0.9} />
+                <rect x={-28} y={-60} width={9} height={22} rx={3} fill={flannel} {...fine(1.6)} />
+                <path d="M -25 -59 V -39 M -22 -59 V -39" {...stripe} strokeOpacity={0.55} strokeWidth={0.7} />
+                <circle cx={-23.5} cy={-36} r={4.4} fill={hand} {...fine(1.3)} />
                 {/* The bat, in hand: it swings about the hand (QuizScenes.jsx) */}
                 <g className="quiz-bat">
-                    <path d="M 23.5 -41 L 40 -100" stroke={INK} strokeWidth={8.5} strokeLinecap="round" />
-                    <path d="M 23.5 -41 L 40 -100" stroke="#c6924f" strokeWidth={5.5} strokeLinecap="round" />
+                    <path d={BAT} fill={g.url('wood')} {...fine(1.4)} />
+                    <path d="M 31.6 -77.6 L 37.1 -97.2" {...pen('#fff6e0', 0.9)} opacity={0.55} />
+                    <ellipse cx={22.7} cy={-38.2} rx={2.6} ry={1.6} transform="rotate(15.6 22.7 -38.2)" fill="#93622e" {...fine(1.1)} />
                 </g>
                 <g className="crew-arm-bump">
-                    <rect x={19} y={-60} width={9} height={18} rx={3} fill={flannel} {...ink} strokeWidth={2} />
-                    <circle cx={23.5} cy={-41} r={4.4} fill={skin} {...ink} strokeWidth={1.6} />
+                    <rect x={19} y={-60} width={9} height={18} rx={3} fill={flannel} {...fine(1.6)} />
+                    <path d="M 22 -59 V -43 M 25 -59 V -43" {...stripe} strokeOpacity={0.55} strokeWidth={0.7} />
+                    <circle cx={23.5} cy={-41} r={4.4} fill={hand} {...fine(1.3)} />
                 </g>
-                <rect x={-5} y={-69} width={10} height={7} fill={skin} {...ink} strokeWidth={1.8} />
-                <path d="M -7 -65 L 0 -58 L 7 -65 L 3 -68 H -3 Z" fill={flannel} {...ink} strokeWidth={1.4} />
-                {/* The big moon face */}
-                <path d="M -17 -84 Q -18 -66 0 -65 Q 18 -66 17 -84 Q 17 -94 0 -94 Q -17 -94 -17 -84 Z" fill={skin} {...ink} />
-                <g className="crew-eyes">
-                    <circle cx={-6.5} cy={-82} r={2.6} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <circle cx={6.5} cy={-82} r={2.6} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <g className="crew-pupils"><circle cx={-6.5} cy={-82} r={1.4} fill={INK} /><circle cx={6.5} cy={-82} r={1.4} fill={INK} /></g>
-                </g>
-                <path d="M -11 -86.5 L -3 -86 M 11 -86.5 L 3 -86" {...line} strokeWidth={2.2} />
-                {/* The wide nose, and the grin */}
-                <path d="M -4 -78 Q -5.5 -74 -2 -74 H 2 Q 5.5 -74 4 -78" {...line} strokeWidth={1.6} />
-                <path d="M -8 -70.5 Q 0 -66.5 8 -70.5" {...line} strokeWidth={1.8} />
-                {/* The cap */}
-                <path d="M -17 -86 Q -18 -104 0 -104 Q 18 -104 17 -86 Z" fill="#1b2a4e" {...ink} />
-                <path d="M -21 -85 Q 0 -91 21 -85 Q 0 -82 -21 -85 Z" fill="#14203d" {...ink} strokeWidth={1.8} />
-                <path d="M -6 -103 V -89 M 6 -103 V -89" stroke="#3c5088" strokeWidth={1} />
+                <rect x={-5} y={-69} width={10} height={7} fill="#d29c76" {...fine(1.3)} />
+                <path d="M -7 -65 L 0 -58 L 7 -65 L 3 -68 H -3 Z" fill={flannel} {...fine(1.2)} />
+                {/* The big moon face, ruddy cheeks and a wide grin */}
+                <ellipse cx={-17.2} cy={-80} rx={2.6} ry={3.6} fill={hand} {...fine(1.1)} />
+                <ellipse cx={17.2} cy={-80} rx={2.6} ry={3.6} fill="#d29c76" {...fine(1.1)} />
+                <path d="M -17 -84 Q -18 -66 0 -65 Q 18 -66 17 -84 Q 17 -94 0 -94 Q -17 -94 -17 -84 Z" fill={g.url('skin')} {...edge} />
+                <path d="M 9 -92 Q 17 -90 17 -84 Q 18 -68 4 -65.4 Q 14 -71 13.5 -82 Q 13 -89 9 -92 Z" fill="#a0603e" opacity={0.25} />
+                <ellipse cx={-10} cy={-75} rx={3.6} ry={2.3} fill="#e87b6a" opacity={0.34} />
+                <ellipse cx={10} cy={-75} rx={3.6} ry={2.3} fill="#e87b6a" opacity={0.28} />
+                <Eyes y={-82} dx={6.5} iris="#4a3426" />
+                <ellipse cx={0.8} cy={-73.1} rx={3.4} ry={0.9} fill="#a0603e" opacity={0.3} />
+                <path d="M -4.2 -78.4 Q -5.8 -74 -2 -73.8 H 2 Q 5.8 -74 4.2 -78.4" {...pen('#7a4630', 1.3)} />
+                <path d="M -2.6 -75.2 Q -1.6 -74.6 -1 -75.4 M 2.6 -75.2 Q 1.6 -74.6 1 -75.4" {...pen('#5a3020', 0.8)} />
+                <ellipse cx={-1} cy={-77} rx={1.4} ry={0.9} fill="#fff" opacity={0.35} />
+                <path d="M -8 -70.8 Q 0 -64.6 8 -70.8 Q 0 -68.4 -8 -70.8 Z" fill="#6b2622" {...fine(1.2)} />
+                <path d="M -6.4 -70.25 Q 0 -68.6 6.4 -70.25 Q 0 -67.6 -6.4 -70.25 Z" fill="#fbf8f0" />
+                <path d="M -1.6 -66.4 Q 0 -65.6 1.6 -66.4" {...pen('#9a5a3c', 0.7)} opacity={0.6} />
+                {/* The cap, and its shadow on his face */}
+                <path d="M -16 -84.6 Q 0 -81.6 16 -84.6 Q 0 -79.6 -16 -84.6 Z" fill="#000" opacity={0.16} />
+                <path d="M -17 -86 Q -18 -104 0 -104 Q 18 -104 17 -86 Z" fill={navy} {...edge} />
+                <path d="M -6 -103 Q -7.5 -95 -6.5 -88.5 M 6 -103 Q 7.5 -95 6.5 -88.5" {...pen('#4a5f9a', 0.9)} />
+                <path d="M -11 -100 Q -13 -95 -12.5 -89" {...pen('#fff', 1.2)} opacity={0.18} />
+                <ellipse cx={0} cy={-104} rx={2} ry={1} fill="#26365f" {...fine(0.8)} />
+                <path d="M -21 -85 Q 0 -91 21 -85 Q 0 -82 -21 -85 Z" fill="#14203d" {...fine(1.5)} />
+                <path d="M -17 -86.1 Q 0 -89.6 17 -86.1" {...pen('#fff', 0.8)} opacity={0.2} />
             </g>
         </g>
     );
@@ -113,53 +211,82 @@ export function BabeRuth({ elRef }) {
 
 export function Cleopatra({ elRef }) {
     // A black bob with heavy bangs, a gold headdress with a cobra on it, and a great deal of eyeliner
-    const skin = '#c98f62';
-    const gold = '#e8b93c';
+    const g = useGradients();
+    const gold = g.url('gold');
+    const limb = g.url('limb');
+    const hair = g.url('hair');
     return (
         <g ref={elRef} className="crew-actor quiz-cleopatra" data-look="front">
+            <defs>
+                <Across id={g.id('hair')} stops={['#3c3d55', '#16151d', '#08080b']} />
+                <Glow id={g.id('skin')} stops={['#e4b088', '#c98f62', '#a06a44']} />
+                <Across id={g.id('limb')} stops={['#dca67c', '#c98f62', '#9e6a44']} />
+                <Across id={g.id('linen')} stops={['#ffffff', '#f2ede0', '#d6cdb4']} />
+                <Down id={g.id('gold')} stops={['#fff0b0', '#e8b93c', '#b0802a']} />
+                <Across id={g.id('lapis')} stops={['#5aa6f0', '#2f7fd1', '#1d5aa0']} />
+                <Down id={g.id('lids')} stops={['#6cb2f4', '#2f6fc4']} />
+                <Down id={g.id('cobra')} stops={['#5fd08e', '#1f8a52']} />
+            </defs>
             <g className="crew-fig">
-                <path d="M -15 -86 Q -22 -72 -20 -55 H -11 V -86 Z M 15 -86 Q 22 -72 20 -55 H 11 V -86 Z" fill="#111016" {...ink} strokeWidth={1.8} />
-                <g className="crew-leg crew-leg-l">
-                    <rect x={-11} y={-24} width={8} height={20} fill={skin} {...ink} strokeWidth={1.8} />
-                    <path d="M -3 0 H -17 Q -17 -5 -11 -5 H -3 Z" fill={gold} {...ink} strokeWidth={1.6} />
-                </g>
-                <g className="crew-leg crew-leg-r">
-                    <rect x={3} y={-24} width={8} height={20} fill={skin} {...ink} strokeWidth={1.8} />
-                    <path d="M 3 0 H 17 Q 17 -5 11 -5 H 3 Z" fill={gold} {...ink} strokeWidth={1.6} />
-                </g>
-                {/* The white linen dress */}
-                <path d="M -13 -62 L -19 -14 H 19 L 13 -62 Q 0 -66 -13 -62 Z" fill="#f6f2e4" {...ink} />
-                <path d="M -9 -42 L -12 -16 M 9 -42 L 12 -16 M 0 -40 V -16" stroke="#d9d3bd" strokeWidth={1.4} />
-                <path d="M -17 -38 H 17 L 4 -33 V -18 H -4 V -33 Z" fill="#2f7fd1" stroke={INK} strokeWidth={1.4} strokeLinejoin="round" />
-                <rect x={-20} y={-59} width={6} height={22} rx={2} fill={skin} {...ink} strokeWidth={1.8} />
-                <rect x={-21} y={-50} width={8} height={3.5} fill={gold} stroke={INK} strokeWidth={1} />
-                <circle cx={-17} cy={-36} r={3.4} fill={skin} {...ink} strokeWidth={1.5} />
+                {/* The back of the bob */}
+                <path d="M -15 -86 Q -22 -72 -20 -55 H -11 V -86 Z M 15 -86 Q 22 -72 20 -55 H 11 V -86 Z" fill={hair} {...fine(1.6)} />
+                <path d="M -16.6 -80 Q -18.6 -70 -17.6 -60" {...pen('#7d8bc0', 1)} opacity={0.5} />
+                {[-1, 1].map((side) => (
+                    <g key={side} className={`crew-leg crew-leg-${side < 0 ? 'l' : 'r'}`}>
+                        <rect x={side < 0 ? -11 : 3} y={-24} width={8} height={20} fill={limb} {...fine(1.5)} />
+                        <path d={`M ${side * 3} 0 H ${side * 17} Q ${side * 17.5} -5.5 ${side * 11} -5.5 H ${side * 3} Z`} fill={gold} {...fine(1.3)} />
+                        <path d={`M ${side * 10.5} -9.5 L ${side * 3.5} -7`} {...pen('#b0802a', 1.2)} />
+                    </g>
+                ))}
+                {/* The white linen dress, pleated */}
+                <path d="M -13 -62 L -19 -14 H 19 L 13 -62 Q 0 -66 -13 -62 Z" fill={g.url('linen')} {...edge} />
+                <path d="M -9 -42 L -12 -16 M -4.5 -40 L -5.8 -16 M 0 -40 V -16 M 4.5 -40 L 5.8 -16 M 9 -42 L 12 -16" {...pen('#c9c0a6', 0.9)} />
+                {/* The blue sash, edged in gold */}
+                <path d="M -17 -38 H 17 L 4 -33 V -18 H -4 V -33 Z" fill={g.url('lapis')} {...fine(1.2)} />
+                <path d="M -15.6 -37.1 H 15.6 M -3.2 -19.6 H 3.2" {...pen('#f2cf62', 0.9)} />
+                <circle cx={0} cy={-29} r={1} fill="#f2cf62" />
+                <circle cx={0} cy={-24.5} r={1} fill="#f2cf62" />
+                <rect x={-20} y={-59} width={6} height={22} rx={2} fill={limb} {...fine(1.5)} />
+                <rect x={-21} y={-50} width={8} height={3.5} rx={0.8} fill={gold} {...fine(0.9)} />
+                <circle cx={-17} cy={-36} r={3.4} fill={g.url('skin')} {...fine(1.2)} />
                 <g className="crew-arm-bump">
-                    <rect x={14} y={-59} width={6} height={22} rx={2} fill={skin} {...ink} strokeWidth={1.8} />
-                    <rect x={13} y={-50} width={8} height={3.5} fill={gold} stroke={INK} strokeWidth={1} />
-                    <circle cx={17} cy={-36} r={3.4} fill={skin} {...ink} strokeWidth={1.5} />
+                    <rect x={14} y={-59} width={6} height={22} rx={2} fill={limb} {...fine(1.5)} />
+                    <rect x={13} y={-50} width={8} height={3.5} rx={0.8} fill={gold} {...fine(0.9)} />
+                    <circle cx={17} cy={-36} r={3.4} fill={g.url('skin')} {...fine(1.2)} />
                 </g>
-                <rect x={-3.5} y={-69} width={7} height={8} fill={skin} {...ink} strokeWidth={1.8} />
-                {/* The broad jeweled collar */}
-                <path d="M -15 -64 Q 0 -70 15 -64 Q 12 -50 0 -48 Q -12 -50 -15 -64 Z" fill={gold} {...ink} strokeWidth={1.8} />
-                <path d="M -11 -61 Q 0 -64 11 -61 Q 8 -54 0 -53 Q -8 -54 -11 -61 Z" fill="#1f8f8a" stroke={INK} strokeWidth={1} />
-                <path d="M -12 -86 V -76 Q -12 -67 0 -66 Q 12 -67 12 -76 V -86 Q 0 -98 -12 -86 Z" fill={skin} {...ink} />
-                <g className="crew-eyes">
-                    <ellipse cx={-5.5} cy={-80} rx={3.2} ry={2.4} fill="#f8f4ea" stroke={INK} strokeWidth={1.3} />
-                    <ellipse cx={5.5} cy={-80} rx={3.2} ry={2.4} fill="#f8f4ea" stroke={INK} strokeWidth={1.3} />
-                    <g className="crew-pupils"><circle cx={-5.5} cy={-80} r={1.4} fill={INK} /><circle cx={5.5} cy={-80} r={1.4} fill={INK} /></g>
+                <rect x={-3.5} y={-69} width={7} height={8} fill="#a8724a" {...fine(1.3)} />
+                {/* The broad jeweled collar: gold, turquoise and lapis, with a row of carnelian beads */}
+                <path d="M -15 -64 Q 0 -70 15 -64 Q 12 -50 0 -48 Q -12 -50 -15 -64 Z" fill={gold} {...fine(1.5)} />
+                <path d="M -11 -61 Q 0 -64 11 -61 Q 8 -54 0 -53 Q -8 -54 -11 -61 Z" fill="#1f8f8a" {...fine(0.9)} />
+                <path d="M -8.6 -60.6 Q 0 -62.9 8.6 -60.6 Q 6.4 -56.4 0 -55.6 Q -6.4 -56.4 -8.6 -60.6 Z" fill={g.url('lapis')} />
+                <g fill="#c8242c">
+                    {[[12.4, -59.8], [9.4, -55.4], [5, -52], [-5, -52], [-9.4, -55.4], [-12.4, -59.8]].map(([x, y]) => <circle key={x} cx={x} cy={y} r={0.9} />)}
+                    <circle cx={0} cy={-50.5} r={0.9} />
                 </g>
-                {/* The eyeliner, out past the temples, and blue lids */}
-                <path d="M -9 -82 Q -6 -84.5 -2 -82 M 9 -82 Q 6 -84.5 2 -82" fill="#3a7fd0" stroke="#3a7fd0" strokeWidth={1.4} />
-                <path d="M -2.5 -79.5 Q -6 -77.5 -12 -80 M 2.5 -79.5 Q 6 -77.5 12 -80" {...line} strokeWidth={1.6} />
-                <path d="M -9 -86.5 Q -5 -88 -2 -86 M 9 -86.5 Q 5 -88 2 -86" {...line} strokeWidth={1.5} />
-                <path d="M 0 -79 V -74.5 H 1.6" {...line} strokeWidth={1.2} />
-                <path d="M -3.5 -71 Q 0 -69 3.5 -71 Q 0 -72.5 -3.5 -71 Z" fill="#a8222f" stroke="#a8222f" strokeWidth={1} />
-                {/* The bangs */}
-                <path d="M -15 -84 Q -16 -102 0 -102 Q 16 -102 15 -84 L 11 -84 Q 0 -88 -11 -84 Z" fill="#111016" {...ink} strokeWidth={1.8} />
+                {/* Her face, shaded on the right */}
+                <path d="M -12 -86 V -76 Q -12 -67 0 -66 Q 12 -67 12 -76 V -86 Q 0 -98 -12 -86 Z" fill={g.url('skin')} {...edge} />
+                <path d="M 7 -90 Q 12 -88 12 -80 V -76 Q 12 -68 4 -66.3 Q 9.6 -71 9.4 -80 Q 9.2 -86 7 -90 Z" fill="#7a4628" opacity={0.25} />
+                <ellipse cx={-7.4} cy={-75.4} rx={2.4} ry={1.4} fill="#d8665a" opacity={0.3} />
+                <ellipse cx={7.4} cy={-75.4} rx={2.4} ry={1.4} fill="#d8665a" opacity={0.24} />
+                {/* Blue lids, the eyes, and the eyeliner out past the temples */}
+                <path d="M -9.4 -81 Q -5.5 -87 -1.6 -81 Z M 9.4 -81 Q 5.5 -87 1.6 -81 Z" fill={g.url('lids')} />
+                <Eyes y={-80} dx={5.5} rx={3.2} ry={2.4} iris="#3a2618" irisR={1.6} lid={1.3} />
+                <path d="M -2.5 -79.4 Q -6 -77.4 -12.2 -80.4 M 2.5 -79.4 Q 6 -77.4 12.2 -80.4 M -8.8 -80.8 L -12.2 -82.2 M 8.8 -80.8 L 12.2 -82.2" {...pen(OUTLINE, 1.1)} />
+                <path d="M 0.2 -79 Q -0.8 -76 -1 -74.8 Q 0.2 -74 1.8 -74.6" {...pen('#6e3e22', 1)} />
+                <path d="M 0.8 -78.4 Q 0.5 -77 0.6 -76" {...pen('#fff', 0.7)} opacity={0.3} />
+                <path d="M -3.8 -71 Q -1.8 -72.6 0 -71.8 Q 1.8 -72.6 3.8 -71 Q 0 -68.6 -3.8 -71 Z" fill="#b0283a" {...fine(0.6)} />
+                <path d="M -1.6 -70.1 Q 0 -69.6 1.6 -70.1" {...pen('#ff9aa8', 0.7)} opacity={0.7} />
+                {/* The bangs, with a blue-black sheen */}
+                <path d="M -15 -84 Q -16 -102 0 -102 Q 16 -102 15 -84 L 11 -84 Q 0 -88 -11 -84 Z" fill={hair} {...fine(1.6)} />
+                <path d="M -6 -87.4 V -90.4 M -2 -88 V -91 M 2 -88 V -91 M 6 -87.4 V -90.4" {...pen('#5a6690', 0.6)} opacity={0.6} />
+                <path d="M -12.6 -86 Q -13.4 -91 -11.6 -94" {...pen('#7d8bc0', 1)} opacity={0.55} />
                 {/* The headdress and the cobra */}
-                <path d="M -15 -90 Q 0 -100 15 -90 L 15 -95 Q 0 -106 -15 -95 Z" fill={gold} {...ink} strokeWidth={1.8} />
-                <path d="M 0 -96 Q -4 -102 -1 -107 Q 2 -112 4 -107 Q 4 -103 1.5 -99 Z" fill="#2ea866" stroke={INK} strokeWidth={1.3} strokeLinejoin="round" />
+                <path d="M -15 -90 Q 0 -100 15 -90 L 15 -95 Q 0 -106 -15 -95 Z" fill={gold} {...fine(1.5)} />
+                <path d="M -14 -92.6 Q 0 -102.4 14 -92.6" {...pen('#2f6fc4', 1.1)} />
+                <circle cx={-9} cy={-95.7} r={0.9} fill="#c8242c" />
+                <circle cx={9} cy={-95.7} r={0.9} fill="#c8242c" />
+                <path d="M 0 -96 Q -4 -102 -1 -107 Q 2 -112 4 -107 Q 4 -103 1.5 -99 Z" fill={g.url('cobra')} {...fine(1.1)} />
+                <path d="M 0.4 -100.6 Q 1.8 -103.4 1.2 -106" {...pen('#e8b93c', 0.8)} />
                 <circle cx={1} cy={-107.5} r={0.8} fill="#ff4d4d" />
             </g>
         </g>
@@ -167,48 +294,97 @@ export function Cleopatra({ elRef }) {
 }
 
 export function Earhart({ elRef }) {
-    // Short curls under a leather flying cap with goggles pushed up, a bomber jacket and a white scarf
-    const skin = '#ecc6a4';
-    const leather = '#7a4a26';
+    // Short curls under a leather flying cap with brass goggles pushed up, a bomber jacket with a fleece collar,
+    // a white silk scarf, and freckles
+    const g = useGradients();
+    const leather = g.url('leather');
+    const hand = g.url('hand');
+    const silk = g.url('silk');
     return (
         <g ref={elRef} className="crew-actor quiz-earhart" data-look="front">
+            <defs>
+                <Across id={g.id('leather')} stops={['#a8703f', '#7a4a26', '#4e2c14']} />
+                <Across id={g.id('cap')} stops={['#8e5a2c', '#5c3519', '#3a2010']} />
+                <Glow id={g.id('skin')} stops={['#fbe0c8', '#ecc6a4', '#d29f7c']} />
+                <Glow id={g.id('hand')} stops={['#fbe0c8', '#d6a580']} />
+                <Across id={g.id('khaki')} stops={['#dcc79e', '#c4ad84', '#9c8660']} />
+                <Across id={g.id('boot')} stops={['#5a3a24', '#3b2415', '#20130a']} />
+                <Down id={g.id('silk')} stops={['#ffffff', '#e8e1cf']} />
+                <Across id={g.id('fleece')} stops={['#fbf3df', '#e3d3ae']} />
+                <Glow id={g.id('lens')} stops={['#e4f6fc', '#9fd5e8', '#4f97b8']} />
+            </defs>
             <g className="crew-fig">
-                <g className="crew-leg crew-leg-l">
-                    <rect x={-12} y={-30} width={9} height={14} fill="#c4ad84" {...ink} strokeWidth={2} />
-                    <path d="M -3 0 H -17 Q -17 -6 -12 -6 V -18 H -3 Z" fill="#3b2415" {...ink} strokeWidth={1.8} />
-                </g>
-                <g className="crew-leg crew-leg-r">
-                    <rect x={3} y={-30} width={9} height={14} fill="#c4ad84" {...ink} strokeWidth={2} />
-                    <path d="M 3 0 H 17 Q 17 -6 12 -6 V -18 H 3 Z" fill="#3b2415" {...ink} strokeWidth={1.8} />
-                </g>
-                <path d="M -16 -62 Q -19 -42 -15 -27 H 15 Q 19 -42 16 -62 Q 0 -67 -16 -62 Z" fill={leather} {...ink} />
-                <path d="M 0 -62 V -27" stroke={INK} strokeWidth={1.5} />
-                <rect x={-16} y={-31} width={32} height={5} fill="#4f2f17" stroke={INK} strokeWidth={1.4} />
-                <rect x={-23} y={-60} width={7} height={22} rx={2.5} fill={leather} {...ink} strokeWidth={2} />
-                <circle cx={-19.5} cy={-36} r={3.6} fill={skin} {...ink} strokeWidth={1.6} />
+                {[-1, 1].map((side) => (
+                    <g key={side} className={`crew-leg crew-leg-${side < 0 ? 'l' : 'r'}`}>
+                        <rect x={side < 0 ? -12 : 3} y={-30} width={9} height={14} fill={g.url('khaki')} {...fine(1.6)} />
+                        <path d={`M ${side * 3} 0 H ${side * 17} Q ${side * 17.5} -6.5 ${side * 12} -6.5 V -18 H ${side * 3} Z`} fill={g.url('boot')} {...fine(1.4)} />
+                        <path d={`M ${side * 10.5} -15.6 L ${side * 4.5} -14.2 M ${side * 10.5} -12.2 L ${side * 4.5} -10.8`} {...pen('#c9a06a', 0.8)} />
+                        <ellipse cx={side * 13} cy={-4.4} rx={2.6} ry={0.9} fill="#fff" opacity={0.25} />
+                    </g>
+                ))}
+                {/* The bomber jacket: zipped, with pockets and a ribbed waistband */}
+                <path d="M -16 -62 Q -19 -42 -15 -27 H 15 Q 19 -42 16 -62 Q 0 -67 -16 -62 Z" fill={leather} {...edge} />
+                <path d="M -14.6 -58 Q -17 -44 -14.6 -31" {...pen('#fff', 1.4)} opacity={0.14} />
+                <path d="M 0 -60 V -27" stroke={OUTLINE} strokeWidth={1.2} />
+                <path d="M 0.9 -58 V -28" stroke="#d4b06a" strokeWidth={0.7} strokeDasharray="0.8 0.8" />
+                <path d="M -13.4 -46 H -4.6 V -42.2 H -13.4 Z M 4.6 -46 H 13.4 V -42.2 H 4.6 Z" fill="#000" fillOpacity={0.12} stroke="#2e1a0b" strokeWidth={0.8} strokeLinejoin="round" />
+                <rect x={-16} y={-31} width={32} height={5} rx={1} fill="#4f2f17" {...fine(1.2)} />
+                <path d="M -12 -30.4 V -26.6 M -8 -30.4 V -26.6 M -4 -30.4 V -26.6 M 4 -30.4 V -26.6 M 8 -30.4 V -26.6 M 12 -30.4 V -26.6" {...pen('#2e1a0b', 0.7)} />
+                <rect x={-23} y={-60} width={7} height={22} rx={2.5} fill={leather} {...fine(1.6)} />
+                <rect x={-22.7} y={-40.6} width={6.4} height={2.6} rx={0.8} fill="#4f2f17" />
+                <circle cx={-19.5} cy={-36} r={3.6} fill={hand} {...fine(1.3)} />
                 <g className="crew-arm-bump">
-                    <rect x={16} y={-60} width={7} height={22} rx={2.5} fill={leather} {...ink} strokeWidth={2} />
-                    <circle cx={19.5} cy={-36} r={3.6} fill={skin} {...ink} strokeWidth={1.6} />
+                    <rect x={16} y={-60} width={7} height={22} rx={2.5} fill={leather} {...fine(1.6)} />
+                    <rect x={16.3} y={-40.6} width={6.4} height={2.6} rx={0.8} fill="#4f2f17" />
+                    <circle cx={19.5} cy={-36} r={3.6} fill={hand} {...fine(1.3)} />
                 </g>
+                {/* The fleece collar, folded down */}
+                <path d="M -16.2 -61.5 Q -13 -63.6 -9 -63 L -3.6 -60 L -6.4 -51.5 Q -11.4 -56 -16.2 -61.5 Z M 16.2 -61.5 Q 13 -63.6 9 -63 L 3.6 -60 L 6.4 -51.5 Q 11.4 -56 16.2 -61.5 Z" fill={g.url('fleece')} {...fine(1.1)} />
                 {/* The scarf, one end flying out */}
-                <path className="crew-scarf-end" d="M 3 -64 Q 16 -68 25 -60 L 30 -63 L 29 -55 Q 16 -60 4 -58 Z" fill="#fbf9f2" {...ink} strokeWidth={1.5} />
-                <rect x={-3.5} y={-70} width={7} height={8} fill={skin} {...ink} strokeWidth={1.8} />
-                <rect x={-10} y={-67} width={20} height={7} rx={3.5} fill="#fbf9f2" {...ink} strokeWidth={1.7} />
-                <path d="M -13 -84 Q -13 -68 0 -67 Q 13 -68 13 -84 Q 13 -96 0 -96 Q -13 -96 -13 -84 Z" fill={skin} {...ink} />
-                <g className="crew-eyes">
-                    <circle cx={-5.5} cy={-82} r={2.5} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <circle cx={5.5} cy={-82} r={2.5} fill="#f4efe4" stroke={INK} strokeWidth={0.9} />
-                    <g className="crew-pupils"><circle cx={-5.5} cy={-82} r={1.3} fill={INK} /><circle cx={5.5} cy={-82} r={1.3} fill={INK} /></g>
+                <g className="crew-scarf-end">
+                    <path d="M 3 -64 Q 16 -68 25 -60 L 30 -63 L 29 -55 Q 16 -60 4 -58 Z" fill={silk} {...fine(1.2)} />
+                    <path d="M 8 -62.4 Q 16 -64 23.4 -59.4" {...pen('#cfc6b0', 0.7)} />
                 </g>
-                <path d="M -1 -79 L -2 -75 H 1" {...line} strokeWidth={1.2} />
-                <path d="M -6 -72 Q 0 -68.5 6 -72" {...line} strokeWidth={1.7} />
+                <rect x={-3.5} y={-70} width={7} height={8} fill="#d6a580" {...fine(1.3)} />
+                <rect x={-10} y={-67} width={20} height={7} rx={3.5} fill={silk} {...fine(1.3)} />
+                <path d="M -7 -63.4 Q 0 -62.2 7 -63.4" {...pen('#cfc6b0', 0.7)} />
+                {/* Her face, shaded on the right, with freckles */}
+                <path d="M -13 -84 Q -13 -68 0 -67 Q 13 -68 13 -84 Q 13 -96 0 -96 Q -13 -96 -13 -84 Z" fill={g.url('skin')} {...edge} />
+                <path d="M 8 -90 Q 13 -88 13 -84 Q 13 -70 4 -67.4 Q 10.6 -72 10.4 -82 Q 10.2 -87 8 -90 Z" fill="#b07a58" opacity={0.25} />
+                <ellipse cx={-7.6} cy={-76.6} rx={2.5} ry={1.5} fill="#ec8a7c" opacity={0.32} />
+                <ellipse cx={7.6} cy={-76.6} rx={2.5} ry={1.5} fill="#ec8a7c" opacity={0.26} />
+                <g fill="#b9774f" opacity={0.75}>
+                    {[[8.6, -78.4, 0.45], [6.8, -77.5, 0.4], [7.9, -76.3, 0.4], [2.4, -78.6, 0.35]].flatMap(([x, y, r]) => [
+                        <circle key={`l${x}`} cx={-x} cy={y} r={r} />,
+                        <circle key={`r${x}`} cx={x} cy={y} r={r} />,
+                    ])}
+                </g>
+                <Eyes y={-82} dx={5.5} rx={2.6} ry={2.1} iris="#6d8297" irisR={1.4} />
+                <path d="M -0.6 -79.6 Q -1.8 -76.4 -2 -75.4 Q -0.6 -74.6 1.2 -75.2" {...pen('#9a6444', 1)} />
+                <path d="M 0.2 -79 Q -0.2 -77.6 0 -76.6" {...pen('#fff', 0.7)} opacity={0.35} />
+                <path d="M -5.6 -72.2 Q 0 -68.2 5.6 -72.2 Q 0 -70.4 -5.6 -72.2 Z" fill="#8a3a2e" {...fine(0.9)} />
+                <path d="M -4.2 -71.6 Q 0 -70.1 4.2 -71.6 Q 0 -69.5 -4.2 -71.6 Z" fill="#fbf8f0" />
                 {/* Curls poking out under the cap */}
-                <path d="M -14 -85 q -3 3 0 5 q -2 3 1 5 M 14 -85 q 3 3 0 5 q 2 3 -1 5" fill="none" stroke="#b5793b" strokeWidth={3} strokeLinecap="round" />
-                {/* The cap and goggles */}
-                <path d="M -14 -84 Q -16 -103 0 -103 Q 16 -103 14 -84 Q 0 -90 -14 -84 Z" fill="#5c3519" {...ink} />
-                <path d="M -13 -94 Q 0 -99 13 -94" stroke="#2b2118" strokeWidth={2.2} fill="none" />
-                <circle cx={-5.5} cy={-95} r={4.2} fill="#9fd5e8" {...ink} strokeWidth={1.6} />
-                <circle cx={5.5} cy={-95} r={4.2} fill="#9fd5e8" {...ink} strokeWidth={1.6} />
+                <g fill="#b5793b" {...fine(0.9)}>
+                    {[[14.2, -84.4, 2.6], [14.8, -80.4, 2.5], [13.6, -76.6, 2.2]].flatMap(([x, y, r]) => [
+                        <circle key={`l${y}`} cx={-x} cy={y} r={r} />,
+                        <circle key={`r${y}`} cx={x} cy={y} r={r} />,
+                    ])}
+                </g>
+                <path d="M -15.4 -85.4 Q -14.8 -86.5 -13.6 -86.2 M -16 -81.4 Q -15.4 -82.5 -14.2 -82.2 M -14.8 -77.4 Q -14.2 -78.4 -13.2 -78.2 M 13 -86.2 Q 14 -86.6 14.6 -85.8 M 13.6 -82.2 Q 14.6 -82.6 15.2 -81.8 M 12.8 -78.2 Q 13.8 -78.5 14.2 -77.8" {...pen('#e3ad6c', 0.8)} />
+                {/* The cap, and its brass goggles with glass that catches the light */}
+                <path d="M -13.6 -84.6 Q 0 -90.2 13.6 -84.6 Q 0 -87.4 -13.6 -84.6 Z" fill="#000" opacity={0.12} />
+                <path d="M -14 -84 Q -16 -103 0 -103 Q 16 -103 14 -84 Q 0 -90 -14 -84 Z" fill={g.url('cap')} {...edge} />
+                <path d="M -10 -99 Q -12.6 -94 -12.4 -88" {...pen('#fff', 1.2)} opacity={0.16} />
+                <path d="M -13 -94 Q 0 -99 13 -94" {...pen('#2b2118', 2.4)} />
+                {[-5.5, 5.5].map((x) => (
+                    <g key={x}>
+                        <circle cx={x} cy={-95} r={4.2} fill="#c9a24a" {...fine(1.2)} />
+                        <circle cx={x} cy={-95} r={3.1} fill={g.url('lens')} stroke="#7a5a1e" strokeWidth={0.6} />
+                        <path d={`M ${x - 2} -96 Q ${x - 1.4} -97.6 ${x + 0.2} -97.9`} {...pen('#fff', 0.8)} opacity={0.85} />
+                    </g>
+                ))}
+                <rect x={-1.6} y={-96} width={3.2} height={2} rx={0.6} fill="#c9a24a" {...fine(0.7)} />
             </g>
         </g>
     );
