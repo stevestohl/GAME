@@ -1,0 +1,489 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Card, Button, Spinner, Alert, Form } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
+import { fakeOutSocket as socket } from '../../socket.js';
+import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
+import SnakeSnack from '../Mixup/SnakeSnack.jsx';
+import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
+import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
+import { PauseIcon, PlayIcon, AgainIcon, HomeIcon, ClockIcon } from '../Menu/LineIcons.jsx';
+import { Avatar, getMyAvatar } from '../../avatars.jsx';
+import { PencilIcon, SearchIcon, MaskIcon, CheckIcon, SendIcon, TrophyIcon } from './FakeOutIcons.jsx';
+import {
+    MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
+    splitQuestion, letterFor, plural, namesList,
+} from './fakeOutShared.js';
+
+/**
+ * 📱 Fake Out on a player's phone: write a fake answer (the real answer is sent back: write a fake one), pick the
+ * answer you think is true, then see who fell for what. On just phones (room.mode 'phones') this is the whole game:
+ * the reveal plays out here too, and the leader runs it.
+ */
+const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* not on this phone */ } };
+
+export default function FakeOutPlayer({ roomCode, playerName }) {
+    const navigate = useNavigate();
+    const [room, setRoom] = useState(null);
+    const [myFake, setMyFake] = useState(null);     // { round, text, optionId }
+    const [myVote, setMyVote] = useState(null);     // { round, optionId }
+    const [draft, setDraft] = useState('');
+    const [notice, setNotice] = useState(null);     // { round, reason, message }: why the last fake was sent back
+    const [error, setError] = useState('');
+    const [isSending, setIsSending] = useState(false);
+    useSetBackgroundTheme('fakeout');
+
+    useEffect(() => {
+        let playerId = localStorage.getItem('templePlayerId');
+        if (!playerId) {
+            playerId = 'player_' + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('templePlayerId', playerId);
+        }
+        const joinMyRoom = () => socket.emit('joinRoom', { roomCode, playerName, playerId, avatar: getMyAvatar() });
+        const handleRoom = (update) => { if (update?.roomCode === roomCode) setRoom(update); };
+        const handleYourFake = (update) => setMyFake(update);
+        const handleYourVote = (update) => setMyVote(update);
+        const handleFakeResult = (result) => {
+            setIsSending(false);
+            if (result.ok) {
+                setNotice(null);
+                setMyFake({ round: result.round, text: result.text, optionId: null });
+            } else {
+                setNotice(result);
+                if (result.reason === 'truth') buzz([60, 40, 60]);
+            }
+        };
+        const handleJoinError = (msg) => {
+            if (msg === ROOM_NOT_FOUND) {
+                navigate(...joinAgain(roomCode));
+                return;
+            }
+            setError(msg);
+        };
+        const handleClosed = ({ message } = {}) => navigate('/home', { state: { toastMessage: message || 'That game has ended.' } });
+        socket.on('room_updated', handleRoom);
+        socket.on('your_fake', handleYourFake);
+        socket.on('your_vote', handleYourVote);
+        socket.on('fake_result', handleFakeResult);
+        socket.on('joinError', handleJoinError);
+        socket.on('room_closed', handleClosed);
+        socket.on('connect', joinMyRoom);
+        if (socket.connected) joinMyRoom();
+        else socket.connect();
+        return () => {
+            socket.off('room_updated', handleRoom);
+            socket.off('your_fake', handleYourFake);
+            socket.off('your_vote', handleYourVote);
+            socket.off('fake_result', handleFakeResult);
+            socket.off('joinError', handleJoinError);
+            socket.off('room_closed', handleClosed);
+            socket.off('connect', joinMyRoom);
+        };
+    }, [roomCode, playerName]);
+
+    const gameState = room?.gameState;
+    const round = room?.round;
+    const onPhones = room?.mode === 'phones';
+    const me = room?.players[socket.id];
+    const isLeader = !!room && room.hostId === socket.id;
+
+    // A new question: a clean slate
+    useEffect(() => {
+        if (gameState !== 'write') return;
+        setDraft('');
+        setNotice(null);
+        setIsSending(false);
+    }, [round, gameState === 'write']);
+
+    const countdown = useCountdown(['write', 'vote', 'rules'].includes(gameState) && !room?.isPaused ? room.endTime : null);
+
+    if (error && !room) {
+        return (
+            <Frame title="Fake Out">
+                <Alert variant="danger">{error}</Alert>
+                <Button variant="primary" className="gt-btn-glossy w-100" onClick={() => navigate('/join')}>Back to Join</Button>
+            </Frame>
+        );
+    }
+    if (!room) {
+        return (
+            <Frame title="Fake Out">
+                <Spinner animation="border" variant="primary" />
+                <p className="text-muted mt-2 mb-0">Joining room {roomCode}...</p>
+            </Frame>
+        );
+    }
+
+    const leaderName = room.players[room.hostId]?.name || 'the leader';
+    const errorBox = error && <Alert variant="warning" className="py-2 small mt-2 mb-0" onClose={() => setError('')} dismissible>{error}</Alert>;
+    const people = playersOf(room);
+    const clockChip = countdown !== null && <span className={`fo-clock-chip ${countdown <= 5 ? 'is-low' : ''}`} aria-label={`${countdown} seconds left`}><ClockIcon />{countdown}</span>;
+    const headerRight = (
+        <span className="d-flex align-items-center gap-2">
+            {clockChip}
+            {onPhones && isLeader && ['write', 'vote', 'reveal'].includes(gameState) && <PauseButton roomCode={roomCode} />}
+        </span>
+    );
+
+    // ⏸️ Paused: on just phones the leader has the play button
+    if (room.isPaused) {
+        if (onPhones && isLeader) {
+            return (
+                <Frame title="Paused">
+                    <PauseIcon className="fo-icon-big mb-2" />
+                    <p className="fw-bold">The game is paused for everyone.</p>
+                    <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold fo-icon-btn" onClick={() => socket.emit('set_paused', { roomCode, paused: false })}>
+                        <PlayIcon /> Carry on
+                    </Button>
+                </Frame>
+            );
+        }
+        return <CouchCastPausedOverlay />;
+    }
+
+    // ===================== LOBBY =====================
+    if (gameState === 'lobby') {
+        const start = () => { setError(''); socket.emit('startGame', { roomCode }); };
+        const needMore = `Need ${room.minPlayers} players`;
+        if (onPhones) {
+            return (
+                <TempleWaitingRoom
+                    game="fakeout"
+                    title="Fake Out"
+                    roomCode={roomCode}
+                    players={people}
+                    meId={socket.id}
+                    onStart={isLeader ? start : undefined}
+                    canStart={room.canStart}
+                    startLabel="All in!"
+                    startDisabledLabel={needMore}
+                    status={`${room.rounds} rounds. ${isLeader ? 'Start when everyone is in.' : `Waiting for ${leaderName} to start...`}`}
+                >
+                    {errorBox}
+                </TempleWaitingRoom>
+            );
+        }
+        return (
+            <LobbyGameCard
+                isLeader={isLeader}
+                onStart={start}
+                canStart={room.canStart}
+                startDisabledLabel={needMore}
+                waitingFor={leaderName}
+                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+            >
+                {errorBox}
+            </LobbyGameCard>
+        );
+    }
+
+    // ===================== RULES =====================
+    if (gameState === 'rules') {
+        return (
+            <Frame title="How to Play">
+                <div className="fo-rules-phone">
+                    <p><PencilIcon className="fo-inline-icon" /> <strong>Write a fake.</strong> You'll get a strange but true question. Make up an answer that sounds real.</p>
+                    <p><SearchIcon className="fo-inline-icon" /> <strong>Find the truth.</strong> The real answer hides among everyone's fakes. Pick the one you think is true.</p>
+                    <p className="mb-1"><MaskIcon className="fo-inline-icon" /> <strong>Score.</strong> +100 for everyone who falls for your fake, +50 for finding the truth.</p>
+                </div>
+                {onPhones && isLeader
+                    ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 fo-icon-btn" onClick={() => socket.emit('startRounds', { roomCode })}><PencilIcon /> Let's go!</Button>
+                    : <p className="text-muted small mt-3 mb-0">{onPhones ? `${leaderName} will start the first round${countdown ? ` (or it starts in ${countdown}s)` : ''}.` : 'Listen to the TV!'}</p>}
+            </Frame>
+        );
+    }
+
+    const title = `Round ${round} of ${room.rounds}`;
+
+    // ===================== ✍️ WRITE A FAKE =====================
+    if (gameState === 'write') {
+        const isIn = !!me && room.writtenKeys.includes(me.key);
+        const waiting = people.filter((p) => !room.writtenKeys.includes(p.key)).length;
+        if (isIn) {
+            const changeIt = () => {
+                setDraft(myFake?.round === round ? myFake.text : '');
+                socket.emit('change_fake', { roomCode, round });
+            };
+            return (
+                <Frame title={title} right={headerRight}>
+                    <PhoneQuestion text={room.question?.text} />
+                    <div className="fo-my-fake">
+                        <div className="fo-my-fake-label">Your fake</div>
+                        <div className="fo-my-fake-text">{myFake?.round === round ? myFake.text : '...'}</div>
+                    </div>
+                    <p className="small text-muted mb-2">{waiting ? `Waiting for ${plural(waiting, 'more fake')}...` : 'Everyone is in!'}</p>
+                    {waiting > 0 && <Button variant="outline-secondary" size="sm" className="gt-btn-clear fw-bold" onClick={changeIt}>Change my fake</Button>}
+                </Frame>
+            );
+        }
+        const send = (event) => {
+            event?.preventDefault();
+            if (!draft.trim() || isSending) return;
+            setIsSending(true);
+            socket.emit('submit_fake', { roomCode, round, text: draft });
+            setTimeout(() => setIsSending(false), 4000);   // the server didn't answer: let them try again
+        };
+        const isTruth = notice?.round === round && notice.reason === 'truth';
+        return (
+            <Frame title={title} right={headerRight}>
+                <PhoneQuestion text={room.question?.text} />
+                <Form onSubmit={send}>
+                    <Form.Control
+                        className={`fo-input ${isTruth ? 'is-truth' : ''}`}
+                        value={draft}
+                        onChange={(e) => { setDraft(e.target.value.slice(0, MAX_FAKE_LENGTH)); if (notice) setNotice(null); }}
+                        placeholder="Type your fake answer"
+                        maxLength={MAX_FAKE_LENGTH}
+                        autoComplete="off"
+                        autoCapitalize="off"
+                        enterKeyHint="send"
+                        aria-label="Your fake answer"
+                    />
+                    <div className="fo-count">{draft.length}/{MAX_FAKE_LENGTH}</div>
+                    {notice?.round === round && (
+                        <div className={`fo-notice ${isTruth ? 'is-truth' : ''}`} role="alert">
+                            {isTruth && <div className="fo-notice-title"><CheckIcon /> That's the real answer!</div>}
+                            {isTruth ? 'Nice one, but you need to write a fake. Try a different answer.' : notice.message}
+                        </div>
+                    )}
+                    <Button type="submit" variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-2 fo-icon-btn" disabled={!draft.trim() || isSending}>
+                        <SendIcon /> Send my fake
+                    </Button>
+                </Form>
+            </Frame>
+        );
+    }
+
+    // ===================== 🔎 FIND THE TRUTH =====================
+    if (gameState === 'vote') {
+        const mine = myFake?.round === round ? myFake.optionId : null;
+        const picked = myVote?.round === round ? myVote.optionId : null;
+        const waiting = people.filter((p) => !room.votedKeys.includes(p.key)).length;
+        const pick = (optionId) => {
+            if (picked || optionId === mine) return;
+            setMyVote({ round, optionId });
+            buzz(20);
+            socket.emit('submit_vote', { roomCode, round, optionId });
+        };
+        return (
+            <Frame title={title} right={headerRight}>
+                <PhoneQuestion text={room.question?.text} small />
+                <p className="fw-bold mb-2">{picked ? 'Locked in!' : 'Which one is true?'}</p>
+                <div className="fo-options">
+                    {(room.options || []).map((o, i) => {
+                        const isMine = o.id === mine;
+                        const isPicked = o.id === picked;
+                        return (
+                            <button
+                                key={o.id}
+                                type="button"
+                                className={`fo-option ${isMine ? 'is-mine' : ''} ${isPicked ? 'is-picked' : ''} ${picked && !isPicked ? 'is-dim' : ''}`}
+                                disabled={isMine || !!picked}
+                                onClick={() => pick(o.id)}
+                            >
+                                <span className="fo-letter">{letterFor(i)}</span>
+                                <span className="fo-option-text">{o.text}</span>
+                                {isMine && <span className="fo-option-tag">Your fake</span>}
+                                {isPicked && <CheckIcon className="fo-option-check" />}
+                            </button>
+                        );
+                    })}
+                </div>
+                {picked && <p className="small text-muted mt-2 mb-0">{waiting ? `Waiting for ${plural(waiting, 'more player')}...` : 'Everyone has picked!'}</p>}
+            </Frame>
+        );
+    }
+
+    // ===================== 🎭 THE REVEAL =====================
+    if (gameState === 'reveal' && room.reveal) {
+        return <PhoneReveal room={room} me={me} onPhones={onPhones} isLeader={isLeader} title={title} headerRight={headerRight} />;
+    }
+
+    // ===================== FINAL =====================
+    if (gameState === 'final') {
+        const winners = leadersOf(room);
+        const iWon = !!me && winners.some((p) => p.key === me.key);
+        const myRank = standings(room).findIndex((p) => p.key === me?.key) + 1;
+        const stats = gameStats(room);
+        return (
+            <Frame title="Game Over">
+                <TrophyIcon className={`fo-icon-big mb-1 ${iWon ? 'is-gold' : ''}`} />
+                <p className="fw-bold fs-5 mb-1">{winners.length ? `${namesList(winners.map((p) => p.name))} ${winners.length > 1 ? 'win' : 'wins'}!` : 'Game over!'}</p>
+                {me && <p className="small text-muted">{iWon ? 'That\'s you!' : myRank ? `You came ${ordinal(myRank)} with ${me.score} points.` : ''}</p>}
+                <Standings room={room} meKey={me?.key} />
+                <div className="fo-stats mt-3">
+                    {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
+                    {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
+                </div>
+                {onPhones && isLeader ? (
+                    <>
+                        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 mb-2 fo-icon-btn" onClick={() => socket.emit('playAgain', { roomCode })}>
+                            <AgainIcon /> Play Again
+                        </Button>
+                        <Button
+                            variant="outline-secondary"
+                            className="gt-btn-clear w-100 fw-bold fo-icon-btn"
+                            onClick={() => {
+                                socket.emit('endGame', { roomCode });
+                                navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
+                            }}
+                        >
+                            <HomeIcon /> End the game
+                        </Button>
+                    </>
+                ) : <p className="small text-muted mt-3 mb-0">{onPhones ? `${leaderName} can start another game.` : 'Look at the TV!'}</p>}
+            </Frame>
+        );
+    }
+
+    return (
+        <Frame title="Fake Out">
+            <Spinner animation="border" variant="primary" />
+        </Frame>
+    );
+}
+
+const ordinal = (n) => `${n}${['th', 'st', 'nd', 'rd'][(n % 100 >= 11 && n % 100 <= 13) || n % 10 > 3 ? 0 : n % 10]}`;
+
+/**
+ * The reveal on a phone. On a TV game the TV does the big reveal, so the phone waits for it to reach the scores,
+ * then shows how you did. On just phones each answer comes up in turn here (whose fake, who fell for it), then the truth.
+ */
+function PhoneReveal({ room, me, onPhones, isLeader, title, headerRight }) {
+    const reveal = room.reveal;
+    const elapsed = useRevealClock(reveal, room.isPaused);
+    const step = revealStep(reveal, elapsed);
+    const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
+    const isLast = room.round >= room.rounds;
+
+    if (!onPhones && !step.scores) {
+        return (
+            <Frame title={title}>
+                <PhoneQuestion text={reveal.question} small />
+                <SearchIcon className="fo-icon-big my-2" />
+                <p className="fw-bold mb-0">Look at the TV!</p>
+                <p className="small text-muted">Who fell for what...</p>
+            </Frame>
+        );
+    }
+
+    const shown = step.beats.slice(0, step.index + 1);
+    return (
+        <Frame title={title} right={headerRight}>
+            <PhoneQuestion text={reveal.question} answer={step.scores || shown.some((r) => r.kind === 'truth') ? reveal.truth : null} small />
+            {onPhones && !step.scores && (
+                <div className="fo-reveal-list">
+                    {shown.map((r, i) => <RevealRow key={r.id} room={room} result={r} isNew={!step.scores && i === step.index} />)}
+                </div>
+            )}
+            {step.scores && (
+                <>
+                    <MyRound room={room} me={me} />
+                    <Standings room={room} meKey={me?.key} />
+                    {isLeader && onPhones ? (
+                        <Button variant="primary" className="gt-btn-glossy w-100 fw-bold mt-3" onClick={() => socket.emit('next_round', { roomCode: room.roomCode })}>
+                            {isLast ? 'See who won' : 'Next question'}{timeLeft !== null ? ` (${timeLeft}s)` : ''}
+                        </Button>
+                    ) : (
+                        <p className="small text-muted mt-3 mb-0">{isLast ? 'The winner' : 'Next question'}{timeLeft !== null ? ` in ${timeLeft}s` : ' soon'}</p>
+                    )}
+                </>
+            )}
+        </Frame>
+    );
+}
+
+function RevealRow({ room, result, isNew }) {
+    const isTruth = result.kind === 'truth';
+    const author = result.authorKey ? byKey(room, result.authorKey) : null;
+    const voters = result.voterKeys.map((k) => byKey(room, k)).filter(Boolean);
+    return (
+        <div className={`fo-reveal-row ${isTruth ? 'is-truth' : ''} ${isNew ? 'is-new' : ''}`}>
+            <div className="fo-reveal-row-text">{result.text}</div>
+            <div className="fo-reveal-row-who">
+                {isTruth ? 'The truth!' : result.kind === 'house' ? 'Our fake' : `${author?.name || 'Someone'}'s fake`}
+                {result.points > 0 && (!isTruth || voters.length > 0) && <strong> +{result.points}{isTruth && voters.length > 1 ? ' each' : ''}</strong>}
+                {isTruth && !voters.length && <span> Nobody found it!</span>}
+            </div>
+            {voters.length > 0 && (
+                <div className="fo-reveal-row-voters">
+                    {voters.map((p) => <Avatar key={p.key} id={p.avatar} name={p.name} size={22} />)}
+                    <span>{isTruth ? 'found it' : 'fell for it'}</span>
+                </div>
+            )}
+        </div>
+    );
+}
+
+/** How you did this round: what you picked, and who fell for your fake */
+function MyRound({ room, me }) {
+    if (!me) return null;
+    const { results } = room.reveal;
+    const pickedResult = results.find((r) => r.voterKeys.includes(me.key));
+    const mineResult = results.find((r) => r.kind === 'fake' && r.authorKey === me.key);
+    const fooledBy = pickedResult && pickedResult.kind !== 'truth' ? (pickedResult.kind === 'house' ? 'our fake' : `${byKey(room, pickedResult.authorKey)?.name || 'someone'}'s fake`) : null;
+    return (
+        <div className="fo-my-round">
+            <div className={pickedResult?.kind === 'truth' ? 'is-good' : 'is-bad'}>
+                {pickedResult?.kind === 'truth' && <>You found the truth! <strong>+{pickedResult.points}</strong></>}
+                {fooledBy && <>You fell for {fooledBy}.</>}
+                {!pickedResult && <>You didn't pick in time.</>}
+            </div>
+            <div className={mineResult?.voterKeys.length ? 'is-good' : ''}>
+                {mineResult && mineResult.voterKeys.length > 0 && <>Your fake fooled {plural(mineResult.voterKeys.length, 'player')}! <strong>+{mineResult.points}</strong></>}
+                {mineResult && !mineResult.voterKeys.length && <>Your fake didn't fool anyone this time.</>}
+                {!mineResult && <>You didn't write a fake this round.</>}
+            </div>
+        </div>
+    );
+}
+
+function Standings({ room, meKey }) {
+    return (
+        <div className="fo-standings">
+            {standings(room).map((p, i) => (
+                <div key={p.key} className={`fo-standing ${p.key === meKey ? 'is-me' : ''}`}>
+                    <span className="fo-standing-rank">{i + 1}</span>
+                    <Avatar id={p.avatar} name={p.name} size={26} />
+                    <span className="fo-standing-name">{p.name}</span>
+                    {p.roundPoints > 0 && room.gameState === 'reveal' && <span className="fo-standing-plus">+{p.roundPoints}</span>}
+                    <span className="fo-standing-score">{p.score}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function PhoneQuestion({ text, answer, small = false }) {
+    const [before, after] = splitQuestion(text);
+    return (
+        <div className={`fo-phone-question ${small ? 'is-small' : ''}`}>
+            {before}
+            <span className={`fo-blank ${answer ? 'is-filled' : ''}`}>{answer || ' '}</span>
+            {after}
+        </div>
+    );
+}
+
+function PauseButton({ roomCode }) {
+    return (
+        <button type="button" className="fo-pause-btn" aria-label="Pause the game" onClick={() => socket.emit('set_paused', { roomCode, paused: true })}>
+            <PauseIcon />
+        </button>
+    );
+}
+
+function Frame({ title, right, children }) {
+    return (
+        <div className="page-container fo-root">
+            <Card className="main-card">
+                <Card.Header className="main-card-header d-flex justify-content-between align-items-center">
+                    <span>{title}</span>
+                    {right}
+                </Card.Header>
+                <Card.Body className="text-center p-3">{children}</Card.Body>
+            </Card>
+        </div>
+    );
+}

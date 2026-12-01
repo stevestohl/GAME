@@ -148,6 +148,17 @@ const ICONS = {
         </>
     ),
 
+    // 🎭 Fake Out: round glasses, a big nose and a moustache
+    disguise: (
+        <>
+            <circle cx="32" cy="38" r="13" />
+            <circle cx="68" cy="38" r="13" />
+            <path d="M45 38 H55 M19 36 L8 30 M81 36 L92 30" />
+            <path d="M50 46 Q42 62 50 68 Q58 62 50 46" />
+            <path d="M26 78 Q38 68 50 74 Q62 68 74 78 Q62 84 50 79 Q38 84 26 78 Z" />
+        </>
+    ),
+
     // ❔ Trivia
     question: (
         <>
@@ -439,6 +450,18 @@ const HOTMIC_FLOATERS = [
     { icon: 'star',       top: '4%',  left: '44%', size: 44,  dur: 34, delay: -18, rot: 10 },
 ];
 
+// 🎭 Fake Out: disguises, question marks and pencils, on a violet night
+const FAKEOUT_FLOATERS = [
+    { icon: 'disguise', top: '12%', left: '4%',  size: 170, dur: 38, delay: 0,   rot: -12 },
+    { icon: 'question', top: '60%', left: '78%', size: 180, dur: 44, delay: -8,  rot: 12 },
+    { icon: 'pencil',   top: '66%', left: '5%',  size: 130, dur: 36, delay: -14, rot: 10 },
+    { icon: 'disguise', top: '8%',  left: '82%', size: 130, dur: 48, delay: -20, rot: 14 },
+    { icon: 'star',     top: '42%', left: '91%', size: 60,  dur: 30, delay: -5,  rot: 0 },
+    { icon: 'bubble',   top: '38%', left: '-1%', size: 110, dur: 42, delay: -26, rot: 6 },
+    { icon: 'question', top: '84%', left: '44%', size: 90,  dur: 40, delay: -12, rot: -16 },
+    { icon: 'star',     top: '4%',  left: '44%', size: 44,  dur: 34, delay: -18, rot: 10 },
+];
+
 const THEMES = {
     home: FLOATERS,
     couchcast: COUCHCAST_FLOATERS,
@@ -453,6 +476,7 @@ const THEMES = {
     wordweave: FLOATERS, // 🧶 Word Weave: the usual icons, on a plum night
     dicecast: DICECAST_FLOATERS,   // 🎲 Dice Cast: dice of every number and scorecards, on wine-red felt
     hotmic: HOTMIC_FLOATERS,       // 🎤 Hot Mic: mics, sound waves and speech bubbles, in a studio at night
+    fakeout: FAKEOUT_FLOATERS,     // 🎭 Fake Out: disguises, question marks and pencils, on a violet night
     jeffinitely: [],   // 📼 draws its own full-colour retro scene instead (RetroBackdrop.jsx)
 };
 

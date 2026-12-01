@@ -1,0 +1,303 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { fakeOutSocket as socket } from '../../socket.js';
+import { speak, stopVoice } from '../../voice.js';
+import { Avatar } from '../../avatars.jsx';
+import { RULE_ICONS, SkipIcon, TrophyIcon, CheckIcon, MaskIcon } from './FakeOutIcons.jsx';
+import {
+    rulesNarration, RULE_STEPS, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
+    splitQuestion, letterFor, plural, namesList,
+} from './fakeOutShared.js';
+
+// 🎭 Fake Out on the TV: the question, who's still writing, the answers to pick from, then the reveal one answer at a
+// time (who fell for it, and whose fake it was) ending on the truth, the scores, and the winner.
+
+function TopBar({ room, right }) {
+    return (
+        <div className="fo-tv-top">
+            <div>
+                <div className="fo-tv-title">Fake Out</div>
+                <div className="fo-tv-sub">Round {room.round} of {room.rounds}</div>
+            </div>
+            {right}
+        </div>
+    );
+}
+
+/** The question, with its blank drawn as a gap (or filled in with `answer`) */
+export function Question({ text, answer, size = 'big' }) {
+    const [before, after] = splitQuestion(text);
+    return (
+        <div className={`fo-question is-${size}`}>
+            {before}
+            <span className={`fo-blank ${answer ? 'is-filled' : ''}`}>{answer || ' '}</span>
+            {after}
+        </div>
+    );
+}
+
+/** Everyone's avatar, ticked once they're done */
+function Players({ room, doneKeys = [] }) {
+    return (
+        <div className="fo-tv-players">
+            {playersOf(room).map((p) => {
+                const done = doneKeys.includes(p.key);
+                return (
+                    <div key={p.key} className={`fo-tv-player ${done ? 'is-done' : ''}`}>
+                        <span className="fo-tv-player-face">
+                            <Avatar id={p.avatar} name={p.name} size={46} />
+                            {done && <span className="fo-tv-tick"><CheckIcon /></span>}
+                        </span>
+                        <span className="fo-tv-player-name">{p.name}</span>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+function Clock({ seconds }) {
+    if (seconds === null) return null;
+    return <div key={seconds <= 5 ? seconds : 'clock'} className={`fo-tv-clock ${seconds <= 5 ? 'is-low' : ''}`}>{seconds}</div>;
+}
+
+// ---------- How to play ----------
+const RULES_SECONDS = 40;
+const NARRATION_GRACE_SECONDS = 15;
+
+export function RulesTV({ room }) {
+    const { roomCode } = room;
+    const [timeLeft, setTimeLeft] = useState(RULES_SECONDS);
+    const [isNarrating, setIsNarrating] = useState(true);
+    const hasStarted = useRef(false);
+    const handleNext = () => {
+        if (hasStarted.current) return;
+        hasStarted.current = true;
+        socket.emit('startRounds', { roomCode });
+    };
+    useEffect(() => {
+        let isCurrent = true;
+        speak(rulesNarration(room.rounds), roomCode).then((wasSpoken) => {
+            if (!isCurrent) return;
+            setIsNarrating(false);
+            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
+        });
+        return () => { isCurrent = false; stopVoice(); };
+    }, [roomCode]);
+    useEffect(() => {
+        if (timeLeft <= 0 && (!isNarrating || timeLeft <= -NARRATION_GRACE_SECONDS)) {
+            handleNext();
+            return undefined;
+        }
+        const timerId = setInterval(() => setTimeLeft((prev) => prev - 1), 1000);
+        return () => clearInterval(timerId);
+    }, [timeLeft, isNarrating]);
+
+    return (
+        <div className="fullscreen-gameplay-container fo-tv">
+            <div className="d-flex flex-column h-100 w-100 align-items-center justify-content-center">
+                <div className="fo-tv-title">How to Play Fake Out</div>
+                <div className="fo-tv-sub">{room.rounds} rounds · {room.writeTime} seconds to write</div>
+                <div className="fo-tv-rules">
+                    {RULE_STEPS.map((rule, i) => {
+                        const Icon = RULE_ICONS[rule.icon];
+                        return (
+                            <div key={rule.title} className="fo-tv-rule" style={{ animationDelay: `${i * 0.15}s` }}>
+                                <Icon className="fo-tv-rule-icon" />
+                                <div className="fo-tv-rule-title">{rule.title}</div>
+                                <div className="fo-tv-rule-text">{rule.text}</div>
+                            </div>
+                        );
+                    })}
+                </div>
+                <Players room={room} />
+                <div className="d-flex justify-content-between align-items-center w-100 mt-3 fo-tv-sub">
+                    <span>Game starts in {Math.max(timeLeft, 0)}s</span>
+                    <button type="button" className="fo-tv-skip" onClick={handleNext}>Skip <SkipIcon /></button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ---------- ✍️ Everyone writes a fake ----------
+export function WriteTV({ room }) {
+    const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
+    const waiting = playersOf(room).filter((p) => !room.writtenKeys.includes(p.key)).length;
+    return (
+        <div className="fullscreen-gameplay-container fo-tv">
+            <TopBar room={room} right={<Clock seconds={timeLeft} />} />
+            <div className="fo-tv-center">
+                <Question text={room.question?.text} />
+                <div className="fo-tv-hint">
+                    Write a fake answer on your phone. Make it sound real!
+                </div>
+            </div>
+            <div className="fo-tv-foot">
+                <Players room={room} doneKeys={room.writtenKeys} />
+                <div className="fo-tv-sub text-center mt-1">{waiting ? `Waiting for ${plural(waiting, 'fake')}...` : 'Everyone is in!'}</div>
+            </div>
+        </div>
+    );
+}
+
+// ---------- 🔎 Find the truth ----------
+export function VoteTV({ room }) {
+    const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
+    const options = room.options || [];
+    return (
+        <div className="fullscreen-gameplay-container fo-tv">
+            <TopBar room={room} right={<Clock seconds={timeLeft} />} />
+            <Question text={room.question?.text} size="small" />
+            <div className="fo-tv-hint mb-2">Which one is true? Pick it on your phone.</div>
+            <div className={`fo-tv-options ${options.length > 6 ? 'is-many' : ''}`}>
+                {options.map((o, i) => (
+                    <div key={o.id} className="fo-tv-option" style={{ animationDelay: `${i * 0.08}s` }}>
+                        <span className="fo-letter">{letterFor(i)}</span>
+                        <span className="fo-tv-option-text">{o.text}</span>
+                    </div>
+                ))}
+            </div>
+            <div className="fo-tv-foot">
+                <Players room={room} doneKeys={room.votedKeys} />
+            </div>
+        </div>
+    );
+}
+
+// ---------- 🎭 The reveal ----------
+export function RevealTV({ room }) {
+    const reveal = room.reveal;
+    const elapsed = useRevealClock(reveal, room.isPaused);
+    if (!reveal) return null;
+    const step = revealStep(reveal, elapsed);
+    const current = step.index >= 0 && !step.scores ? step.beats[step.index] : null;
+    const truthShown = step.scores || (current?.kind === 'truth' && step.beatMs > 1200);
+
+    return (
+        <div className="fullscreen-gameplay-container fo-tv">
+            <TopBar room={room} />
+            <Question text={reveal.question} answer={truthShown ? reveal.truth : null} size="small" />
+            {step.index < 0 && <div className="fo-tv-center"><div className="fo-tv-hint">Let's see who fell for what...</div></div>}
+            {current && <RevealBeat key={current.id} room={room} result={current} beatMs={step.beatMs} />}
+            {step.scores && <ScoresTV room={room} reveal={reveal} />}
+        </div>
+    );
+}
+
+function RevealBeat({ room, result, beatMs }) {
+    const isTruth = result.kind === 'truth';
+    const voters = result.voterKeys.map((key) => byKey(room, key)).filter(Boolean);
+    const author = result.authorKey ? byKey(room, result.authorKey) : null;
+    const showVoters = beatMs > 700;
+    const showVerdict = beatMs > (isTruth ? 1200 : 2200);
+    return (
+        <div className="fo-tv-center">
+            <div className={`fo-beat-card ${isTruth ? 'is-truth' : 'is-fake'} ${showVerdict ? 'is-judged' : ''}`}>
+                <div className="fo-beat-text">{result.text}</div>
+                {showVerdict && (
+                    <div className={`fo-stamp ${isTruth ? 'is-truth' : ''}`}>
+                        {isTruth ? 'The truth!' : result.kind === 'house' ? 'Our fake!' : 'Fake!'}
+                    </div>
+                )}
+            </div>
+            <div className="fo-beat-voters">
+                {showVoters && voters.map((p, i) => (
+                    <span key={p.key} className="fo-beat-voter" style={{ animationDelay: `${i * 0.12}s` }}>
+                        <Avatar id={p.avatar} name={p.name} size={52} />
+                        <span>{p.name}</span>
+                    </span>
+                ))}
+                {showVoters && !voters.length && isTruth && <span className="fo-tv-hint">Nobody found it!</span>}
+            </div>
+            {showVerdict && (
+                <div className="fo-beat-verdict">
+                    {isTruth && voters.length > 0 && <span>{voters.length === 1 ? `${voters[0].name} found it` : `${plural(voters.length, 'player')} found it`}: <strong>+{result.points}</strong>{voters.length > 1 ? ' each' : ''}</span>}
+                    {result.kind === 'fake' && author && (
+                        <span className="fo-beat-author">
+                            <Avatar id={author.avatar} name={author.name} size={44} />
+                            <span>{author.name}'s fake fooled {plural(voters.length, 'player')}: <strong>+{result.points}</strong></span>
+                        </span>
+                    )}
+                    {result.kind === 'house' && <span>Nobody wrote that one. We did! <MaskIcon className="fo-inline-icon" /></span>}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function ScoresTV({ room, reveal }) {
+    const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
+    const quiet = reveal.results.filter((r) => r.quiet && r.kind === 'fake');
+    const isLast = room.round >= room.rounds;
+    return (
+        <div className="fo-tv-center fo-tv-scores">
+            <div className="fo-tv-board">
+                {standings(room).map((p, i) => (
+                    <div key={p.key} className="fo-tv-board-row" style={{ animationDelay: `${i * 0.08}s` }}>
+                        <span className="fo-tv-board-rank">{i + 1}</span>
+                        <Avatar id={p.avatar} name={p.name} size={40} />
+                        <span className="fo-tv-board-name">{p.name}</span>
+                        {p.roundPoints > 0 && <span className="fo-tv-board-plus">+{p.roundPoints}</span>}
+                        <span className="fo-tv-board-score">{p.score}</span>
+                    </div>
+                ))}
+            </div>
+            {quiet.length > 0 && (
+                <div className="fo-tv-sub mt-2">
+                    Nobody fell for {namesList(quiet.map((r) => `"${r.text}" (${byKey(room, r.authorKey)?.name || 'someone'})`))}
+                </div>
+            )}
+            <div className="fo-tv-foot-row">
+                <span>{timeLeft !== null ? (isLast ? `The winner in ${timeLeft}s` : `Next question in ${timeLeft}s`) : ''}</span>
+                <button type="button" className="fo-tv-skip" onClick={() => socket.emit('next_round', { roomCode: room.roomCode })}>
+                    {isLast ? 'See who won' : 'Next question'} <SkipIcon />
+                </button>
+            </div>
+        </div>
+    );
+}
+
+// ---------- The winner ----------
+export function FinalTV({ room, isRevealed, endActions }) {
+    const winners = leadersOf(room);
+    const stats = gameStats(room);
+    return (
+        <div className="fullscreen-gameplay-container fo-tv">
+            <div className="fo-final">
+                {isRevealed && (
+                    <>
+                        <div className="fo-final-label">
+                            <TrophyIcon className="fo-final-trophy" /> {winners.length ? `${namesList(winners.map((p) => p.name))} ${winners.length > 1 ? 'win' : 'wins'}!` : 'Game over!'}
+                        </div>
+                        <div className="fo-final-names">
+                            {winners.map((p) => (
+                                <span key={p.key} className="d-flex align-items-center gap-2"><Avatar id={p.avatar} name={p.name} size={64} /> {p.score} points</span>
+                            ))}
+                        </div>
+                    </>
+                )}
+                <div className="fo-tv-board is-final">
+                    {standings(room).map((p, i) => (
+                        <div key={p.key} className="fo-tv-board-row">
+                            <span className="fo-tv-board-rank">{i + 1}</span>
+                            <Avatar id={p.avatar} name={p.name} size={36} />
+                            <span className="fo-tv-board-name">{p.name}</span>
+                            <span className="fo-tv-board-score">{p.score}</span>
+                        </div>
+                    ))}
+                </div>
+                <div className="fo-final-stats">
+                    {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
+                    {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
+                </div>
+                {endActions && <div className="mt-3">{endActions}</div>}
+            </div>
+        </div>
+    );
+}
+
+/** What the narrator says at the end */
+export const finalLine = (room) => {
+    const winners = leadersOf(room);
+    return winners.length ? `${namesList(winners.map((p) => p.name))} ${winners.length > 1 ? 'win' : 'wins'} Fake Out!` : 'Thanks for playing Fake Out!';
+};

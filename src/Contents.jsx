@@ -27,6 +27,8 @@ import DiceCastManager from './features/DiceCast/DiceCastManager.jsx'
 import DiceCastSetup from './features/DiceCast/DiceCastSetup.jsx'
 import HotMicManager from './features/HotMic/HotMicManager.jsx'
 import HotMicSetup from './features/HotMic/HotMicSetup.jsx'
+import FakeOutManager from './features/FakeOut/FakeOutManager.jsx'
+import FakeOutSetup from './features/FakeOut/FakeOutSetup.jsx'
 import AdminApp from './features/Admin/AdminApp.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 import TicTacToe from './features/TicTacToe/TictactoeManager.jsx'
@@ -99,6 +101,9 @@ export default function Contents() {
             {/* 🎤 Hot Mic (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
             <Route path="/hotmic" element={<HotMicManager />} />
             <Route path="/hotmic-setup" element={<GameGate game={['hotmic', 'hotmicphones']}><HotMicSetup /></GameGate>} />
+            {/* 🎭 Fake Out (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
+            <Route path="/fakeout" element={<FakeOutManager />} />
+            <Route path="/fakeout-setup" element={<GameGate game={['fakeout', 'fakeoutphones']}><FakeOutSetup /></GameGate>} />
             {/* 🔐 Admin site (sign-in required; the server checks every request) */}
             <Route path="/admin" element={<AdminApp />} />
             <Route path="/triviacast" element={<TriviaCastManager />} />

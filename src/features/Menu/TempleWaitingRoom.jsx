@@ -4,11 +4,11 @@ import { QRCodeSVG } from 'qrcode.react';
 import { Avatar } from '../../avatars.jsx';
 
 /**
- * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic and Tic-Tac-Toe, no TV):
+ * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic, Fake Out and Tic-Tac-Toe, no TV):
  * the game's own moving picture, the code and QR to get friends in, who's here, and the leader's glossy start
  * button under the players and the settings line.
  *
- *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast', 'hotmic')
+ *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast', 'hotmic', 'fakeout')
  *   players:   [{ id, name, avatar }]; `meId` marks yours
  *   onStart:   the leader's button (leave it out for no button: Tic-Tac-Toe starts by itself)
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
@@ -231,4 +231,26 @@ function HotMicPicture() {
     );
 }
 
-const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture, dicecast: DiceCastPicture, hotmic: HotMicPicture };
+function FakeOutPicture() {
+    // Three answer cards hopping in turn under a floating disguise: two fakes, and the truth (ticked) in the middle
+    const cards = [{ x: 58, text: '?' }, { x: 150, text: '' }, { x: 242, text: '?' }];
+    return (
+        <svg viewBox="0 0 300 92">
+            <g className="tw-float" fill="none" stroke="#fff" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                <circle cx={136} cy={20} r={9} />
+                <circle cx={164} cy={20} r={9} />
+                <path d="M145 20 H155 M127 18 L119 14 M173 18 L181 14 M150 25 Q145 34 150 37 Q155 34 150 25" />
+            </g>
+            {cards.map((card, i) => (
+                <g key={card.x} className="tw-hop" style={{ animationDelay: `${i * 0.3}s` }}>
+                    <rect x={card.x - 38} y={48} width={76} height={34} rx={9} fill={i === 1 ? '#18a865' : '#fffaf0'} stroke="#16245e" strokeWidth={2} />
+                    {i === 1
+                        ? <path d={`M${card.x - 10} 65 L${card.x - 3} 72 L${card.x + 11} 58`} fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+                        : <text x={card.x} y={73} textAnchor="middle" fontSize={24} fontWeight={900} fill="#7b5cff">{card.text}</text>}
+                </g>
+            ))}
+        </svg>
+    );
+}
+
+const PICTURES = { trivia: TriviaPicture, prompt2: Prompt2Picture, listopia: ListopiaPicture, tictactoe: TicTacToePicture, wordweave: WordWeavePicture, dicecast: DiceCastPicture, hotmic: HotMicPicture, fakeout: FakeOutPicture };

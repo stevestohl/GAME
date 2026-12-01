@@ -1,0 +1,221 @@
+// 🎭 Fake Out's rules: the settings, checking a fake against the real answer, the answer list, and the points.
+// No sockets here, so it can be checked on its own: node --test sockets/fakeoutRules.test.js
+import { QUESTIONS } from './fakeoutQuestions.js';
+
+export const MIN_PLAYERS = 2;
+export const MAX_PLAYERS = 10;
+export const MAX_FAKE_LENGTH = 40;
+export const MIN_OPTIONS = 4;          // with only a few fakes in, ours fill the list up to this
+export const FOOL_POINTS = 100;        // for each player who picks your fake
+export const TRUTH_POINTS = 50;        // for picking the real answer
+
+export const ROUND_OPTIONS = [3, 5, 7];
+export const DEFAULT_ROUNDS = 5;
+export const WRITE_TIME_OPTIONS = [45, 60, 90];   // seconds to write a fake
+export const DEFAULT_WRITE_TIME = 60;
+export const isRounds = (n) => ROUND_OPTIONS.includes(Number(n));
+export const isWriteTime = (n) => WRITE_TIME_OPTIONS.includes(Number(n));
+
+// Seconds to pick the real answer: a little longer when there's more to read
+export const voteSeconds = (optionCount) => Math.min(45, 20 + optionCount * 2);
+
+// ---------- Is it the same answer? ----------
+
+const FILLER = new Set(['a', 'an', 'the', 'it', 'its', 'was', 'is', 'are', 'were', 'some', 'called', 'named', 'just', 'only',
+    'actually', 'really', 'very', 'of', 'your', 'my', 'their', 'his', 'her', 'our', 'they', 'them', 'mr', 'mister', 'dr', 'doctor',
+    'percent']);
+const UNITS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen',
+    'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty', 'sixty', 'seventy', 'eighty', 'ninety'];
+
+// "sixty eight" -> "68", "one hundred sixteen" -> "116", "a hundred" -> "100"
+const wordsToNumbers = (words) => {
+    const out = [];
+    let value = null;
+    const flush = () => { if (value !== null) out.push(String(value)); value = null; };
+    words.forEach((word, i) => {
+        const unit = UNITS.indexOf(word);
+        const ten = TENS.indexOf(word);
+        if (unit >= 0) value = (value || 0) + unit;
+        else if (ten >= 2) value = (value || 0) + ten * 10;
+        else if (word === 'hundred' && (value !== null || words[i - 1] === 'a')) {
+            if (value === null && out[out.length - 1] === 'a') out.pop();
+            value = (value || 1) * 100;
+        } else if (word === 'and' && value !== null && (UNITS.includes(words[i + 1]) || TENS.includes(words[i + 1]))) {
+            // "one hundred and sixteen"
+        } else { flush(); out.push(word); }
+    });
+    flush();
+    return out;
+};
+
+/** The words of an answer with the differences that don't matter taken out */
+export const answerWords = (text) => {
+    const plain = String(text || '')
+        .normalize('NFKD').replace(/[̀-ͯ]/g, '')   // accents
+        .toLowerCase()
+        .replace(/&/g, ' and ')
+        .replace(/%/g, ' percent ')
+        .replace(/(\d),(\d)/g, '$1$2')                        // 2,000
+        .replace(/['’]s\b/g, '')                          // George's -> George
+        .replace(/(\d)(st|nd|rd|th)\b/g, '$1')                 // 25th -> 25
+        .replace(/\ba\.m\b\.?/g, 'am').replace(/\bp\.m\b\.?/g, 'pm')
+        .replace(/[^a-z0-9.]+/g, ' ')
+        .replace(/(?<!\d)\.|\.(?!\d)/g, ' ');                   // keep 99.8, drop other dots
+    const words = wordsToNumbers(plain.split(' ').filter(Boolean))
+        .filter((w) => !FILLER.has(w))
+        .map((w) => (w.length > 3 && /[a-z]s$/.test(w) && !w.endsWith('ss') ? w.slice(0, -1) : w));   // plurals
+    return words;
+};
+
+const distance = (a, b) => {
+    if (a === b) return 0;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+        const row = [i];
+        for (let j = 1; j <= b.length; j++) {
+            row[j] = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        }
+        prev = row;
+    }
+    return prev[b.length];
+};
+
+/** Two answers that mean the same thing, give or take spelling, spacing, "the", plurals and a small typo */
+export const isSameAnswer = (x, y) => {
+    const a = answerWords(x);
+    const b = answerWords(y);
+    if (!a.length || !b.length) return false;
+    const joinedA = a.join('');
+    const joinedB = b.join('');
+    if (joinedA === joinedB) return true;              // "hot dog" / "hotdog"
+    if (/\d/.test(joinedA) || /\d/.test(joinedB)) return false;   // numbers must match exactly
+    // A typo in a longer word ("parlament"); short words must match, or "moose" would count as "mouse"
+    const longest = Math.max(joinedA.length, joinedB.length);
+    if (longest < 7) return false;
+    return distance(joinedA, joinedB) <= (longest >= 11 ? 2 : 1);
+};
+
+/** Is this the real answer to the question (or another wording of it)? */
+export const isTruth = (text, question) => [question.a, ...(question.accept || [])].some((answer) => isSameAnswer(text, answer));
+
+/** A player's fake as it will be shown: trimmed, one space at a time, no full stop at the end, not too long */
+export const cleanFake = (text) => String(text || '')
+    .replace(/[\u0000-\u001f\u007f]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/[.]+$/, '')
+    .slice(0, MAX_FAKE_LENGTH)
+    .trim();
+
+// ---------- The questions ----------
+
+const shuffle = (list, rng = Math.random) => {
+    const out = [...list];
+    for (let i = out.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [out[i], out[j]] = [out[j], out[i]];
+    }
+    return out;
+};
+
+export const newDeck = (rng) => shuffle(QUESTIONS.map((_, i) => i), rng);
+
+/** The next question off the deck (a new shuffled deck when it runs out); `used` keeps a game from repeating one */
+export const drawQuestion = (deck, used = [], rng) => {
+    let cards = deck?.length ? deck : newDeck(rng);
+    let index = cards.find((i) => !used.includes(i));
+    if (index === undefined) {
+        cards = newDeck(rng);
+        [index] = cards;
+    }
+    return { index, question: QUESTIONS[index], deck: cards.filter((i) => i !== index) };
+};
+
+// ---------- One round's answers ----------
+
+/**
+ * Everything players pick from: the real answer, each player's fake, and enough of ours to make MIN_OPTIONS, shuffled.
+ *   fakes: [{ key, text }] (already checked: none is the truth, no two the same)
+ * Returns [{ id, text, kind: 'truth' | 'fake' | 'house', authorKey }]
+ */
+export const buildOptions = (question, fakes, rng) => {
+    const options = [{ text: question.a, kind: 'truth', authorKey: null }];
+    fakes.forEach(({ key, text }) => options.push({ text, kind: 'fake', authorKey: key }));
+    shuffle(question.fakes || [], rng).forEach((text) => {
+        if (options.length >= MIN_OPTIONS) return;
+        if (options.some((o) => isSameAnswer(o.text, text))) return;
+        options.push({ text, kind: 'house', authorKey: null });
+    });
+    return shuffle(options, rng).map((o, i) => ({ ...o, id: `o${i + 1}` }));
+};
+
+/** Which option a player can't pick: their own fake */
+export const ownOption = (options, key) => options.find((o) => o.kind === 'fake' && o.authorKey === key) || null;
+
+/**
+ * The points for a round.
+ *   votes: { [playerKey]: optionId }
+ * Returns {
+ *   points:  { [key]: points this round },
+ *   fooled:  { [key]: how many picked their fake },
+ *   found:   [keys who picked the truth],
+ *   fellFor: { [key]: the option they picked, when it wasn't the truth },
+ *   results: [{ ...option, voterKeys, points }] in the order the reveal shows them
+ * }
+ */
+export const scoreRound = (options, votes) => {
+    const points = {};
+    const fooled = {};
+    const found = [];
+    const fellFor = {};
+    const voters = {};
+    options.forEach((o) => { voters[o.id] = []; });
+    Object.entries(votes || {}).forEach(([key, optionId]) => {
+        const option = options.find((o) => o.id === optionId);
+        if (!option || (option.kind === 'fake' && option.authorKey === key)) return;
+        voters[option.id].push(key);
+        if (option.kind === 'truth') {
+            found.push(key);
+            points[key] = (points[key] || 0) + TRUTH_POINTS;
+        } else {
+            fellFor[key] = option.id;
+            if (option.kind === 'fake') {
+                fooled[option.authorKey] = (fooled[option.authorKey] || 0) + 1;
+                points[option.authorKey] = (points[option.authorKey] || 0) + FOOL_POINTS;
+            }
+        }
+    });
+    const results = options.map((o) => ({
+        ...o,
+        voterKeys: voters[o.id],
+        points: o.kind === 'truth' ? TRUTH_POINTS : o.kind === 'fake' ? voters[o.id].length * FOOL_POINTS : 0,
+    }));
+    return { points, fooled, found, fellFor, results: revealOrder(results) };
+};
+
+/**
+ * The order of the reveal: the fakes somebody fell for, fewest votes first (ours among them), then the real answer.
+ * Fakes nobody picked go at the end with `quiet: true` (the TV lists them without stopping on each).
+ */
+export const revealOrder = (results) => {
+    const picked = results.filter((r) => r.kind !== 'truth' && r.voterKeys.length > 0)
+        .sort((a, b) => a.voterKeys.length - b.voterKeys.length);
+    const truth = results.filter((r) => r.kind === 'truth');
+    const unpicked = results.filter((r) => r.kind !== 'truth' && r.voterKeys.length === 0).map((r) => ({ ...r, quiet: true }));
+    return [...picked, ...truth, ...unpicked];
+};
+
+// How long the TV's reveal takes (src/features/FakeOut/fakeOutShared.js uses the same numbers): a moment to start,
+// one beat for each fake somebody fell for, a longer one for the truth, then the scores
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 7000 };
+export const revealDuration = (results) => {
+    const beats = results.filter((r) => !r.quiet && r.kind !== 'truth').length;
+    return REVEAL_TIMING.start + beats * REVEAL_TIMING.fake + REVEAL_TIMING.truth + REVEAL_TIMING.scores;
+};
+
+/** Who's ahead: the top score (everyone tied on it), or nobody when it's still 0 */
+export const leadersOf = (players) => {
+    const top = Math.max(0, ...players.map((p) => p.score || 0));
+    return top > 0 ? players.filter((p) => (p.score || 0) === top) : [];
+};

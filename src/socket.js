@@ -71,6 +71,12 @@ export const hotMicSocket = io(`${SOCKET_URL}/hotmic`, {
     autoConnect: false
 })
 watchServerClock(hotMicSocket)
+// 🎭 Fake Out (on a TV and just phones): its countdowns and reveal follow the server's clock (see serverClock.js)
+export const fakeOutSocket = io(`${SOCKET_URL}/fakeout`, {
+    transports: ['websocket', 'polling'],
+    autoConnect: false
+})
+watchServerClock(fakeOutSocket)
 // List Cast and Listopia
 export const listsSocket = io(`${SOCKET_URL}/lists`, {
     transports: ['websocket', 'polling'],
@@ -79,7 +85,7 @@ export const listsSocket = io(`${SOCKET_URL}/lists`, {
 
 // 🔑 Starting a room: every game's createRoom carries the sign-in token (if any), and a refused host
 // (a game or deck hidden from the public, see db/gameVisibility.js on the server) goes back to the menu
-const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, hotMicSocket, listsSocket];
+const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, hotMicSocket, fakeOutSocket, listsSocket];
 allSockets.forEach((s) => {
     const send = s.emit.bind(s);
     s.emit = (event, data, ...rest) => (event === 'createRoom' ? send(event, { ...data, authToken: getToken() }, ...rest) : send(event, data, ...rest));

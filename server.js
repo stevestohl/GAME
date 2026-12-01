@@ -17,6 +17,7 @@ import registerSpadesNamespace from './sockets/spades_handler.js';
 import registerWordWeaveNamespace from './sockets/wordweave_handler.js';
 import registerDiceCastNamespace from './sockets/dicecast_handler.js';
 import registerHotMicNamespace from './sockets/hotmic_handler.js';
+import registerFakeOutNamespace from './sockets/fakeout_handler.js';
 
 const PORT = process.env.PORT || 5005;
 const server = http.createServer(app); 
@@ -94,6 +95,11 @@ console.log("Namespace '/dicecast' registered.");
 const HMNS = io.of('/hotmic');
 registerHotMicNamespace(HMNS);
 console.log("Namespace '/hotmic' registered.");
+
+// 🎭 Fake Out (a bluffing trivia game: write a fake answer, spot the real one; on a TV or just phones)
+const FONS = io.of('/fakeout');
+registerFakeOutNamespace(FONS);
+console.log("Namespace '/fakeout' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS)

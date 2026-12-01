@@ -11,6 +11,7 @@ import SpadesTile from '../Spades/SpadesTile.jsx';
 import WordWeaveTile from '../WordWeave/WordWeaveTile.jsx';
 import DiceCastTile from '../DiceCast/DiceCastTile.jsx';
 import HotMicTile from '../HotMic/HotMicTile.jsx';
+import FakeOutTile from '../FakeOut/FakeOutTile.jsx';
 import TicTacToeTile from '../TicTacToe/TicTacToeTile.jsx';
 import GameRow from './GameRow.jsx';
 import CastPartyScene from './CastPartyScene.jsx';
@@ -275,6 +276,11 @@ const GAME_ROWS = [
         tile: <HotMicTile />,
     },
     {
+        id: 'fakeout', phones: 'fakeoutphones', title: 'Fake Out', players: '3+ players', to: '/fakeout-setup', label: 'Set up a Fake Out game',
+        description: 'A strange but true question. Everyone writes a fake answer, then tries to spot the real one. Fool your friends to score!',
+        tile: <FakeOutTile />,
+    },
+    {
         id: 'tictactoe', phonesOnly: true, title: 'Tic-Tac-Toe', players: '2 players', to: '/tictactoe-create', label: 'Start a Tic-Tac-Toe game',
         description: 'The timeless classic, head to head. Take turns on your own phones: first to get three in a row wins.',
         tile: <TicTacToeTile />,
@@ -283,8 +289,8 @@ const GAME_ROWS = [
 
 /**
  * 📺 Game-Cast: the landing page, and the one list of games. Most put a shared screen on the TV (a party scene
- * at the top, the "how to cast" steps a tap away); Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast and Hot Mic
- * also play on just phones (picked on their setup screen), and Tic-Tac-Toe is phones only.
+ * at the top, the "how to cast" steps a tap away); Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic
+ * and Fake Out also play on just phones (picked on their setup screen), and Tic-Tac-Toe is phones only.
  */
 export default function GameCastHome() {
     const navigate = useNavigate();

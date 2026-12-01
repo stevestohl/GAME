@@ -1,0 +1,289 @@
+/* 🎭 Fake Out (src/features/FakeOut): a question with a gap in it, answer cards in capitals (so a fake can't give
+   itself away with its spelling or capitals), a red FAKE! stamp and a green truth */
+
+.fo-root {
+    --fo-ink: #1f2250;
+    --fo-violet: #7b5cff;
+    --fo-truth: #18a865;
+    --fo-truth-soft: #ddf6e9;
+    --fo-fake: #ff4f5e;
+    --fo-gold: #ffc23d;
+}
+
+/* Icons (LineIcons.jsx and FakeOutIcons.jsx) */
+.fo-icon-btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; }
+.fo-icon-btn .gt-line-icon { width: 1.3em; height: 1.3em; }
+.gt-line-icon.fo-icon-big { width: 3.2rem; height: 3.2rem; color: #3550c8; stroke-width: 1.6; }
+.gt-line-icon.fo-icon-big.is-gold { color: #b37800; }
+.gt-line-icon.fo-inline-icon { width: 1.15em; height: 1.15em; vertical-align: -0.2em; color: #3550c8; }
+.fo-pause-btn { display: inline-flex; border: 0; border-radius: 999px; padding: 0.2rem 0.45rem; background: rgba(255, 255, 255, 0.2); color: #fff; }
+
+/* The gap in the question, filled in with the truth at the reveal */
+.fo-blank {
+    display: inline-block;
+    min-width: 4.5em;
+    margin: 0 0.15em;
+    border-bottom: 0.14em solid currentColor;
+    line-height: 1.1;
+    text-align: center;
+}
+.fo-blank.is-filled {
+    min-width: 0;
+    padding: 0 0.3em;
+    border-bottom-color: var(--fo-truth);
+    border-radius: 0.2em;
+    background: var(--fo-truth);
+    color: #fff;
+    text-transform: uppercase;
+    animation: fo-pop 0.5s cubic-bezier(.2, 1.4, .5, 1);
+}
+@keyframes fo-pop { from { transform: scale(0.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Letters on the answers */
+.fo-letter {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.9em;
+    height: 1.9em;
+    border-radius: 0.5em;
+    background: var(--fo-violet);
+    color: #fff;
+    font-weight: 900;
+}
+
+/* ---------- 📱 The phone ---------- */
+.fo-clock-chip { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.05rem 0.55rem; border-radius: 999px; background: rgba(255, 255, 255, 0.22); font-size: 0.95rem; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.fo-clock-chip .gt-line-icon { width: 1.05em; height: 1.05em; }
+.fo-clock-chip.is-low { background: var(--fo-fake); animation: fo-throb 1s ease-in-out infinite; }
+@keyframes fo-throb { 50% { transform: scale(1.12); } }
+.fo-rules-phone { text-align: start; font-size: 0.92rem; }
+.fo-rules-phone p { margin-bottom: 0.6rem; }
+
+.fo-phone-question {
+    margin: 0 0 0.9rem;
+    padding: 0.9rem 0.8rem;
+    border-radius: 0.9rem;
+    background: linear-gradient(160deg, #262b66, #151938);
+    color: #fff;
+    font-size: clamp(1.05rem, 5vw, 1.35rem);
+    font-weight: 800;
+    line-height: 1.35;
+    box-shadow: 0 6px 18px rgba(21, 25, 56, 0.3);
+}
+.fo-phone-question.is-small { font-size: 0.98rem; padding: 0.7rem; margin-bottom: 0.7rem; }
+
+.form-control.fo-input { font-size: 1.15rem; font-weight: 700; padding: 0.7rem 0.8rem; border-radius: 0.8rem; border-width: 2px; }
+.form-control.fo-input.is-truth { border-color: var(--fo-truth); box-shadow: 0 0 0 0.2rem rgba(24, 168, 101, 0.2); animation: fo-nudge 0.4s ease-in-out; }
+@keyframes fo-nudge { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+.fo-count { text-align: end; font-size: 0.75rem; color: #8a90b0; margin-top: 0.15rem; }
+.fo-notice { margin-top: 0.4rem; padding: 0.6rem 0.75rem; border-radius: 0.8rem; background: #fff3d6; color: #6b4a00; font-size: 0.9rem; font-weight: 600; text-align: start; }
+.fo-notice.is-truth { background: var(--fo-truth-soft); color: #0d5c37; box-shadow: inset 0 0 0 2px var(--fo-truth); animation: fo-pop 0.35s ease-out; }
+.fo-notice-title { display: flex; align-items: center; gap: 0.35rem; font-weight: 900; font-size: 1.02rem; margin-bottom: 0.15rem; }
+.fo-notice-title .gt-line-icon { width: 1.2em; height: 1.2em; }
+
+.fo-my-fake { margin: 0 0 0.6rem; padding: 0.8rem; border-radius: 0.9rem; background: #f1efff; box-shadow: inset 0 0 0 2px var(--fo-violet); }
+.fo-my-fake-label { font-size: 0.72rem; font-weight: 900; letter-spacing: 0.16em; text-transform: uppercase; color: var(--fo-violet); }
+.fo-my-fake-text { font-size: 1.3rem; font-weight: 900; color: var(--fo-ink); text-transform: uppercase; overflow-wrap: anywhere; }
+
+.fo-options { display: flex; flex-direction: column; gap: 0.45rem; }
+.fo-option {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    padding: 0.6rem 0.7rem;
+    border: 0;
+    border-radius: 0.8rem;
+    background: #f3f4fb;
+    color: var(--fo-ink);
+    box-shadow: inset 0 0 0 2px #d9dcf0;
+    text-align: start;
+    font-weight: 800;
+    transition: transform 0.15s, box-shadow 0.15s, opacity 0.2s;
+}
+.fo-option:not(:disabled):active { transform: scale(0.98); }
+.fo-option-text { flex: 1 1 auto; text-transform: uppercase; overflow-wrap: anywhere; line-height: 1.2; }
+.fo-option.is-mine { opacity: 0.6; background: #f1efff; box-shadow: inset 0 0 0 2px #cfc6ff; }
+.fo-option-tag { flex: 0 0 auto; font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; text-transform: uppercase; color: var(--fo-violet); }
+.fo-option.is-picked { background: #e8e3ff; box-shadow: inset 0 0 0 3px var(--fo-violet); }
+.fo-option.is-dim { opacity: 0.45; }
+.gt-line-icon.fo-option-check { width: 1.4rem; height: 1.4rem; color: var(--fo-violet); stroke-width: 2.6; }
+
+.fo-reveal-list { display: flex; flex-direction: column; gap: 0.4rem; margin-bottom: 0.6rem; text-align: start; }
+.fo-reveal-row { padding: 0.5rem 0.7rem; border-radius: 0.8rem; background: #fff2f3; box-shadow: inset 0 0 0 2px #ffc9ce; }
+.fo-reveal-row.is-truth { background: var(--fo-truth-soft); box-shadow: inset 0 0 0 2px var(--fo-truth); }
+.fo-reveal-row.is-new { animation: fo-pop 0.4s ease-out; }
+.fo-reveal-row-text { font-weight: 900; text-transform: uppercase; color: var(--fo-ink); overflow-wrap: anywhere; }
+.fo-reveal-row-who { font-size: 0.85rem; font-weight: 700; color: #b02a37; }
+.fo-reveal-row.is-truth .fo-reveal-row-who { color: #0d5c37; }
+.fo-reveal-row-voters { display: flex; align-items: center; flex-wrap: wrap; gap: 0.2rem; margin-top: 0.2rem; font-size: 0.78rem; color: #5b6185; }
+.fo-reveal-row-voters span { margin-left: 0.2rem; }
+
+.fo-my-round { display: flex; flex-direction: column; gap: 0.3rem; margin-bottom: 0.7rem; padding: 0.6rem 0.7rem; border-radius: 0.8rem; background: #f3f4fb; font-weight: 700; color: #4b5480; }
+.fo-my-round .is-good { color: #0d5c37; }
+.fo-my-round strong { color: var(--fo-truth); }
+
+.fo-standings { display: flex; flex-direction: column; gap: 0.25rem; text-align: start; }
+.fo-standing { display: flex; align-items: center; gap: 0.5rem; padding: 0.3rem 0.6rem; border-radius: 0.6rem; background: #f6f7fc; font-weight: 800; color: var(--fo-ink); }
+.fo-standing.is-me { box-shadow: inset 0 0 0 2px var(--fo-violet); }
+.fo-standing-rank { width: 1.2rem; color: #8a90b0; font-variant-numeric: tabular-nums; }
+.fo-standing-name { flex: 1 1 auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fo-standing-plus { color: var(--fo-truth); font-size: 0.85rem; }
+.fo-standing-score { font-variant-numeric: tabular-nums; min-width: 2.6rem; text-align: end; }
+.fo-stats { font-size: 0.9rem; color: #4b5480; }
+
+/* ---------- 📺 The TV ---------- */
+.fo-tv { color: #fff; padding: 2.5vh 2.5vw; }
+.fo-tv-top { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-bottom: 1vh; padding-right: 7.5rem; }
+.fo-tv-title { font-size: clamp(1.4rem, 3.4vh, 2.6rem); font-weight: 900; letter-spacing: 0.02em; text-shadow: 0 3px 12px rgba(0, 0, 0, 0.35); }
+.fo-tv-sub { font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; opacity: 0.85; }
+.fo-tv-center { flex: 1 1 auto; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; min-height: 0; }
+.fo-tv-hint { font-size: clamp(1rem, 2.8vh, 2rem); font-weight: 800; opacity: 0.92; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); margin-top: 2vh; }
+.fo-tv-foot { width: 100%; margin-top: 1vh; }
+.fo-tv-clock {
+    min-width: 2.2em;
+    padding: 0.1em 0.5em;
+    border-radius: 999px;
+    background: rgba(10, 12, 30, 0.5);
+    box-shadow: inset 0 0 0 3px var(--fo-violet);
+    font-size: clamp(1.4rem, 5vh, 3.4rem);
+    font-weight: 900;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+.fo-tv-clock.is-low { box-shadow: inset 0 0 0 3px var(--fo-fake); color: #ffd3d7; animation: fo-throb 1s ease-in-out infinite; }
+
+.fo-question {
+    max-width: 92%;
+    padding: 2.4vh 3vw;
+    border-radius: 2.4vh;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--fo-ink);
+    font-weight: 900;
+    line-height: 1.3;
+    text-align: center;
+    box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, 0.35);
+    animation: fo-pop 0.5s ease-out;
+}
+.fo-question.is-big { font-size: clamp(1.6rem, 6.4vh, 4.6rem); }
+.fo-question.is-small { font-size: clamp(1.05rem, 3.5vh, 2.4rem); padding: 1.4vh 2.4vw; margin: 0 auto 1.2vh; animation: none; }
+
+.fo-tv-players { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 1.6vw; }
+.fo-tv-player { display: flex; flex-direction: column; align-items: center; gap: 0.3vh; opacity: 0.55; transition: opacity 0.3s, transform 0.3s; }
+.fo-tv-player.is-done { opacity: 1; transform: translateY(-0.5vh); }
+.fo-tv-player-face { position: relative; display: inline-flex; }
+.fo-tv-tick { position: absolute; right: -0.5vh; bottom: -0.5vh; display: inline-flex; padding: 0.3vh; border-radius: 50%; background: var(--fo-truth); box-shadow: 0 0 0 2px #fff; animation: fo-pop 0.35s ease-out; }
+.fo-tv-tick .gt-line-icon { width: 2.2vh; height: 2.2vh; color: #fff; stroke-width: 3; }
+.fo-tv-player-name { font-size: clamp(0.75rem, 1.9vh, 1.2rem); font-weight: 800; }
+
+/* The answers to pick from */
+.fo-tv-options { flex: 1 1 auto; min-height: 0; width: 100%; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 1.4vh 1.6vw; }
+.fo-tv-options.is-many { grid-template-columns: 1fr 1fr 1fr; }
+.fo-tv-option {
+    display: flex;
+    align-items: center;
+    gap: 1vw;
+    padding: 1.4vh 1.2vw;
+    border-radius: 1.6vh;
+    background: rgba(255, 255, 255, 0.96);
+    color: var(--fo-ink);
+    font-size: clamp(1rem, 3.3vh, 2.3rem);
+    font-weight: 900;
+    box-shadow: 0 1vh 2.5vh rgba(0, 0, 0, 0.3);
+    animation: fo-pop 0.45s ease-out both;
+}
+.fo-tv-options.is-many .fo-tv-option { font-size: clamp(0.9rem, 2.7vh, 1.9rem); }
+.fo-tv-option-text { text-transform: uppercase; text-align: start; line-height: 1.15; overflow-wrap: anywhere; }
+
+/* The reveal, one answer at a time */
+.fo-beat-card {
+    position: relative;
+    min-width: 40%;
+    max-width: 86%;
+    padding: 3.5vh 4vw;
+    border-radius: 2.4vh;
+    background: #fff;
+    color: var(--fo-ink);
+    box-shadow: 0 2vh 5vh rgba(0, 0, 0, 0.4);
+    animation: fo-flip 0.6s cubic-bezier(.2, 1.2, .4, 1);
+    transition: box-shadow 0.4s, background 0.4s;
+}
+@keyframes fo-flip { from { transform: rotateX(80deg) scale(0.8); opacity: 0; } to { transform: none; opacity: 1; } }
+.fo-beat-text { font-size: clamp(1.8rem, 8vh, 6rem); font-weight: 900; line-height: 1.1; text-transform: uppercase; overflow-wrap: anywhere; }
+.fo-beat-card.is-fake.is-judged { box-shadow: 0 0 0 0.7vh var(--fo-fake), 0 2vh 5vh rgba(0, 0, 0, 0.4); }
+.fo-beat-card.is-truth.is-judged { background: var(--fo-truth-soft); box-shadow: 0 0 0 0.8vh var(--fo-truth), 0 0 8vh rgba(24, 168, 101, 0.6); }
+.fo-stamp {
+    position: absolute;
+    top: -3.5vh;
+    right: -2vw;
+    padding: 0.6vh 1.6vw;
+    border: 0.6vh solid var(--fo-fake);
+    border-radius: 1.2vh;
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--fo-fake);
+    font-size: clamp(1.2rem, 5vh, 3.6rem);
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    transform: rotate(10deg);
+    animation: fo-stamp 0.45s cubic-bezier(.3, 1.6, .5, 1) both;
+}
+.fo-stamp.is-truth { border-color: var(--fo-truth); color: var(--fo-truth); transform: rotate(-6deg); }
+@keyframes fo-stamp { from { transform: rotate(10deg) scale(2.4); opacity: 0; } to { opacity: 1; } }
+.fo-beat-voters { display: flex; flex-wrap: wrap; justify-content: center; gap: 1vh 2vw; min-height: 9vh; margin-top: 3vh; }
+.fo-beat-voter { display: flex; flex-direction: column; align-items: center; gap: 0.4vh; font-size: clamp(0.85rem, 2.2vh, 1.5rem); font-weight: 800; animation: fo-pop 0.4s ease-out both; }
+.fo-beat-verdict { margin-top: 1.5vh; font-size: clamp(1.1rem, 3.6vh, 2.6rem); font-weight: 900; animation: fo-pop 0.45s ease-out; }
+.fo-beat-verdict strong { color: var(--fo-gold); }
+.fo-beat-author { display: inline-flex; align-items: center; gap: 1vw; padding: 0.6vh 2vw 0.6vh 0.6vh; border-radius: 999px; background: rgba(10, 12, 30, 0.5); box-shadow: inset 0 0 0 3px var(--fo-fake); }
+.fo-tv .gt-line-icon.fo-inline-icon { color: #fff; }
+
+/* The scores after each round */
+.fo-tv-scores { justify-content: flex-start; }
+.fo-tv-board { width: min(72vw, 900px); display: flex; flex-direction: column; gap: 0.8vh; }
+.fo-tv-board-row {
+    display: flex;
+    align-items: center;
+    gap: 1.2vw;
+    padding: 0.8vh 1.4vw;
+    border-radius: 1.4vh;
+    background: rgba(255, 255, 255, 0.95);
+    color: var(--fo-ink);
+    font-size: clamp(1rem, 3.2vh, 2.2rem);
+    font-weight: 900;
+    animation: fo-pop 0.4s ease-out both;
+}
+.fo-tv-board.is-final .fo-tv-board-row { font-size: clamp(0.9rem, 2.6vh, 1.8rem); padding: 0.5vh 1.2vw; animation: none; }
+.fo-tv-board-rank { width: 1.6em; color: #8a90b0; font-variant-numeric: tabular-nums; }
+.fo-tv-board-name { flex: 1 1 auto; text-align: start; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.fo-tv-board-plus { color: var(--fo-truth); }
+.fo-tv-board-score { min-width: 3.2em; text-align: end; font-variant-numeric: tabular-nums; }
+/* Clear of the room code in the bottom corner */
+.fo-tv-foot-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 1vh 9rem 0 0; font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; }
+
+/* How to play */
+.fo-tv-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; width: 100%; margin: 3vh 0 2vh; }
+.fo-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--fo-ink); text-align: center; animation: fo-pop 0.5s ease-out both; }
+.fo-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
+.fo-tv-rule-title { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; margin: 0.6vh 0; }
+.fo-tv-rule-text { font-size: clamp(0.85rem, 2.3vh, 1.5rem); font-weight: 600; line-height: 1.3; }
+.fo-tv-skip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 1.2rem; border: 0; border-radius: 0.5rem; background: #f8f9fa; color: var(--fo-ink); font-weight: 800; font-size: 0.9rem; }
+.fo-tv-skip .gt-line-icon { width: 1rem; height: 1rem; }
+
+/* The winner */
+.fo-final { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; overflow: auto; }
+.fo-final-label { display: flex; align-items: center; gap: 1.5vw; font-size: clamp(1.8rem, 7vh, 4.5rem); font-weight: 900; color: var(--fo-gold); text-align: center; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); animation: fo-pop 0.5s ease-out; }
+.fo-final-trophy { width: 1em; height: 1em; color: var(--fo-gold); stroke-width: 1.8; flex: 0 0 auto; }
+.fo-final-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vw; margin: 1.5vh 0; font-size: clamp(1.1rem, 3.4vh, 2.2rem); font-weight: 900; }
+.fo-final-stats { margin-top: 2vh; font-size: clamp(0.95rem, 2.4vh, 1.5rem); font-weight: 700; text-align: center; }
+.fo-final-stats strong { color: var(--fo-gold); }
+
+@media (orientation: portrait) {
+    .fo-tv-rules { grid-template-columns: 1fr 1fr; }
+    .fo-tv-options, .fo-tv-options.is-many { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fo-beat-card, .fo-stamp, .fo-tv-clock.is-low, .fo-clock-chip.is-low, .form-control.fo-input.is-truth { animation: none !important; }
+}

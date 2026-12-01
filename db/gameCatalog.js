@@ -23,7 +23,9 @@ export const GAMES = [
     { id: 'dicecast', name: 'Dice Cast', section: 'On a TV', decks: [], defaultHidden: true },
     // 🎤 New: hidden until the owner switches it on (its Just phones version is below)
     { id: 'hotmic', name: 'Hot Mic', section: 'On a TV', decks: [], defaultHidden: true },
-    // 📱 Just phones: the phone versions of Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast and Hot Mic (started from their setup screens
+    // 🎭 New: hidden until the owner switches it on (its Just phones version is below)
+    { id: 'fakeout', name: 'Fake Out', section: 'On a TV', decks: [], defaultHidden: true },
+    // 📱 Just phones: the phone versions of Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic and Fake Out (started from their setup screens
     // when "Just phones" is picked; the first three keep their old game names as ids, so saved stats and switches still match).
     // Tic-Tac-Toe has its own row on the menu.
     { id: 'prompt2', name: 'Couch Cast', section: 'Just phones', decks: CARD_DECKS },
@@ -32,6 +34,7 @@ export const GAMES = [
     { id: 'wordweavephones', name: 'Word Weave', section: 'Just phones', decks: [], defaultHidden: true },
     { id: 'dicecastphones', name: 'Dice Cast', section: 'Just phones', decks: [], defaultHidden: true },
     { id: 'hotmicphones', name: 'Hot Mic', section: 'Just phones', decks: [], defaultHidden: true },
+    { id: 'fakeoutphones', name: 'Fake Out', section: 'Just phones', decks: [], defaultHidden: true },
     { id: 'tictactoe', name: 'Tic-Tac-Toe', section: 'Just phones', decks: [] },
 ];
 

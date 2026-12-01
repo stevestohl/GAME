@@ -1391,6 +1391,18 @@
     --gt-bg-vignette: rgba(4, 5, 20, 0.6);
 }
 
+/* 🎭 Fake Out: same recipe, a violet night with a green glint (the truth) */
+.gt-bg.theme-fakeout {
+    --gt-navy:     #160f3a;
+    --gt-blue-800: #2a1f6b;
+    --gt-blue-500: #5240b0;
+    --gt-blue-400: #8a74e8;
+    --gt-blue-300: #d6ccff;
+    --gt-ice:      #f5f2ff;
+    --gt-bg-accent: #3ddc97;
+    --gt-bg-vignette: rgba(8, 4, 24, 0.55);
+}
+
 /* 🐾 Animals deck: same recipe, forest-green palette */
 .gt-bg.theme-animals {
     --gt-navy:     #082a1e;

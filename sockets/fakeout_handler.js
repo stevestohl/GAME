@@ -1,0 +1,645 @@
+// 🎭 Fake Out: the bluffing trivia game, on a TV or on just phones.
+//
+// Every round there's a strange-but-true question with a blank in it. Everyone writes a fake answer that sounds real
+// (a fake that IS the real answer is sent back: "That's the real answer! Write a fake one."). Then the real answer is
+// hidden among the fakes and everyone picks the one they think is true. Every player who picks your fake gets you
+// 100 points; finding the truth is worth 50. Most points after the last round wins.
+//
+// The room's `mode` says how it's played:
+//   'tv'     -> one device casts to the TV (the question, the answers, the reveal); phones write and pick
+//   'phones' -> no TV: whoever made the room plays too, as the room leader, and every phone shows the lot
+//
+//   lobby -> rules -> write -> vote -> reveal -> write ... -> final
+//
+// Room codes start with "F". The checks and the points are in sockets/fakeoutRules.js, the questions in
+// sockets/fakeoutQuestions.js. Nobody sees the real answer, or who wrote which fake, until the reveal.
+import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { guardCreateRoom } from '../db/gameVisibility.js';
+import { randomUUID } from "crypto";
+import { startRoomJanitor } from "./roomJanitor.js";
+import {
+    MIN_PLAYERS, MAX_PLAYERS, isRounds, isWriteTime, DEFAULT_ROUNDS, DEFAULT_WRITE_TIME, voteSeconds,
+    isTruth, isSameAnswer, cleanFake, drawQuestion, buildOptions, ownOption, scoreRound, revealDuration,
+} from "./fakeoutRules.js";
+
+const activeFakeOutRooms = {};
+
+// Lets the HTTP side (voice-overs) check that a TV room is real and still open
+export const getFakeOutRoom = (roomCode) => {
+    const room = activeFakeOutRooms[roomCode];
+    return room && room.mode === 'tv' ? room : null;
+};
+
+const SECOND = 1000;
+const RULES_TIME = { tv: 50 * SECOND, phones: 40 * SECOND };   // the TV moves on when its narration ends
+const VOTING_GRACE = 1500;   // the last vote lands, everyone sees it counted, then the reveal
+
+const makeRoomCode = () => {
+    const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    let code;
+    do {
+        code = 'F';
+        for (let i = 0; i < 3; i++) code += alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+    } while (activeFakeOutRooms[code]);
+    return code;
+};
+
+const people = (room) => Object.values(room.players).filter((p) => !p.isCaster);
+const here = (room) => people(room).filter((p) => p.isConnected);
+const byJoinOrder = (a, b) => a.joinOrder - b.joinOrder;
+
+// What every screen may see. During the round nobody gets the real answer or who wrote what: only the answers
+// themselves (when it's time to pick), and who's done.
+const getSafeRoom = (room) => {
+    if (!room) return null;
+    const players = {};
+    Object.values(room.players).forEach((p) => {
+        players[p.id] = {
+            id: p.id,
+            key: p.key || null,
+            name: p.name,
+            avatar: p.avatar || null,
+            isCaster: p.isCaster,
+            isPlayerHost: p.isPlayerHost,
+            isConnected: p.isConnected,
+            joinOrder: p.joinOrder,
+            score: p.score || 0,
+            roundPoints: p.roundPoints || 0,
+            fooled: p.fooled || 0,
+            found: p.found || 0,
+        };
+    });
+    const state = room.gameState;
+    const inRound = ['write', 'vote', 'reveal'].includes(state);
+    return {
+        roomCode: room.roomCode,
+        mode: room.mode,
+        gameState: state,
+        hostId: room.hostId,
+        rounds: room.rounds,
+        writeTime: room.writeTime,
+        round: room.round,
+        endTime: room.endTime,
+        serverTime: Date.now(),
+        isPaused: !!room.isPaused,
+        canStart: here(room).length >= MIN_PLAYERS,
+        minPlayers: MIN_PLAYERS,
+        maxPlayers: MAX_PLAYERS,
+        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        question: inRound && room.question ? { text: room.question.q } : null,
+        writtenKeys: state === 'write' ? Object.keys(room.fakes) : [],
+        options: state === 'vote' ? room.options.map(({ id, text }) => ({ id, text })) : null,
+        votedKeys: state === 'vote' ? Object.keys(room.votes) : [],
+        reveal: state === 'reveal' || state === 'final' ? room.reveal : null,
+        players,
+    };
+};
+
+export default function registerFakeOutNamespace(FNS) {
+    const broadcast = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (room) FNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+    };
+
+    // A player's own fake (and, while picking, which answer is theirs so they can't pick it), to them only
+    const sendYourFake = (room, player) => {
+        if (!player?.isConnected || !['write', 'vote'].includes(room.gameState)) return;
+        const text = room.fakes[player.key];
+        if (!text) return;
+        const option = room.gameState === 'vote' ? ownOption(room.options, player.key) : null;
+        FNS.to(player.id).emit('your_fake', { round: room.round, text, optionId: option?.id || null });
+    };
+    const sendYourVote = (room, player) => {
+        if (!player?.isConnected || room.gameState !== 'vote' || !room.votes[player.key]) return;
+        FNS.to(player.id).emit('your_vote', { round: room.round, optionId: room.votes[player.key] });
+    };
+
+    const clearTimer = (room) => {
+        if (room.timerId) {
+            clearTimeout(room.timerId);
+            room.timerId = null;
+        }
+        room.timerFn = null;
+        room.pausedTimerLeft = null;
+    };
+
+    // Runs `next` after `ms`, but only if the room is still open and `stillDue()` says so.
+    // ⏸️ It remembers what it will do and when, so a pause can stop the clock and pick up exactly where it left off.
+    const schedule = (roomCode, room, stillDue, ms, next) => {
+        clearTimer(room);
+        const fire = () => {
+            if (activeFakeOutRooms[roomCode] !== room || !stillDue()) return;
+            next();
+        };
+        room.timerFn = fire;
+        if (room.isPaused) {
+            room.pausedTimerLeft = ms;
+            return;
+        }
+        room.timerDueAt = Date.now() + ms;
+        room.timerId = setTimeout(() => {
+            room.timerId = null;
+            room.timerFn = null;
+            fire();
+        }, ms);
+    };
+
+    const pauseRoom = (room) => {
+        if (room.isPaused) return;
+        const now = Date.now();
+        room.isPaused = true;
+        room.pausedTimerLeft = room.timerId ? Math.max(0, room.timerDueAt - now) : null;
+        if (room.timerId) clearTimeout(room.timerId);
+        room.timerId = null;
+        room.pausedEndTimeLeft = room.endTime ? Math.max(0, room.endTime - now) : null;
+        room.endTime = null;
+        if (room.reveal?.startedAt) room.pausedRevealAt = now;
+    };
+
+    const resumeRoom = (room) => {
+        if (!room.isPaused) return;
+        const now = Date.now();
+        const { pausedTimerLeft, pausedEndTimeLeft, timerFn } = room;
+        room.isPaused = false;
+        room.pausedTimerLeft = null;
+        room.pausedEndTimeLeft = null;
+        if (pausedEndTimeLeft !== null && pausedEndTimeLeft !== undefined) room.endTime = now + pausedEndTimeLeft;
+        // The reveal picks up where it stopped
+        if (room.reveal?.startedAt && room.pausedRevealAt) room.reveal.startedAt += now - room.pausedRevealAt;
+        room.pausedRevealAt = null;
+        if (timerFn && pausedTimerLeft !== null && pausedTimerLeft !== undefined) {
+            room.timerFn = timerFn;
+            room.timerDueAt = now + pausedTimerLeft;
+            room.timerId = setTimeout(() => {
+                room.timerId = null;
+                room.timerFn = null;
+                timerFn();
+            }, pausedTimerLeft);
+        }
+    };
+
+    // Writing and picking wait while the game is paused (everyone's looking at the pause screen anyway)
+    const HELD_WHILE_PAUSED = new Set(['startRounds', 'next_round', 'submit_fake', 'submit_vote']);
+    const inState = (room, state) => () => room.gameState === state;
+
+    // ===================== A ROUND =====================
+
+    // ✍️ A new question: everyone writes a fake
+    const startRound = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room) return;
+        clearTimer(room);
+        const { index, question, deck } = drawQuestion(room.deck, room.used);
+        room.deck = deck;
+        room.used.push(index);
+        room.question = question;
+        room.round += 1;
+        room.fakes = {};
+        room.options = [];
+        room.votes = {};
+        room.reveal = null;
+        people(room).forEach((p) => { p.roundPoints = 0; });
+        room.gameState = 'write';
+        room.endTime = Date.now() + room.writeTime * SECOND;
+        console.log(`[Fake Out] Room ${roomCode}: round ${room.round} of ${room.rounds}: "${question.q}" (${question.a}).`);
+        broadcast(roomCode);
+        schedule(roomCode, room, inState(room, 'write'), room.writeTime * SECOND, () => startVoting(roomCode));
+    };
+
+    const everyoneWrote = (room) => {
+        const writers = here(room);
+        return writers.length > 0 && writers.every((p) => room.fakes[p.key]);
+    };
+    const everyoneVoted = (room) => {
+        const voters = here(room);
+        return voters.length > 0 && voters.every((p) => room.votes[p.key]);
+    };
+
+    // 🔎 Time to pick: the real answer, hidden among the fakes (and ours, if there aren't many)
+    const startVoting = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room || room.gameState !== 'write') return;
+        clearTimer(room);
+        const fakes = people(room)
+            .filter((p) => room.fakes[p.key])
+            .sort(byJoinOrder)
+            .map((p) => ({ key: p.key, text: room.fakes[p.key] }));
+        room.options = buildOptions(room.question, fakes);
+        room.votes = {};
+        room.gameState = 'vote';
+        const seconds = voteSeconds(room.options.length);
+        room.endTime = Date.now() + seconds * SECOND;
+        broadcast(roomCode);
+        people(room).forEach((p) => sendYourFake(room, p));
+        schedule(roomCode, room, inState(room, 'vote'), seconds * SECOND, () => startReveal(roomCode));
+    };
+
+    // 🎭 Who fell for what, and the truth
+    const startReveal = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room || room.gameState !== 'vote') return;
+        clearTimer(room);
+        const { points, fooled, found, results } = scoreRound(room.options, room.votes);
+        people(room).forEach((p) => {
+            p.roundPoints = points[p.key] || 0;
+            p.score = (p.score || 0) + p.roundPoints;
+            p.fooled = (p.fooled || 0) + (fooled[p.key] || 0);
+            if (found.includes(p.key)) p.found = (p.found || 0) + 1;
+        });
+        const duration = revealDuration(results);
+        room.reveal = {
+            round: room.round,
+            question: room.question.q,
+            truth: room.question.a,
+            results: results.map(({ id, text, kind, authorKey, voterKeys, points: pts, quiet }) => ({ id, text, kind, authorKey, voterKeys, points: pts, quiet: !!quiet })),
+            startedAt: Date.now(),
+            duration,
+        };
+        room.gameState = 'reveal';
+        room.endTime = Date.now() + duration;
+        const fooledLine = Object.entries(fooled).map(([key, n]) => `${people(room).find((p) => p.key === key)?.name} fooled ${n}`).join(', ');
+        console.log(`[Fake Out] Room ${roomCode}: round ${room.round} revealed. ${found.length} found the truth. ${fooledLine || 'Nobody was fooled'}.`);
+        broadcast(roomCode);
+        schedule(roomCode, room, inState(room, 'reveal'), duration, () => afterReveal(roomCode));
+    };
+
+    const afterReveal = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room || room.gameState !== 'reveal') return;
+        clearTimer(room);
+        if (room.round >= room.rounds) {
+            room.gameState = 'final';
+            room.endTime = null;
+            const top = [...people(room)].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+            console.log(`[Fake Out] Room ${roomCode}: game over. ${top ? `${top.name} has the most points (${top.score}).` : ''}`);
+            broadcast(roomCode);
+            return;
+        }
+        startRound(roomCode);
+    };
+
+    // ===================== PEOPLE =====================
+
+    const newGame = (room) => {
+        clearTimer(room);
+        room.round = 0;
+        room.question = null;
+        room.fakes = {};
+        room.options = [];
+        room.votes = {};
+        room.reveal = null;
+        room.endTime = null;
+        room.isPaused = false;
+        room.used = room.used || [];
+        people(room).forEach((p) => {
+            p.score = 0;
+            p.roundPoints = 0;
+            p.fooled = 0;
+            p.found = 0;
+        });
+    };
+
+    const handLeaderOn = (room) => {
+        const next = here(room).sort(byJoinOrder)[0];
+        room.hostId = next ? next.id : null;
+        Object.values(room.players).forEach((p) => { p.isPlayerHost = !!next && p.id === next.id; });
+    };
+
+    // Someone left or came back: the round may be able to move on now
+    const checkRoundDone = (roomCode, room) => {
+        if (room.isPaused) return false;
+        if (room.gameState === 'write' && everyoneWrote(room)) { startVoting(roomCode); return true; }
+        if (room.gameState === 'vote' && everyoneVoted(room)) {
+            schedule(roomCode, room, inState(room, 'vote'), VOTING_GRACE, () => startReveal(roomCode));
+            return false;
+        }
+        return false;
+    };
+
+    const playerLeftRoom = (socketId, roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        const player = room?.players[socketId];
+        if (!room || !player) return;
+
+        player.isConnected = false;
+        console.log(`[Fake Out] ${player.name} left room ${roomCode}`);
+
+        if (Object.values(room.players).every((p) => !p.isConnected)) {
+            room.destroyTimer = setTimeout(() => {
+                console.log(`[Fake Out] Destroying abandoned room ${roomCode}`);
+                clearTimer(room);
+                delete activeFakeOutRooms[roomCode];
+            }, 5 * 60 * 1000);
+        }
+
+        if (socketId === room.hostId) handLeaderOn(room);
+
+        // In the lobby, someone who leaves is gone for good
+        if (room.gameState === 'lobby' && !player.isCaster) delete room.players[socketId];
+
+        // Everyone still here is done: no need to wait for the one who left
+        if (!player.isCaster && checkRoundDone(roomCode, room)) return;
+        broadcast(roomCode);
+    };
+
+    const closeRoom = (roomCode, message) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room) return;
+        clearTimer(room);
+        if (room.destroyTimer) clearTimeout(room.destroyTimer);
+        console.log(`[Fake Out] Room ${roomCode} closed: ${message}`);
+        FNS.to(roomCode).emit('room_closed', { roomCode, message });
+        FNS.in(roomCode).socketsLeave(roomCode);
+        delete activeFakeOutRooms[roomCode];
+    };
+
+    const resetForNewGame = (roomCode) => {
+        const room = activeFakeOutRooms[roomCode];
+        if (!room) return;
+        Object.keys(room.players).forEach((id) => {
+            const p = room.players[id];
+            if (!p.isCaster && !p.isConnected) delete room.players[id];
+        });
+        handLeaderOn(room);
+        room.gameId = randomUUID();
+        room.snake = newSnake();
+        newGame(room);
+        room.gameState = 'lobby';
+        console.log(`[Fake Out] Room ${roomCode}: playing again.`);
+        broadcast(roomCode);
+    };
+
+    const leaveOtherRooms = (socket, exceptCode) => {
+        Object.keys(activeFakeOutRooms).forEach((code) => {
+            if (code === exceptCode) return;
+            const player = activeFakeOutRooms[code].players[socket.id];
+            if (!player) return;
+            socket.leave(code);
+            if (player.isCaster) closeRoom(code, 'The host ended that game.');
+            else playerLeftRoom(socket.id, code);
+        });
+    };
+
+    // The leader's phone or the TV moves the game along. Pausing, Play Again and ending the game belong to the TV;
+    // on just phones, to the leader.
+    const canControl = (room, socket) => socket.id === room.hostId || !!room.players[socket.id]?.isCaster;
+    const canRun = (room, socket) => (room.mode === 'tv' ? !!room.players[socket.id]?.isCaster : socket.id === room.hostId);
+    // A player acting in this round (a tap meant for the last round is ignored)
+    const playerIn = (room, socket, state, round) => {
+        const player = room?.players[socket.id];
+        if (!room || room.gameState !== state || room.isPaused || !player || player.isCaster) return null;
+        if (Number(round) !== room.round) return null;
+        return player;
+    };
+
+    startRoomJanitor({
+        label: 'Fake Out',
+        namespace: FNS,
+        rooms: activeFakeOutRooms,
+        isFinished: (room) => room.gameState === 'final',
+        closeRoom,
+    });
+
+    FNS.on('connection', (socket) => {
+
+        socket.use(([event, data], next) => {
+            if (HELD_WHILE_PAUSED.has(event) && activeFakeOutRooms[data?.roomCode]?.isPaused) return;
+            next();
+        });
+
+        // ---------- Event: Making a room (the TV, or the leader's phone on just phones) ----------
+        socket.on('createRoom', guardCreateRoom((data) => (data.mode === 'phones' ? 'fakeoutphones' : 'fakeout'), socket, (data) => {
+            leaveOtherRooms(socket);
+            const mode = data.mode === 'phones' ? 'phones' : 'tv';
+            const roomCode = makeRoomCode();
+            const room = {
+                roomCode,
+                mode,
+                gameId: randomUUID(),
+                gameState: 'lobby',
+                rounds: isRounds(data.rounds) ? Number(data.rounds) : DEFAULT_ROUNDS,
+                writeTime: isWriteTime(data.writeTime) ? Number(data.writeTime) : DEFAULT_WRITE_TIME,
+                hostId: null,
+                timerId: null,
+                snake: newSnake(),
+                playerCount: 0,
+                deck: [],
+                used: [],
+                players: {},
+            };
+            if (mode === 'tv') {
+                room.players[socket.id] = {
+                    id: socket.id, name: data.playerName || 'Caster', isCaster: true, isPlayerHost: false, isConnected: true, joinOrder: -1,
+                };
+                socket.join(roomCode);
+            }
+            newGame(room);
+            activeFakeOutRooms[roomCode] = room;
+            console.log(`[Fake Out] Room ${roomCode} made (${mode === 'tv' ? 'on a TV' : 'just phones'}, ${room.rounds} rounds, ${room.writeTime}s to write).`);
+            socket.emit('roomCreated', { roomCode });
+        }));
+
+        // ---------- 🐍 Events: The lobby game ----------
+        const sendSnakeScores = (roomCode, room) => {
+            if (room.snakeTimer) return;
+            room.snakeTimer = setTimeout(() => {
+                room.snakeTimer = null;
+                if (activeFakeOutRooms[roomCode]) broadcast(roomCode);
+            }, 250);
+        };
+        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room) return;
+            const target = snakeEat(room, socket.id, targetId, length);
+            if (!target) return;
+            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
+            sendSnakeScores(roomCode, room);
+        });
+        socket.on('snake_crash', ({ roomCode, length } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
+        });
+        socket.on('disconnect', () => snakePlayerGone(socket.id));
+
+        // ---------- Event: Joining (phones, and the TV after a refresh) ----------
+        socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {
+            const cleanAvatar = typeof avatar === 'string' && /^[a-z0-9-]{1,24}$/.test(avatar) ? avatar : null;
+            if (!roomCode) return;
+            const code = String(roomCode).trim().toUpperCase();
+            const room = activeFakeOutRooms[code];
+            if (!room) return socket.emit('joinError', 'Room not found!');
+
+            leaveOtherRooms(socket, code);
+
+            const requestedName = String(playerName || 'Anonymous').trim().slice(0, 12) || 'Anonymous';
+            const joiningName = requestedName.toLowerCase();
+            const existingKey = Object.keys(room.players).find(
+                (key) => room.players[key].playerId === playerId
+                    && room.players[key].name.trim().toLowerCase() === joiningName
+            );
+            if (!existingKey) {
+                if (Object.values(room.players).some((p) => p.name.trim().toLowerCase() === joiningName)) {
+                    return socket.emit('joinError', 'That name is already taken in this room. Pick another!');
+                }
+                if (here(room).length >= MAX_PLAYERS) {
+                    return socket.emit('joinError', `This room is full (${MAX_PLAYERS} players).`);
+                }
+            }
+
+            socket.join(code);
+            if (room.destroyTimer) {
+                clearTimeout(room.destroyTimer);
+                room.destroyTimer = null;
+            }
+
+            let player;
+            if (existingKey) {
+                player = room.players[existingKey];
+                player.id = socket.id;
+                player.isConnected = true;
+                if (cleanAvatar) player.avatar = cleanAvatar;
+                if (room.hostId === existingKey) room.hostId = socket.id;
+                delete room.players[existingKey];
+                room.players[socket.id] = player;
+                if (!player.isCaster) handLeaderOn(room);
+            } else {
+                const isFirstPlayer = !here(room).length;
+                player = {
+                    playerId,
+                    key: randomUUID().slice(0, 8),
+                    avatar: cleanAvatar,
+                    id: socket.id,
+                    name: requestedName,
+                    isCaster: false,
+                    isPlayerHost: false,
+                    isConnected: true,
+                    joinOrder: room.playerCount,
+                    score: 0,
+                    roundPoints: 0,
+                    fooled: 0,
+                    found: 0,
+                };
+                room.players[socket.id] = player;
+                room.playerCount += 1;
+                if (isFirstPlayer) handLeaderOn(room);
+            }
+
+            broadcast(code);
+            // Back on a player's phone mid-round: their fake, and what they picked
+            if (!player.isCaster) {
+                sendYourFake(room, player);
+                sendYourVote(room, player);
+            }
+        });
+
+        // ---------- Event: The room leader starts the game (lobby -> rules) ----------
+        socket.on('startGame', ({ roomCode } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || room.gameState !== 'lobby' || !canControl(room, socket)) return;
+            if (here(room).length < MIN_PLAYERS) {
+                return socket.emit('joinError', `Fake Out needs at least ${MIN_PLAYERS} players.`);
+            }
+            newGame(room);
+            room.gameState = 'rules';
+            room.endTime = Date.now() + RULES_TIME[room.mode];
+            broadcast(roomCode);
+            schedule(roomCode, room, inState(room, 'rules'), RULES_TIME[room.mode], () => startRound(roomCode));
+        });
+
+        // ---------- Event: Rules are done (rules -> round 1) ----------
+        socket.on('startRounds', ({ roomCode } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || room.gameState !== 'rules' || !canControl(room, socket)) return;
+            startRound(roomCode);
+        });
+
+        // ---------- ✍️ A player's fake answer ----------
+        socket.on('submit_fake', ({ roomCode, round, text } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            const player = playerIn(room, socket, 'write', round);
+            if (!player) return;
+            const fake = cleanFake(text);
+            const reply = (result) => socket.emit('fake_result', { round: room.round, ...result });
+            if (!fake) return reply({ ok: false, reason: 'empty', message: 'Write something first!' });
+            // 🎯 They wrote the real answer: tell them (only them), and keep it out of the game
+            if (isTruth(fake, room.question)) {
+                console.log(`[Fake Out] Room ${roomCode}: ${player.name} wrote the real answer and was asked for a fake.`);
+                return reply({ ok: false, reason: 'truth', message: "That's actually the real answer! Nice one, but you need to write a fake. Try another answer." });
+            }
+            const taken = Object.entries(room.fakes).some(([key, other]) => key !== player.key && isSameAnswer(fake, other));
+            if (taken) return reply({ ok: false, reason: 'taken', message: 'Someone else already wrote that one. Try something different!' });
+            room.fakes[player.key] = fake;
+            reply({ ok: true, text: fake });
+            if (checkRoundDone(roomCode, room)) return;
+            broadcast(roomCode);
+        });
+
+        // ---------- Taking a fake back to change it (before everyone's in) ----------
+        socket.on('change_fake', ({ roomCode, round } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            const player = playerIn(room, socket, 'write', round);
+            if (!player || !room.fakes[player.key]) return;
+            delete room.fakes[player.key];
+            broadcast(roomCode);
+        });
+
+        // ---------- 🔎 A player's pick ----------
+        socket.on('submit_vote', ({ roomCode, round, optionId } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            const player = playerIn(room, socket, 'vote', round);
+            if (!player || room.votes[player.key]) return;
+            const option = room.options.find((o) => o.id === optionId);
+            if (!option || ownOption(room.options, player.key)?.id === option.id) return;
+            room.votes[player.key] = option.id;
+            sendYourVote(room, player);
+            checkRoundDone(roomCode, room);
+            broadcast(roomCode);
+        });
+
+        // ---------- The leader (or the TV) moves on from the reveal ----------
+        socket.on('next_round', ({ roomCode } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || room.gameState !== 'reveal' || !canControl(room, socket)) return;
+            afterReveal(roomCode);
+        });
+
+        // ---------- ⏸️ Event: Pause (or un-pause) a running game ----------
+        socket.on('set_paused', ({ roomCode, paused } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || !canRun(room, socket)) return;
+            if (!['write', 'vote', 'reveal'].includes(room.gameState)) return;
+            if (paused) pauseRoom(room); else resumeRoom(room);
+            console.log(`[Fake Out] Room ${roomCode}: ${room.isPaused ? 'paused' : 'back on'}.`);
+            if (!room.isPaused && checkRoundDone(roomCode, room)) return;
+            broadcast(roomCode);
+        });
+
+        // ---------- Event: Another game with the same players ----------
+        socket.on('playAgain', ({ roomCode } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || !canRun(room, socket) || room.gameState !== 'final') return;
+            resetForNewGame(roomCode);
+        });
+
+        // ---------- Event: Done for the night ----------
+        socket.on('endGame', ({ roomCode } = {}) => {
+            const room = activeFakeOutRooms[roomCode];
+            if (!room || !canRun(room, socket)) return;
+            socket.leave(roomCode);
+            closeRoom(roomCode, 'Thanks for playing! The host ended the game.');
+        });
+
+        socket.on('leaveRoom', ({ roomCode } = {}) => {
+            const code = String(roomCode || '').trim().toUpperCase();
+            if (!activeFakeOutRooms[code]?.players[socket.id]) return;
+            socket.leave(code);
+            playerLeftRoom(socket.id, code);
+        });
+
+        socket.on('disconnect', () => {
+            Object.keys(activeFakeOutRooms)
+                .filter((code) => activeFakeOutRooms[code].players[socket.id])
+                .forEach((code) => playerLeftRoom(socket.id, code));
+        });
+    });
+}
