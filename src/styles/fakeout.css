@@ -279,6 +279,37 @@
 .fo-final-stats { margin-top: 2vh; font-size: clamp(0.95rem, 2.4vh, 1.5rem); font-weight: 700; text-align: center; }
 .fo-final-stats strong { color: var(--fo-gold); }
 
+/* 🕵️ The lobby show (FakeOutSpyShow.jsx): the spies and the kids in the trench coat */
+.cc-crew .fo-kids-body, .cc-crew .fo-glass-arm, .cc-crew .fo-cowlick, .cc-crew .fo-dust circle { transform-box: fill-box; }
+/* The coat never stands quite still, and really sways when it walks */
+.cc-crew .fo-kids-body { transform-origin: 50% 100%; animation: fo-sway 1.3s ease-in-out infinite alternate; }
+.cc-crew .fo-kids.crew-walking .fo-kids-body { animation: fo-sway-walk 0.34s ease-in-out infinite alternate; }
+@keyframes fo-sway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.4deg); } }
+@keyframes fo-sway-walk { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+/* Tiptoeing: slow, high steps */
+.cc-crew .fo-tiptoe .crew-leg-l { animation: fo-tiptoe 0.6s ease-in-out infinite alternate; }
+.cc-crew .fo-tiptoe .crew-leg-r { animation: fo-tiptoe 0.6s ease-in-out infinite alternate-reverse; }
+.cc-crew .fo-tiptoe .crew-fig { animation: fo-tiptoe-bob 0.3s ease-in-out infinite alternate; }
+@keyframes fo-tiptoe { from { transform: translateY(0); } to { transform: translateY(-7px); } }
+@keyframes fo-tiptoe-bob { from { transform: translateY(-1px); } to { transform: translateY(-4px); } }
+/* The magnifying glass sweeps up and down the coat */
+.cc-crew .fo-glass-arm { transform-origin: 0% 70%; }
+.cc-crew .fo-scanning .fo-glass-arm { animation: fo-scan 0.9s ease-in-out infinite alternate; }
+@keyframes fo-scan { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
+/* A sleeve slaps the lollipop back in */
+.cc-crew .fo-kids .crew-arm-bump { transition: transform 0.12s ease-out; }
+.cc-crew .fo-kids.fo-slap .crew-arm-bump { transform: rotate(28deg); }
+/* Eyes through the newspaper only move a little */
+.cc-crew [data-look="left"] .fo-paper-pupils { transform: translateX(-1.2px); }
+.cc-crew [data-look="right"] .fo-paper-pupils { transform: translateX(1.2px); }
+/* Agent Tall's hair that won't lie down, and Agent Short's radio light */
+.cc-crew .fo-cowlick { transform-origin: 0% 100%; animation: crew-wobble 1.4s ease-in-out infinite alternate; }
+.cc-crew .fo-radio-light { animation: crew-light 0.8s steps(1) infinite; }
+/* The dust when the coat falls over */
+.cc-crew .fo-dust circle { transform-origin: 50% 50%; opacity: 0; }
+.cc-crew .fo-dust.is-on circle { animation: fo-dust 0.7s ease-out forwards; }
+@keyframes fo-dust { from { transform: scale(0.3); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
 @media (orientation: portrait) {
     .fo-tv-rules { grid-template-columns: 1fr 1fr; }
     .fo-tv-options, .fo-tv-options.is-many { grid-template-columns: 1fr; }

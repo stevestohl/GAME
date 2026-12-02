@@ -9,13 +9,13 @@ const line = { stroke: INK, strokeLinecap: 'round', fill: 'none' };
 
 // 🎨 The four contestants are shaded, lit from the upper left: gradients for the light, see-through shapes for the
 // shadows, and eyes with a colored iris and a glint. Their outlines are finer than the props' and softer than black.
-const OUTLINE = '#1b1a24';
-const edge = { stroke: OUTLINE, strokeWidth: 1.8, strokeLinejoin: 'round' };
-const fine = (width) => ({ stroke: OUTLINE, strokeWidth: width, strokeLinejoin: 'round' });
-const pen = (color, width) => ({ stroke: color, strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' });
+export const OUTLINE = '#1b1a24';
+export const edge = { stroke: OUTLINE, strokeWidth: 1.8, strokeLinejoin: 'round' };
+export const fine = (width) => ({ stroke: OUTLINE, strokeWidth: width, strokeLinejoin: 'round' });
+export const pen = (color, width) => ({ stroke: color, strokeWidth: width, strokeLinecap: 'round', strokeLinejoin: 'round', fill: 'none' });
 
 // Gradient ids have to be unique on the page (the lobby show and a round's scene can both be drawing Lincoln)
-const useGradients = () => {
+export const useGradients = () => {
     const base = `qg${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
     return { id: (name) => base + name, url: (name) => `url(#${base}${name})` };
 };
@@ -24,13 +24,13 @@ const stopsOf = (stops) => stops.map((s, i) => {
     const [offset, color] = Array.isArray(s) ? s : [i / (stops.length - 1), s];
     return <stop key={i} offset={offset} stopColor={color} />;
 });
-const Across = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">{stopsOf(stops)}</linearGradient>;
-const Down = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stopsOf(stops)}</linearGradient>;
-const Glow = ({ id, stops }) => <radialGradient id={id} cx="0.36" cy="0.3" r="0.85">{stopsOf(stops)}</radialGradient>;
+export const Across = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="1" y2="0">{stopsOf(stops)}</linearGradient>;
+export const Down = ({ id, stops }) => <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">{stopsOf(stops)}</linearGradient>;
+export const Glow = ({ id, stops }) => <radialGradient id={id} cx="0.36" cy="0.3" r="0.85">{stopsOf(stops)}</radialGradient>;
 
 // A pair of eyes dx either side of the middle: the whites, an iris with a pupil and a glint (they move together
 // in .crew-pupils), and an upper lid
-const Eyes = ({ y, dx, rx = 2.7, ry = 2.2, iris, irisR = 1.5, lid = 1.1 }) => (
+export const Eyes = ({ y, dx, rx = 2.7, ry = 2.2, iris, irisR = 1.5, lid = 1.1 }) => (
     <g className="crew-eyes">
         {[-dx, dx].map((x) => <ellipse key={x} cx={x} cy={y} rx={rx} ry={ry} fill="#fbf8f0" stroke={OUTLINE} strokeWidth={0.6} />)}
         <g className="crew-pupils">

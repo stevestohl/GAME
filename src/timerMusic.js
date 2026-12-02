@@ -1,8 +1,9 @@
 // ⏳ Timer music: tick-tock / waiting music that plays while a clock is running
 // (picking a prompt, writing an answer, answering a trivia question, writing a list).
 //
-// All four tracks are made in the browser with the Web Audio API, like the chime, so there are
-// no audio files to download. Each time a timer starts, a track is picked at random (never the
+// The four everyday tracks are made in the browser with the Web Audio API, like the chime, so there are
+// no audio files to download. A game can also ask for one of our recordings (RECORDED_TIMER_TRACKS): it's
+// looped from a file, and plays in time with the hurry-up tick. Each time a timer starts, a track is picked at random (never the
 // same one twice in a row). In the last 10 seconds a hurry-up tick joins in, and in the last 5
 // it doubles up. While the narrator is speaking, the music dips so the voice stays clear.
 //
@@ -762,6 +763,70 @@ export const LOBBY_SYNTH_TRACKS = [
     },
 ];
 
+// ---------------------------------------------------------------------------------------------
+// 🎙️ Recorded tracks: our own recordings, looped from a file. They're asked for by id (never picked at
+// random), and the scheduler still counts 16ths at the track's tempo, starting with the file, so the
+// hurry-up tick lands on its beat. Until a file has downloaded, a random everyday track plays instead.
+//   src:   the file, which starts on a bar line
+//   loop:  where it goes round, in seconds (whole bars from the start, so the tick stays on the beat)
+//   gain:  how loud, against the everyday tracks
+//   swing: how late the off-beat 8th is, in 16ths (the tick follows it)
+// ---------------------------------------------------------------------------------------------
+export const RECORDED_TIMER_TRACKS = [
+    {
+        // 🕵️ Fake Out: "Stakeout", our own sneaky spy-jazz caper (audio-originals/fakeout-stakeout; on the Credits
+        // page). 120 bpm with swung 8ths, so a bar is 2 s: a bar of lead-in, then 24 bars that go round
+        // (2 s -> 50 s): the stakeout, a tiptoe with a freeze, and the whole band on the caper.
+        id: 'stakeout',
+        name: 'Stakeout',
+        bpm: 120,
+        swing: 0.48,
+        src: '/audio/FakeOutStakeout.m4a',
+        loop: { start: 2, end: 50 },
+        gain: 0.38,
+        play() {},
+    },
+];
+
+const recordings = {};   // src -> { buffer, loading }
+const LOOP_BLEND = 0.02;  // seconds blended across a loop's join, so going round doesn't click
+
+// The two ends of a loop come from different moments of the recording's reverb: blend the last moment before the
+// end into the moment before the start
+const smoothLoopJoin = (buffer, loop) => {
+    const rate = buffer.sampleRate;
+    const fade = Math.round(LOOP_BLEND * rate);
+    const s = Math.round(loop.start * rate);
+    const e = Math.round(loop.end * rate);
+    if (s < fade || e > buffer.length) return;
+    for (let c = 0; c < buffer.numberOfChannels; c++) {
+        const data = buffer.getChannelData(c);
+        for (let i = 0; i < fade; i++) {
+            const t = (i + 1) / fade;
+            data[e - fade + i] = data[e - fade + i] * Math.cos(t * Math.PI / 2) + data[s - fade + i] * Math.sin(t * Math.PI / 2);
+        }
+    }
+};
+
+/** Start downloading a recorded track, so it's ready when its clock starts (call it from the lobby) */
+export function preloadTimerTrack(trackId) {
+    const track = RECORDED_TIMER_TRACKS.find((tr) => tr.id === trackId);
+    const ctx = getAudioContext();
+    if (!track || !ctx) return null;
+    const entry = recordings[track.src] || (recordings[track.src] = { buffer: null, loading: null });
+    if (entry.buffer || entry.loading) return entry.loading;
+    entry.loading = fetch(track.src)
+        .then((res) => res.arrayBuffer())
+        .then((data) => new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject)))
+        .then((buffer) => {
+            smoothLoopJoin(buffer, track.loop);
+            entry.buffer = buffer;
+            return buffer;
+        })
+        .catch(() => { entry.loading = null; return null; });
+    return entry.loading;
+}
+
 // ⚖️ While the judge reads the answers (played by id, like the lobby songs)
 export const JUDGING_TRACK = 'deliberation';
 // ✏️ While someone draws in Temple Mix Up's Pictionary
@@ -794,6 +859,12 @@ onMusicMuteChange(() => {
 const pickTrack = (trackId, theme) => {
     const chosen = [...TIMER_TRACKS, ...SPOOKY_TIMER_TRACKS, ...LOBBY_SYNTH_TRACKS].find((tr) => tr.id === trackId);
     if (chosen) return chosen;
+    // A recording, once it's downloaded (else start downloading it, and play an everyday track this time)
+    const recorded = RECORDED_TIMER_TRACKS.find((tr) => tr.id === trackId);
+    if (recorded) {
+        if (recordings[recorded.src]?.buffer) return recorded;
+        preloadTimerTrack(trackId);
+    }
     const pool = theme === 'halloween' ? SPOOKY_TIMER_TRACKS : TIMER_TRACKS;
     const choices = pool.filter((tr) => tr.id !== lastTrackId);
     return choices[Math.floor(Math.random() * choices.length)];
@@ -856,7 +927,21 @@ export function startTimerMusic({ endTime = null, trackId = null, theme = null }
     master.gain.setTargetAtTime(masterLevel(), ctx.currentTime, 0.3); // a soft fade in
     master.connect(ctx.destination);
 
-    current = { track, master, step: 0, nextTime: ctx.currentTime + 0.1, endTime, timer: null };
+    current = { track, master, step: 0, nextTime: ctx.currentTime + 0.1, endTime, timer: null, source: null };
+    // A recording starts with the first 16th, so the hurry-up tick keeps time with it
+    if (track.src) {
+        const source = ctx.createBufferSource();
+        source.buffer = recordings[track.src].buffer;
+        source.loop = true;
+        source.loopStart = track.loop.start;
+        source.loopEnd = track.loop.end;
+        const level = ctx.createGain();
+        level.gain.setValueAtTime(track.gain ?? 1, ctx.currentTime);
+        source.connect(level);
+        level.connect(master);
+        source.start(current.nextTime);
+        current.source = source;
+    }
     current.timer = setInterval(runScheduler, SCHEDULER_MS);
     runScheduler();
 }
@@ -872,12 +957,15 @@ export function setTimerMusicEndTime(endTime) {
 /** Fade the music out and stop */
 export function stopTimerMusic() {
     if (!current) return;
-    const { master, timer } = current;
+    const { master, timer, source } = current;
     current = null;
     clearInterval(timer);
     const ctx = master.context;
     master.gain.cancelScheduledValues(ctx.currentTime);
     master.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+    if (source) {
+        try { source.stop(ctx.currentTime + 1.5); } catch (err) { /* already stopped */ }
+    }
     setTimeout(() => master.disconnect(), 1500);
 }
 

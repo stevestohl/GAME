@@ -10,13 +10,14 @@ import CouchCrew from './CouchCrew.jsx';
 import Snowfall from './Snowfall.jsx';
 import QuizShow from '../TriviaCast/QuizShow.jsx';
 import CircusShow from '../Mixup/CircusShow.jsx';
+import FakeOutSpyShow from '../FakeOut/FakeOutSpyShow.jsx';
 
 // `crew`: the couch and its characters crawl in under the players card (Couch Cast's decks;
 // `crewTheme` says which cast, and the Holiday deck also gets snow). `scoreFor`: a player's lobby game score, if the game has one
 // `quizShow`: game show contestants take the couch's spot under the players card (Trivia Cast)
 // `circusShow`: two clowns do the same (Temple Mix Up)
 // Players go two to a row with small avatars, scrolling if there are more than fit, and "Waiting for..." sits beside "Players" to leave them room
-export default function CouchCastLobby({ roomCode, players = [], title = 'Couch Cast Room Created' , musicTrack = 'default', crew = false, crewTheme = 'core', scoreFor, quizShow = false, circusShow = false }) {
+export default function CouchCastLobby({ roomCode, players = [], title = 'Couch Cast Room Created' , musicTrack = 'default', crew = false, crewTheme = 'core', scoreFor, quizShow = false, circusShow = false, spyShow = false }) {
   const [isPortrait, setIsPortrait] = useState(false);
   const stageRef = useRef(null);    // 🛋️ where the couch sits
   const screenRef = useRef(null);   // the QR card: the crew's "TV"
@@ -48,7 +49,7 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
   const activePlayers = players.filter(player => !player.isCaster);
   const hostPlayer = activePlayers.find(player => player.isPlayerHost);
   const hostName = hostPlayer ? hostPlayer.name : "the first player";
-  const hasStage = crew || quizShow || circusShow;   // something lives under the players card
+  const hasStage = crew || quizShow || circusShow || spyShow;   // something lives under the players card
   // 👥 A few players fill the card; more share it (two columns from three)
   const sizes = useLobbyPlayerSizes(playersRef, activePlayers.length);
   const joinUrl = `${window.location.origin}/join?room=${roomCode || ''}`;
@@ -70,10 +71,11 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
 
 
   return (
- <div className={`fullscreen-gameplay-container cc-lobby ${crew ? `has-crew crew-${crewTheme}` : ''} ${quizShow || circusShow ? 'has-crew' : ''}`}>
+ <div className={`fullscreen-gameplay-container cc-lobby ${crew ? `has-crew crew-${crewTheme}` : ''} ${quizShow || circusShow || spyShow ? 'has-crew' : ''}`}>
   {crew && crewTheme === 'holiday' && !isPortrait && <Snowfall />}
   {circusShow && !isPortrait && <CircusShow stageRef={stageRef} screenRef={screenRef} playerCount={activePlayers.length} />}
   {quizShow && !isPortrait && <QuizShow stageRef={stageRef} screenRef={screenRef} playerCount={activePlayers.length} />}
+  {spyShow && !isPortrait && <FakeOutSpyShow stageRef={stageRef} screenRef={screenRef} />}
   {crew && !isPortrait && <CouchCrew stageRef={stageRef} screenRef={screenRef} qrRef={qrRef} playerCount={activePlayers.length} theme={crewTheme} />}
   
   {/* --- LANDSCAPE REMINDER OVERLAY --- */}

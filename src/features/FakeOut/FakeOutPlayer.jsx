@@ -11,9 +11,11 @@ import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx
 import { PauseIcon, PlayIcon, AgainIcon, HomeIcon, ClockIcon } from '../Menu/LineIcons.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import { PencilIcon, SearchIcon, MaskIcon, CheckIcon, SendIcon, TrophyIcon } from './FakeOutIcons.jsx';
+import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
+import { toDeviceTime } from '../../serverClock.js';
 import {
     MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
-    splitQuestion, letterFor, plural, namesList,
+    splitQuestion, letterFor, plural, namesList, WRITE_MUSIC,
 } from './fakeOutShared.js';
 
 /**
@@ -97,6 +99,11 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
     }, [round, gameState === 'write']);
 
     const countdown = useCountdown(['write', 'vote', 'rules'].includes(gameState) && !room?.isPaused ? room.endTime : null);
+
+    // 🕵️ On just phones, the leader's phone plays the spy music while everyone writes
+    const playsMusic = onPhones && isLeader;
+    useEffect(() => { if (playsMusic) preloadTimerTrack(WRITE_MUSIC); }, [playsMusic]);
+    useTimerMusic(playsMusic && gameState === 'write' && !room?.isPaused, { endTime: toDeviceTime(room?.endTime), key: round, trackId: WRITE_MUSIC });
 
     if (error && !room) {
         return (

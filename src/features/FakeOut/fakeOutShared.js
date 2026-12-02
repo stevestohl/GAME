@@ -64,6 +64,9 @@ export function useCountdown(endTime) {
     return timeLeft;
 }
 
+// 🕵️ The music while everyone writes a fake: "Stakeout", our own spy-jazz recording (src/timerMusic.js)
+export const WRITE_MUSIC = 'stakeout';
+
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const namesList = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 

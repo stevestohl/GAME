@@ -11,6 +11,8 @@ import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
 import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { usePlayerSounds } from '../../playerSounds.js';
+import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
+import { toDeviceTime } from '../../serverClock.js';
 import { useFinale, DrumrollOverlay, Fireworks, FinaleConfetti, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 
 import CouchCastLobby from '../CouchCast/CouchCastLobby.jsx';
@@ -18,7 +20,7 @@ import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/Co
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { RulesTV, WriteTV, VoteTV, RevealTV, FinalTV, finalLine } from './FakeOutTV.jsx';
 import FakeOutPlayer from './FakeOutPlayer.jsx';
-import { rulesNarration, VOTE_LINE, WRITE_LINE } from './fakeOutShared.js';
+import { rulesNarration, VOTE_LINE, WRITE_LINE, WRITE_MUSIC } from './fakeOutShared.js';
 import '../../styles/fakeout.css';
 
 /**
@@ -82,6 +84,10 @@ function FakeOutTV({ roomCode, casterName }) {
 
     const isPaused = !!room?.isPaused;
     const finalePhase = useFinale(gameState === 'final');
+
+    // 🕵️ Spy music while everyone writes a fake (downloaded while they're still joining)
+    useEffect(() => { preloadTimerTrack(WRITE_MUSIC); }, []);
+    useTimerMusic(gameState === 'write' && !isPaused, { endTime: toDeviceTime(room?.endTime), key: room?.round, trackId: WRITE_MUSIC });
 
     // 🎙️ Voice-overs: one key per moment, so each is said exactly once
     let voiceMoment = null;
@@ -148,7 +154,7 @@ function FakeOutTV({ roomCode, casterName }) {
             );
         }
         if (gameState === 'lobby') {
-            return <CouchCastLobby title="Fake Out Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+            return <CouchCastLobby title="Fake Out Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} spyShow scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
         }
         if (gameState === 'rules') return <RulesTV room={room} />;
         if (gameState === 'write') return <WriteTV room={room} />;
