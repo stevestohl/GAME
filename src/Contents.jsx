@@ -27,6 +27,10 @@ import TriviaCastManager from './features/TriviaCast/TriviaCastManager.jsx'
 import TriviaCastDeckSelect from './features/TriviaCast/TriviaCastDeckSelect.jsx'
 import UniversalJoinScreen from './features/Menu/UniversalJoinForm.jsx'
 import SignIn from './features/Menu/SignIn.jsx'
+import BarHome from './features/Bar/BarHome.jsx'
+import DrinkQuiz from './features/Bar/DrinkQuiz.jsx'
+import DrinkList from './features/Bar/DrinkList.jsx'
+import BarFlashcards from './features/Bar/BarFlashcards.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 
 // Redirect that keeps the ?room=... part of the address
@@ -58,6 +62,12 @@ export default function Contents() {
             <Route path="/home" element={<Home />} />
             <Route path="/join" element={<UniversalJoinScreen />} />
             <Route path="/signin" element={<SignIn />} />
+
+            {/* 🍸 Bar Training (moved here from Game Temple) */}
+            <Route path="/bar" element={<BarHome />} />
+            <Route path="/bar-quiz" element={<DrinkQuiz />} />
+            <Route path="/bar-list" element={<DrinkList />} />
+            <Route path="/bar-flashcards" element={<BarFlashcards />} />
             
             {/* Direct routing to game board */}
             <Route path="/tictactoe" element={<TicTacToe />} />

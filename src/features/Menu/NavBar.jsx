@@ -6,7 +6,7 @@ import { MINIMUM_AGE } from '../../siteConfig.js';
 /**
  * 🧭 Frosted-glass navigation bar.
  * Brand on the left (takes you to Top Cast), section switcher and adults-only badge on the right.
- * Links: /topcast (Top Cast, TV games) and /home (Games, phone-only games).
+ * Links: /topcast (Top Cast, TV games), /home (Games, phone-only games) and /bar (Bar Training).
  */
 
 export const CakeIcon = () => (
@@ -26,9 +26,16 @@ const CastIcon = () => (
     </svg>
 );
 
+const MartiniIcon = () => (
+    <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
+        <path d="M4 4 H20 L12 13 Z M12 13 V20 M8 20 H16" />
+    </svg>
+);
+
 const LINKS = [
     { to: '/topcast', label: 'Top Cast', Icon: CastIcon },
     { to: '/home', label: 'Games', Icon: CakeIcon },
+    { to: '/bar', label: 'Bar', Icon: MartiniIcon },
 ];
 
 export default function NavBar() {
@@ -50,6 +57,7 @@ export default function NavBar() {
                             <NavLink
                                 key={to}
                                 to={to}
+                                aria-label={label}
                                 className={({ isActive }) => `gt-pill ${isActive ? 'active' : ''}`}
                             >
                                 <Icon />

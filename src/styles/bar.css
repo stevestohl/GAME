@@ -1,0 +1,61 @@
+/* 🍸 Bar Training */
+.bar-martini { width: 104px; height: auto; }
+.bar-martini-glass { fill: rgba(255, 255, 255, 0.75); stroke: #3a3a42; stroke-width: 4; stroke-linejoin: round; }
+.bar-martini-drink { fill: #ff8fc0; }
+.bar-martini-line { fill: none; stroke: #3a3a42; stroke-width: 5; stroke-linecap: round; }
+.bar-martini-pick { stroke: #8a5a2b; stroke-width: 3; stroke-linecap: round; }
+.bar-martini-olive { fill: #7f9c3a; stroke: #4e6420; stroke-width: 2; }
+.bar-martini-pit { fill: #d9442f; }
+
+.bar-tile {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    min-height: 84px; width: 100%;
+    border-radius: 0.75rem; border: 2px solid transparent;
+    color: #fff; font-weight: 800; text-decoration: none;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+.bar-tile:hover { color: #fff; filter: brightness(1.05); }
+.bar-tile.is-stolen { color: #6c6c75; background: transparent; border: 2px dashed #b4b4be; box-shadow: none; }
+
+.bar-squares { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 0.5rem 0; }
+.bar-squares span {
+    width: 28px; height: 28px; line-height: 28px; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 700; text-align: center;
+    color: #5c5c66; background: #ececf1;
+}
+.bar-squares .is-right { color: #fff; background: #1f8a4c; }
+.bar-squares .is-wrong { color: #fff; background: #c0303f; }
+
+.bar-recipe { margin: 0; padding-left: 1.3rem; text-align: left; }
+.bar-recipe-box { margin-bottom: 0.6rem; padding: 0.6rem 0.8rem; border-radius: 0.75rem; background: #f4f1f4; }
+.bar-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.bar-choice {
+    min-height: 48px; padding: 0.35rem 0.5rem; border-radius: 0.6rem;
+    border: 2px solid var(--gt-blue-600); background: #fff; color: #a81d5d; font-weight: 700;
+}
+.bar-choice:active { background: #ffe4f0; }
+.bar-back { display: inline-block; margin-top: 0.9rem; font-weight: 700; color: #a81d5d; }
+
+.bar-list { margin: 0.6rem 0 0; padding: 0; list-style: none; text-align: left; }
+.bar-list li { display: flex; flex-direction: column; padding: 0.45rem 0.2rem; border-bottom: 1px solid #e6e3e8; }
+.bar-list small { color: #66626c; }
+
+.bar-flash {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.6rem;
+    width: 100%; min-height: 240px; padding: 1rem; border: none; border-radius: 1rem;
+    color: #fff; background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.bar-flash strong { font-size: 1.5rem; line-height: 1.2; }
+.bar-flash.is-flipped { color: #2d2a31; background: #fff; border: 2px solid var(--gt-blue-600); }
+.bar-flash.is-flipped strong { font-size: 1.15rem; color: #a81d5d; }
+
+/* Three sections in the nav bar: a little less padding on phones, so nothing is pushed off the edge */
+@media (max-width: 480px) {
+    .gt-pill { padding: 8px 10px; }
+    .gt-pill-label { display: none; }
+}
+@media (max-width: 430px) {
+    .gt-brand-text { display: none; }   /* the cake mark stands for the name, or the sign-in key is pushed off the edge */
+}

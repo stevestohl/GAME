@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import Contents from './Contents.jsx'
 import './styles/cards.css'
+import './styles/bar.css'
 
 // 🌌 Animated background + 🧭 glass nav bar
 import AnimatedBackground from './features/Menu/AnimatedBackground.jsx'
