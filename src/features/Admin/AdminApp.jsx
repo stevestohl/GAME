@@ -20,20 +20,25 @@ export default function AdminApp() {
     const [user, setUser] = useState(null);
     const [catalog, setCatalog] = useState([]);
     const [checking, setChecking] = useState(!!getToken());
+    const [trouble, setTrouble] = useState('');
     const [tab, setTab] = useState('dashboard');
     const [openReports, setOpenReports] = useState(0);
 
     // Already signed in on this tab? Pick the session back up.
-    useEffect(() => {
+    // (If the server can't answer, that's no reason to ask for the password again: say so, and offer another try.)
+    const pickUp = () => {
         if (!getToken()) return;
+        setChecking(true);
+        setTrouble('');
         adminFetch('/me')
             .then(({ user: me }) => setUser(me))
-            .catch(() => setUser(null))
+            .catch((err) => { setUser(null); if (!err.signedOut) setTrouble(err.message); })
             .finally(() => setChecking(false));
-    }, []);
+    };
+    useEffect(pickUp, []);
 
     // Signed out somewhere else (the key in the nav bar, or an expired token)
-    useEffect(() => onAuthChange(() => { if (!getToken()) setUser(null); }), []);
+    useEffect(() => onAuthChange(() => { if (!getToken()) { setUser(null); setTrouble(''); } }), []);
 
     useEffect(() => {
         if (user) adminFetch('/catalog').then(({ games }) => setCatalog(games)).catch(() => {});
@@ -52,6 +57,19 @@ export default function AdminApp() {
 
     if (checking) {
         return <div className="page-container"><Spinner animation="border" variant="light" /></div>;
+    }
+    if (!user && trouble) {
+        return (
+            <div className="page-container">
+                <Card className="main-card">
+                    <Card.Header className="main-card-header">Game Temple Admin</Card.Header>
+                    <Card.Body>
+                        <Alert variant="warning">{trouble}</Alert>
+                        <Button variant="primary" className="gt-btn-glossy w-100 fw-bold" onClick={pickUp}>Try again</Button>
+                    </Card.Body>
+                </Card>
+            </div>
+        );
     }
     if (!user) return <SignIn onSignedIn={setUser} />;
 

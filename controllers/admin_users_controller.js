@@ -1,5 +1,5 @@
 import AdminUser from "../models/AdminUser.js";
-import { hashPassword, passwordProblem } from "./admin_auth.js";
+import { hashPassword, passwordProblem, makeToken } from "./admin_auth.js";
 import { ROLES, isManagedGame, DECK_ID } from "../db/adminCatalog.js";
 
 // 👥 Managing admin accounts (owner only): add, change access, reset passwords, remove.
@@ -75,10 +75,12 @@ export const updateUser = async (req, res) => {
         const problem = passwordProblem(password);
         if (problem) return res.status(400).json({ message: problem });
         user.passwordHash = await hashPassword(password);
-        if (!isSelf) user.tokenVersion += 1;        // a reset signs them out everywhere
+        user.tokenVersion += 1;                     // a new password signs the account out everywhere
     }
     await user.save();
-    res.json({ user: user.toSafe() });
+    // Your own new password: a new token keeps you signed in here, and only here
+    const token = isSelf && password !== undefined ? makeToken(user) : undefined;
+    res.json({ user: user.toSafe(), token });
 };
 
 // DELETE /api/admin/users/:id

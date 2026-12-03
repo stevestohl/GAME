@@ -7,7 +7,7 @@ import { gamesFor, setHidden, tabsFor, setTabHidden, topcakeGames, setTopcakeHid
 // A missing or expired token just means "a regular visitor", never an error.
 export const visibleGames = async (req, res) => {
     const header = req.get('Authorization') || '';
-    const user = await userFromToken(header.startsWith('Bearer ') ? header.slice(7) : null);
+    const user = await userFromToken(header.startsWith('Bearer ') ? header.slice(7) : null).catch(() => null);
     res.set('Cache-Control', 'no-store');
     res.json({ games: await gamesFor(user), tabs: await tabsFor(user), canSeeHidden: !!user });
 };

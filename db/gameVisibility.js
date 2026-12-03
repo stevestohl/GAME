@@ -96,7 +96,7 @@ export const guardCreateRoom = (game, socket, handler) => async (data = {}) => {
         const deck = typeof data.expansion === 'string' && data.expansion.trim() ? data.expansion.trim().toLowerCase() : 'core';
         const hasDeck = entry.decks.some((d) => d.id === deck);
         const blocked = isHidden(map, entry) || (hasDeck && isHidden(map, entry, deck));
-        if (blocked && !canSeeHidden(await userFromToken(data.authToken))) {
+        if (blocked && !canSeeHidden(await userFromToken(data.authToken).catch(() => null))) {
             socket.emit('gameHidden');
             return;
         }

@@ -88,6 +88,7 @@ final class CastCoordinator {
         castNote("TV connected")
         handBack?.cancel()
         handBack = nil
+        AppDelegate.switchSoundOn()
         self.tv = tv
         phone?.tvConnectionChanged()
         if let url = tvURL {

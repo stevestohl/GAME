@@ -12,14 +12,25 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
         // A game is running on the TV: the phone shouldn't go to sleep under it
         application.isIdleTimerDisabled = true
         // 🔊 The narrator and music are the point, not background noise: play them even with the phone on silent,
-        // and send them over AirPlay to the TV (iOS otherwise treats web sound as ambient, which silent mutes)
+        // and send them over AirPlay to the TV (iOS otherwise treats web sound as ambient, which silent mutes).
+        // The sound isn't switched on yet, though: an app that switches it on as it opens looks like it's starting
+        // to play something, and iOS answers with a "Tap to AirPlay" banner for the TV, which only sends the sound.
+        // The website switches it on when a game makes a sound, and the app does when a TV connects (switchSoundOn).
         do {
             try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             castLog.error("Couldn't set up sound: \(error.localizedDescription, privacy: .public)")
         }
         return true
+    }
+
+    /// 🔊 Switches the app's sound on, for a game on the TV
+    static func switchSoundOn() {
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+        } catch {
+            castLog.error("Couldn't switch the sound on: \(error.localizedDescription, privacy: .public)")
+        }
     }
 
     // The phone's own screen, or a TV connected over AirPlay (or a cable). On iOS 26 and earlier the TV arrives here

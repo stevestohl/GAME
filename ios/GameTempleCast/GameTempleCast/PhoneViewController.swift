@@ -48,6 +48,9 @@ final class PhoneViewController: UIViewController {
         // The site's navy (like the launch screen), so the moment before the page appears isn't a black or white flash
         view.backgroundColor = UIColor(named: "LaunchNavy") ?? .black
         askForTVScreen()
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.checkForSoundOnlySoon()
+        }
         #if DEBUG
         logTVScreenChanges()
         #endif
@@ -216,6 +219,43 @@ final class PhoneViewController: UIViewController {
         guide.presentationController?.delegate = self
         connectGuide = guide
         present(guide, animated: true)
+        checkForSoundOnlySoon()
+    }
+
+    // MARK: - 🔊 Sound on the TV, but not the game
+
+    /// The AirPlay devices already told about, so the tip shows once for each while the app is open
+    private var soundOnlyTipped: Set<String> = []
+    private var soundOnlyCheck: DispatchWorkItem?
+
+    /// iOS sometimes offers "Tap to AirPlay" for the TV in a banner as the app opens. That sends only the sound, and
+    /// apps can't stop the banner or switch Screen Mirroring on, so whoever tapped it hears the game on the TV but
+    /// doesn't see it. Checked a moment after the sound moves, or a game starts: Screen Mirroring brings the TV's own
+    /// screen within a split second, and it shouldn't get the tip.
+    private func checkForSoundOnlySoon() {
+        soundOnlyCheck?.cancel()
+        let check = DispatchWorkItem { [weak self] in self?.tipIfSoundOnly() }
+        soundOnlyCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2, execute: check)
+    }
+
+    private func tipIfSoundOnly() {
+        guard !CastCoordinator.shared.isTVConnected,
+              view.window?.windowScene?.traitCollection.sceneCaptureState != .active,
+              let airPlay = AVAudioSession.sharedInstance().currentRoute.outputs.first(where: { $0.portType == .airPlay }),
+              !soundOnlyTipped.contains(airPlay.portName)
+        else { return }
+        soundOnlyTipped.insert(airPlay.portName)
+        castNote("Only the sound is going to \(airPlay.portName)")
+        let tip = UIAlertController(
+            title: "🔊 That's just the sound",
+            message: "Sound is going to \(airPlay.portName), but the game isn't on your TV. To put it there, swipe down from the top-right corner of your screen, tap Screen Mirroring, then pick your TV.",
+            preferredStyle: .alert
+        )
+        tip.addAction(UIAlertAction(title: "OK", style: .default))
+        var top: UIViewController = self
+        while let next = top.presentedViewController, !next.isBeingDismissed { top = next }
+        top.present(tip, animated: true)
     }
 
     /// ⏸️ Shows the pause button whenever the TV's game has one (only while a round is running), saying what it'll do

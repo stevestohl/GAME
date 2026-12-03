@@ -56,4 +56,7 @@ export async function signIn(username, password) {
     return data.user;
 }
 
+/** Swaps in a new sign-in token (after changing your own password) */
+export const keepSignedIn = (token) => setToken(token);
+
 export const signOut = () => setToken(null);

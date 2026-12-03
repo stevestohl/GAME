@@ -68,20 +68,26 @@ export const login = async (req, res) => {
     user.lastLoginAt = new Date();
     await user.save();
 
-    const token = jwt.sign({ sub: String(user._id), v: user.tokenVersion }, secret(), { expiresIn: `${TOKEN_DAYS}d` });
-    res.json({ token, user: user.toSafe() });
+    res.json({ token: makeToken(user), user: user.toSafe() });
 };
 
-/** The account a sign-in token belongs to, or null if it's missing, expired or no longer valid */
+/** A sign-in token for this account, good until it expires or the account's tokenVersion goes up */
+export const makeToken = (user) => jwt.sign({ sub: String(user._id), v: user.tokenVersion }, secret(), { expiresIn: `${TOKEN_DAYS}d` });
+
+/**
+ * The account a sign-in token belongs to, or null if it's missing, expired or no longer valid.
+ * Throws if the database can't be reached: that says nothing about the token, so nobody should be signed out for it.
+ */
 export const userFromToken = async (token) => {
     if (!token || !secret()) return null;
+    let payload;
     try {
-        const payload = jwt.verify(token, secret());
-        const user = await AdminUser.findById(payload.sub);
-        return user && user.active && user.tokenVersion === payload.v ? user : null;
+        payload = jwt.verify(token, secret());
     } catch {
         return null;
     }
+    const user = await AdminUser.findById(payload.sub);
+    return user && user.active && user.tokenVersion === payload.v ? user : null;
 };
 
 // ---------- Middleware: must be signed in ----------
@@ -97,8 +103,10 @@ export const requireAdmin = async (req, res, next) => {
         if (!user) return res.status(401).json({ message: 'Please sign in again.' });
         req.adminUser = user;
         next();
-    } catch {
-        res.status(401).json({ message: 'Please sign in again.' });
+    } catch (err) {
+        // Not a 401: that would sign the person out over a passing database problem
+        console.error('[Admin]', err.message);
+        res.status(503).json({ message: "The server can't reach its database right now. Try again in a moment." });
     }
 };
 

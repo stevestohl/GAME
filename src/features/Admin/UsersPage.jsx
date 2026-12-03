@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Form, Button, Alert, Badge, Row, Col, Spinner, Modal } from 'react-bootstrap';
-import { adminFetch } from './adminApi.js';
+import { adminFetch, keepSignedIn } from './adminApi.js';
 
 // Deck ids the site already uses, offered as suggestions (any new id like "jeffinitely" works too)
 const KNOWN_DECKS = ['core', 'halloween', 'holiday', 'animals', 'jeffinitely'];
@@ -20,7 +20,8 @@ export default function UsersPage({ me, catalog }) {
     const save = async (user, changes) => {
         setError('');
         try {
-            const { user: updated } = await adminFetch(`/users/${user.id}`, { method: 'PATCH', body: changes });
+            const { user: updated, token } = await adminFetch(`/users/${user.id}`, { method: 'PATCH', body: changes });
+            if (token) keepSignedIn(token);   // your own new password: the old sign-in stops working everywhere
             setUsers((list) => list.map((u) => (u.id === updated.id ? updated : u)));
         } catch (err) {
             setError(err.message);
@@ -81,7 +82,7 @@ export default function UsersPage({ me, catalog }) {
 
             <AddUser catalog={catalog} onAdded={(user) => setUsers((list) => [...list, user])} />
 
-            <PasswordModal user={passwordFor} onClose={() => setPasswordFor(null)} onSave={(password) => save(passwordFor, { password })} />
+            <PasswordModal user={passwordFor} isSelf={passwordFor?.id === me.id} onClose={() => setPasswordFor(null)} onSave={(password) => save(passwordFor, { password })} />
         </div>
     );
 }
@@ -184,7 +185,7 @@ function AddUser({ catalog, onAdded }) {
     );
 }
 
-function PasswordModal({ user, onClose, onSave }) {
+function PasswordModal({ user, isSelf, onClose, onSave }) {
     const [password, setPassword] = useState('');
     const [confirm, setConfirm] = useState('');
     const [error, setError] = useState('');
@@ -206,7 +207,11 @@ function PasswordModal({ user, onClose, onSave }) {
                     <Form.Control type="password" className="mb-2" placeholder="New password (10+ characters)" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" />
                     <Form.Control type="password" placeholder="Type it again" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />
                     {error && <Alert variant="danger" className="py-2 mt-2 mb-0">{error}</Alert>}
-                    <p className="small text-muted mt-2 mb-0">They'll be signed out everywhere and need the new password next time.</p>
+                    <p className="small text-muted mt-2 mb-0">
+                        {isSelf
+                            ? "You'll stay signed in here, and be signed out on your other devices."
+                            : "They'll be signed out everywhere and need the new password next time."}
+                    </p>
                 </Modal.Body>
                 <Modal.Footer>
                     <Button variant="secondary" onClick={onClose}>Cancel</Button>
