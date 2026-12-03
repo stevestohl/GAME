@@ -2,6 +2,7 @@ import { io } from 'socket.io-client';
 import { watchServerClock } from './serverClock.js';
 import { getToken } from './auth.js';
 import { getDeviceId } from './deviceId.js';
+import { getVoiceAnswer } from './playerAgreement.js';
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const SOCKET_URL = window.location.hostname === 'localhost'
@@ -106,7 +107,12 @@ export const listsSocket = io(`${SOCKET_URL}/lists`, {
 export const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, hotMicSocket, fakeOutSocket, listsSocket];
 allSockets.forEach((s) => {
     const send = s.emit.bind(s);
-    s.emit = (event, data, ...rest) => (event === 'createRoom' ? send(event, { ...data, authToken: getToken() }, ...rest) : send(event, data, ...rest));
+    s.emit = (event, data, ...rest) => {
+        if (event === 'createRoom') return send(event, { ...data, authToken: getToken() }, ...rest);
+        // 🎙️ Joining a room says whether this player allows the AI voice (the server ignores it from the TV)
+        if (event === 'joinRoom') return send(event, { ...data, voiceOk: getVoiceAnswer() === 'yes' }, ...rest);
+        return send(event, data, ...rest);
+    };
     s.on('gameHidden', () => {
         window.alert("That game isn't available right now.");
         window.location.assign('/home');

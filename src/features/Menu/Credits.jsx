@@ -1,6 +1,6 @@
 import React from 'react';
 import { Card } from 'react-bootstrap';
-import { Link } from 'react-router-dom';
+import BackLink from './BackLink.jsx';
 
 /**
  * 🎬 Credits (game-temple.org/credits): the music, voices, word list and tools Game Temple uses that someone else made.
@@ -113,9 +113,7 @@ export default function Credits() {
                         </li>
                     </ul>
 
-                    <p className="text-center mt-4 mb-1">
-                        <Link to="/home" className="fw-bold">← Back to Game Temple</Link>
-                    </p>
+                    <BackLink />
                 </Card.Body>
             </Card>
         </div>

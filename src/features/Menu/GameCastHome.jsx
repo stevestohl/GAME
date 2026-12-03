@@ -439,9 +439,12 @@ export default function GameCastHome() {
                         </Col>
 
                         <Col xs={12} className="text-center mt-2 mb-1">
-                            <Link to="/privacy" className="small gt-privacy-link">Privacy policy</Link>
-                            <span className="small text-muted mx-2">·</span>
-                            <Link to="/credits" className="small gt-privacy-link">Credits</Link>
+                            {[['/support', 'Support'], ['/rules', 'Rules'], ['/privacy', 'Privacy'], ['/credits', 'Credits']].map(([to, label], i) => (
+                                <React.Fragment key={to}>
+                                    {i > 0 && <span className="small text-muted mx-2">·</span>}
+                                    <Link to={to} className="small gt-privacy-link">{label}</Link>
+                                </React.Fragment>
+                            ))}
                         </Col>
                     </Row>
                 </Card.Body>

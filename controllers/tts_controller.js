@@ -8,6 +8,7 @@ import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
 import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { getFakeOutRoom } from "../sockets/fakeout_handler.js";
+import { aiVoiceAllowed } from "../sockets/safety.js";
 import { readMp3, cutMp3 } from "./mp3.js";
 
 // ==========================================
@@ -192,6 +193,11 @@ export const speakLine = async (req, res) => {
         const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode) || getHotMicRoom(roomCode) || getFakeOutRoom(roomCode);
         if (!room) {
             return res.status(404).json({ success: false, message: "Room not found." });
+        }
+
+        // Every player has to have said yes to the AI voice. Otherwise the TV reads the line with its own voice.
+        if (!aiVoiceAllowed(room)) {
+            return res.status(403).json({ success: false, message: "The AI voice is off in this room." });
         }
 
         const voiceId = couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;

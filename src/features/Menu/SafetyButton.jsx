@@ -19,7 +19,7 @@ const REASONS = [
     { id: 'cheating', label: 'Cheating or spoiling the game' },
     { id: 'other', label: 'Something else' },
 ];
-const NOT_IN_A_GAME = ['/home', '/join', '/admin', '/privacy', '/credits'];
+const NOT_IN_A_GAME = ['/home', '/join', '/admin', '/privacy', '/credits', '/rules', '/support'];
 const ANSWER_LIMIT = 8000;
 
 const FlagIcon = () => (

@@ -3755,6 +3755,7 @@ html.cast-screen {
 .gt-privacy ul { padding-left: 1.2rem; margin-bottom: 0.8rem; }
 .gt-privacy li { margin-bottom: 0.3rem; }
 .gt-privacy-date { color: #6b7090; font-size: 0.85rem; margin-bottom: 1rem; }
+.gt-privacy h1 + .gt-privacy-short { margin-top: 0.6rem; }
 .gt-privacy-short {
     background: rgba(74, 102, 216, 0.08);
     border-left: 4px solid #4a66d8;
@@ -3765,6 +3766,46 @@ html.cast-screen {
 /* The small "Privacy policy" link at the bottom of the home pages */
 .gt-privacy-link { color: #6b7090; text-decoration: underline; }
 .gt-privacy-link:hover { color: #4a66d8; }
+
+/* 🤝 Before the first game (BeforeYouPlay.jsx): two buttons that look the same, so neither answer is pushed */
+.gt-privacy.gt-before h2:first-child { margin-top: 0; }
+.gt-before ul { margin-bottom: 0.5rem; }
+.gt-before li { margin-bottom: 0.15rem; }
+.gt-before p { margin-bottom: 0.6rem; }
+.gt-before .gt-before-ask { font-weight: 800; color: #1d2340; text-align: center; margin: 1rem 0 0.6rem; }
+.gt-before-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.gt-before-choice {
+    min-height: 64px;
+    padding: 0.5rem;
+    border: 0;
+    border-radius: 16px;
+    color: #fff;
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+    background: linear-gradient(180deg, #4f69d6, #3a53c4);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 16px rgba(58, 83, 196, 0.35);
+}
+.gt-before-links { display: flex; justify-content: center; gap: 1.4rem; }
+.gt-before .gt-before-links { margin: 1rem 0 0.2rem; }
+.gt-before-choice small { display: block; font-size: 0.9rem; font-weight: 700; }
+.gt-before-choice:hover { filter: brightness(1.06); }
+.gt-before-choice:active { transform: translateY(1px) scale(0.99); }
+.gt-before-choice:focus-visible { outline: 3px solid #1d2340; outline-offset: 2px; }
+
+/* 🎙️ The same answer on the privacy page (VoiceChoice.jsx) */
+.gt-voice-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; margin-bottom: 0.8rem; }
+.gt-voice-choice button {
+    min-height: 48px;
+    padding: 0.4rem 0.5rem;
+    border: 2px solid #8f99c2;
+    border-radius: 12px;
+    color: #1d2340;
+    font-weight: 700;
+    background: #fff;
+}
+.gt-voice-choice button.is-picked { border-color: #3a53c4; background: rgba(74, 102, 216, 0.14); }
+.gt-voice-choice button:focus-visible { outline: 3px solid #1d2340; outline-offset: 2px; }
 
 /* =========================================================
    📼 JEFFINITELY DECK THEME

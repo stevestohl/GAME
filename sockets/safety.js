@@ -8,6 +8,7 @@ import { cleanText, cleanList, isBadName } from "./wordFilter.js";
 //   - Any player can report another player, or something in the game, to the owner (the admin site's Reports tab).
 //   - The first player to join (the leader) can remove someone. Their phone can't come back into that room.
 //   - The owner can block a phone from every game.
+//   - Each player says whether the AI voice may read their nickname and answers (see aiVoiceAllowed).
 //
 // A phone is known by a random ID it sends when it connects (src/deviceId.js). It's never sent to other players.
 
@@ -82,6 +83,21 @@ const playersIn = (room) => {
         .map(([id, name]) => ({ id, name }));
 };
 
+// ---------- 🎙️ The AI voice ----------
+// What players said about the AI voice when they joined (joinRoom's voiceOk, see src/playerAgreement.js), kept beside
+// the rooms: for each room, the answer from each connection, and whether someone who said no has been in it.
+const voiceAnswers = new WeakMap();   // room -> { answers: Map(socket id -> true or false), saidNo: boolean }
+const voiceFor = (room) => {
+    if (!voiceAnswers.has(room)) voiceAnswers.set(room, { answers: new Map(), saidNo: false });
+    return voiceAnswers.get(room);
+};
+
+/** May this room's lines go to the AI voice service? Only if every player said yes (and it stays off after a no). */
+export function aiVoiceAllowed(room) {
+    const { answers, saidNo } = voiceFor(room);
+    return !saidNo && playersIn(room).every((p) => answers.get(p.id) === true);
+}
+
 /** Called once for each game, with its namespace and its rooms */
 export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
     games.push({ namespace, rooms });
@@ -110,6 +126,7 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
         const room = rooms[code];
         const me = room && playersIn(room).find((p) => p.id === socket.id);
         if (!me) return;
+        if (voiceFor(room).answers.get(socket.id) === false) voiceFor(room).saidNo = true;
         const { order, devices } = notesFor(room);
         const key = nameKey(me.name);
         if (!order.includes(key)) order.push(key);
@@ -153,6 +170,9 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
                 const isTV = room && Object.values(room.players || {}).some((p) => p?.isCaster && p.playerId && p.playerId === data.playerId);
                 if (room && device && !isTV && notesFor(room).banned.has(device)) return refuse(socket, TAKEN_OUT, code, false);
                 if ([data.playerName, data.hostName].some(isBadName)) return refuse(socket, BAD_NAME, code, true);
+
+                // Kept before the game sees the join, so the TV can't have the new player's name read out first
+                if (room && event === 'joinRoom') voiceFor(room).answers.set(socket.id, data.voiceOk === true);
 
                 next();
                 // The game handles the message next; by then the player is in the room

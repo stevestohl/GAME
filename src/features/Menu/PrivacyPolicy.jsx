@@ -1,16 +1,17 @@
 import React from 'react';
 import { Card } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
+import BackLink from './BackLink.jsx';
+import VoiceChoice from './VoiceChoice.jsx';
+import { CONTACT } from '../../contact.js';
 
 /**
  * 🔒 The privacy policy (game-temple.org/privacy), for the site and the iPhone app.
  * Keep it true to the code: what's saved is PromptAnswer, TriviaAnswer and ReshuffledPromptVote
  * (db/recordPromptRound.js, sockets/triviacast_handler.js), SafetyReport and BlockedDevice (sockets/safety.js),
  * plus the browser's local storage keys. Voices: controllers/tts_controller.js (ElevenLabs) and src/voice.js.
- * Update the date when the wording changes.
+ * The AI voice question is asked in BeforeYouPlay.jsx. Update the date when the wording changes.
  */
-const CONTACT = 'stevestohl@yahoo.com';
-
 export default function PrivacyPolicy() {
     return (
         <div className="page-container">
@@ -37,9 +38,27 @@ export default function PrivacyPolicy() {
                             Offensive words in names and typed answers are blocked or starred out.
                         </li>
                         <li>
-                            In games with a narrator, the lines read out loud can include nicknames and answers (see Services we use).
+                            In TV games with a narrator, the lines read out loud can include nicknames and answers. They go to an
+                            outside AI voice service only if you allow it (see The AI voice).
+                        </li>
+                        <li>
+                            Your answers to the questions we ask before your first game: that you agree to
+                            the <Link to="/rules" state={{ from: '/privacy' }}>player rules</Link>, and whether the AI voice may read your words.
+                            These are saved on your device. The voice answer also goes to the game server when you join a room, and is
+                            kept only while the room is open.
                         </li>
                     </ul>
+
+                    <h2 id="voice">The AI voice</h2>
+                    <p>
+                        In TV games, a narrator can read nicknames and answers out loud. The voice is made by AI at ElevenLabs, an outside
+                        company. We ask before your first game, and your nickname and answers go there only if you say yes.
+                    </p>
+                    <p>
+                        If anyone in your room says no, nothing more from that room is sent to ElevenLabs. The TV's own built-in voice
+                        reads to the room instead. You can play every game either way.
+                    </p>
+                    <VoiceChoice />
 
                     <h2>What we keep</h2>
                     <p>
@@ -61,7 +80,7 @@ export default function PrivacyPolicy() {
                     <p>
                         The site saves a few things in your browser's storage so you can rejoin a game after a refresh: a random player ID,
                         your nickname, a game session code, a random ID for this phone (used only for reports, and to keep removed or blocked players out),
-                        and settings such as whether the music is muted. There are no advertising cookies.
+                        your answers to the questions before your first game, and settings such as whether the music is muted. There are no advertising cookies.
                     </p>
 
                     <h2>What we don't do</h2>
@@ -75,9 +94,9 @@ export default function PrivacyPolicy() {
                     <ul>
                         <li>iFastNet hosts the website, Render hosts the game server, and a hosted MongoDB database stores the round records and reports.</li>
                         <li>
-                            ElevenLabs makes the narrator's voice. The line to read is sent from our server, and it can include nicknames and
-                            answers players typed. It isn't sent your player ID or your device's address. When ElevenLabs isn't available,
-                            your own device's built-in voice reads the line instead.
+                            ElevenLabs makes the narrator's AI voice, if everyone in the room allows it. The line to read is sent from our
+                            server, and it can include nicknames and answers. It isn't sent your player ID or your device's address. The rest
+                            of the time, the TV's own built-in voice reads the line.
                         </li>
                         <li>Some pictures, like the ones added to the meme game, load from Cloudinary.</li>
                     </ul>
@@ -102,6 +121,7 @@ export default function PrivacyPolicy() {
                     <p>
                         During a game, tap the flag at the top of your phone to report a player. The first player to join can also remove
                         someone from the room. You can email us about a player too.
+                        The <Link to="/rules" state={{ from: '/privacy' }}>player rules</Link> say what isn't allowed.
                     </p>
 
                     <h2>Deleting your answers</h2>
@@ -118,9 +138,7 @@ export default function PrivacyPolicy() {
                         Questions or requests: <a href={`mailto:${CONTACT}`}>{CONTACT}</a>
                     </p>
 
-                    <p className="text-center mt-4 mb-1">
-                        <Link to="/home" className="fw-bold">← Back to Game Temple</Link>
-                    </p>
+                    <BackLink />
                 </Card.Body>
             </Card>
         </div>

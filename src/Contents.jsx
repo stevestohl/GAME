@@ -36,6 +36,9 @@ import ListopiaManager from './features/Lists/ListopiaManager.jsx'
 import UniversalJoinScreen from './features/Menu/UniversalJoinForm.jsx'
 import PrivacyPolicy from './features/Menu/PrivacyPolicy.jsx'
 import Credits from './features/Menu/Credits.jsx'
+import PlayerRules from './features/Menu/PlayerRules.jsx'
+import Support from './features/Menu/Support.jsx'
+import PlayGate from './features/Menu/BeforeYouPlay.jsx'
 
 // 🙈 The page that starts a game: visitors who can't see that game go back to the menu (joining a room stays open)
 // `game`: one game's id, or a list (a setup screen that starts either version of a game: open if either is)
@@ -61,51 +64,54 @@ export default function Contents() {
             <Route path="/join" element={<UniversalJoinScreen />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/credits" element={<Credits />} />
+            <Route path="/rules" element={<PlayerRules />} />
+            <Route path="/support" element={<Support />} />
             
+            {/* PlayGate: a phone's first game starts with the player rules and the AI voice question (BeforeYouPlay.jsx) */}
             {/* Direct routing to game board */}
-            <Route path="/tictactoe" element={<TicTacToe />} />
+            <Route path="/tictactoe" element={<PlayGate phonesOnly><TicTacToe /></PlayGate>} />
             <Route path="/tictactoe-create" element={<GameGate game="tictactoe"><TicTacToeCreateScreen /></GameGate>} /> 
-            <Route path="/trivia" element={<TriviaManager />} />
+            <Route path="/trivia" element={<PlayGate phonesOnly><TriviaManager /></PlayGate>} />
             <Route path="/trivia-create" element={<Navigate replace to="/triviacast-decks?play=phones" />} />
             
             {/* Manager Routes */}
-            <Route path="/prompt2" element={<Prompt2GameManager />} />
+            <Route path="/prompt2" element={<PlayGate phonesOnly><Prompt2GameManager /></PlayGate>} />
             <Route path="/prompt2-create" element={<Navigate replace to="/couchcast-decks?play=phones" />} />
-            <Route path="/couchcast" element={<CouchCastManager />} />
-            <Route path="/couchcast-setup" element={<CouchCastManager />} />
+            <Route path="/couchcast" element={<PlayGate><CouchCastManager /></PlayGate>} />
+            <Route path="/couchcast-setup" element={<PlayGate><CouchCastManager /></PlayGate>} />
             <Route path="/couchcast-decks" element={<GameGate game={['couchcast', 'prompt2']}><CouchCastDeckSelect /></GameGate>} />
             {/* 🎪 Temple Mix Up */}
-            <Route path="/mixup" element={<MixupManager />} />
+            <Route path="/mixup" element={<PlayGate><MixupManager /></PlayGate>} />
             <Route path="/mixup-setup" element={<GameGate game="mixup"><MixupSetup /></GameGate>} />
             {/* 🏙️ Temple Town */}
-            <Route path="/town" element={<TownManager />} />
+            <Route path="/town" element={<PlayGate><TownManager /></PlayGate>} />
             <Route path="/town-setup" element={<GameGate game="town"><TownSetup /></GameGate>} />
             {/* ♠️ Spades */}
-            <Route path="/spades" element={<SpadesManager />} />
+            <Route path="/spades" element={<PlayGate><SpadesManager /></PlayGate>} />
             <Route path="/spades-setup" element={<GameGate game="spades"><SpadesSetup /></GameGate>} />
             {/* 🧶 Word Weave (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
-            <Route path="/wordweave" element={<WordWeaveManager />} />
+            <Route path="/wordweave" element={<PlayGate><WordWeaveManager /></PlayGate>} />
             <Route path="/wordweave-setup" element={<GameGate game={['wordweave', 'wordweavephones']}><WordWeaveSetup /></GameGate>} />
             {/* 🎲 Dice Cast (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
-            <Route path="/dicecast" element={<DiceCastManager />} />
+            <Route path="/dicecast" element={<PlayGate><DiceCastManager /></PlayGate>} />
             <Route path="/dicecast-setup" element={<GameGate game={['dicecast', 'dicecastphones']}><DiceCastSetup /></GameGate>} />
             {/* 🎤 Hot Mic (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
-            <Route path="/hotmic" element={<HotMicManager />} />
+            <Route path="/hotmic" element={<PlayGate><HotMicManager /></PlayGate>} />
             <Route path="/hotmic-setup" element={<GameGate game={['hotmic', 'hotmicphones']}><HotMicSetup /></GameGate>} />
             {/* 🎭 Fake Out (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
-            <Route path="/fakeout" element={<FakeOutManager />} />
+            <Route path="/fakeout" element={<PlayGate><FakeOutManager /></PlayGate>} />
             <Route path="/fakeout-setup" element={<GameGate game={['fakeout', 'fakeoutphones']}><FakeOutSetup /></GameGate>} />
             {/* 🔐 Admin site (sign-in required; the server checks every request) */}
             <Route path="/admin" element={<AdminApp />} />
-            <Route path="/triviacast" element={<TriviaCastManager />} />
+            <Route path="/triviacast" element={<PlayGate><TriviaCastManager /></PlayGate>} />
             <Route path="/triviacast-decks" element={<GameGate game={['triviacast', 'trivia']}><TriviaCastDeckSelect /></GameGate>} />
-            <Route path="/listcast" element={<ListCastManager />} />
+            <Route path="/listcast" element={<PlayGate><ListCastManager /></PlayGate>} />
             <Route path="/listcast-setup" element={<GameGate game={['listcast', 'listopia']}><ListCastSetup /></GameGate>} />
-            <Route path="/listopia" element={<ListopiaManager />} />
+            <Route path="/listopia" element={<PlayGate phonesOnly><ListopiaManager /></PlayGate>} />
             <Route path="/listopia-create" element={<Navigate replace to="/listcast-setup?play=phones" />} />
 
             {/* NEW: Mobile Player Join Route via QR Code */}
-            <Route path="/play" element={<CouchCastManager />} />
+            <Route path="/play" element={<PlayGate><CouchCastManager /></PlayGate>} />
 
             <Route path="/" element={<Navigate replace to="/home" />} />
             
