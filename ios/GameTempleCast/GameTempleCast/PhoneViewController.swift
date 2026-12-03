@@ -36,6 +36,8 @@ final class PhoneViewController: UIViewController {
     private let tvButtons = UIStackView()
     private var pauseWatch: Timer?
     private let pageEdge = PageEdgeView()
+    /// 🛟 The no-internet screen, outside links and pop-up messages
+    private lazy var siteGuard = SiteGuard(webView: webView, host: self)
     /// iOS 27's hold on the TV's own screen (a UISceneAccessoryRegistration), kept for as long as the phone's screen is up
     private var tvScreen: AnyObject?
 
@@ -96,6 +98,8 @@ final class PhoneViewController: UIViewController {
             tvButtons.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
         ])
 
+        siteGuard.start()
+
         // The website changes pages without reloading: follow its address instead
         urlWatch = webView.observe(\.url, options: [.new]) { webView, _ in
             if let url = webView.url { CastCoordinator.shared.phoneDidShow(url) }
@@ -112,7 +116,7 @@ final class PhoneViewController: UIViewController {
     }
 
     func load(_ url: URL) {
-        webView.load(URLRequest(url: url))
+        siteGuard.load(url)
     }
 
     // MARK: - 📺 The TV's own screen (iOS 27)

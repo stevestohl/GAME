@@ -39,11 +39,20 @@ final class TVViewController: UIViewController {
     private let waiting = UILabel()
     private var urlWatch: NSKeyValueObservation?
     private var soundWake: Timer?
+    /// The game page this TV should be showing (nil between games)
+    private var wanted: URL?
+    private var retry: DispatchWorkItem?
+
+    private let waitingText = "🏛️ Game Temple\n\nStart a Game-Cast game on your phone"
+    private let offlineText = "📡 Can't reach Game Temple\n\nCheck your internet connection. Trying again…"
 
     struct RemoteButton { let id: String; let label: String }
 
     // A TV's screen can be swapped for a new one: the old one's sound taps stop with it
-    deinit { soundWake?.invalidate() }
+    deinit {
+        soundWake?.invalidate()
+        retry?.cancel()
+    }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -66,7 +75,7 @@ final class TVViewController: UIViewController {
         for name in keyboardNotes { NotificationCenter.default.removeObserver(webView, name: name, object: nil) }
         view.addSubview(webView)
 
-        waiting.text = "🏛️ Game Temple\n\nStart a Game-Cast game on your phone"
+        waiting.text = waitingText
         waiting.numberOfLines = 0
         waiting.textAlignment = .center
         waiting.textColor = .white
@@ -75,13 +84,19 @@ final class TVViewController: UIViewController {
         waiting.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         view.addSubview(waiting)
 
-        urlWatch = webView.observe(\.url, options: [.new]) { webView, _ in
-            if let url = webView.url { CastCoordinator.shared.tvDidShow(url) }
+        webView.navigationDelegate = self
+        urlWatch = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+            guard let url = webView.url else { return }
+            // A game page that couldn't load puts the address back to the blank page: it's still this TV's game
+            if url.scheme == "about", self?.wanted != nil { return }
+            CastCoordinator.shared.tvDidShow(url)
         }
     }
 
     func show(_ url: URL) {
         loadViewIfNeeded()
+        retry?.cancel()
+        wanted = url
         waiting.isHidden = true
         webView.isHidden = false
         webView.load(URLRequest(url: url))
@@ -98,6 +113,9 @@ final class TVViewController: UIViewController {
         loadViewIfNeeded()
         soundWake?.invalidate()
         soundWake = nil
+        retry?.cancel()
+        wanted = nil
+        waiting.text = waitingText
         webView.isHidden = true
         waiting.isHidden = false
         webView.load(URLRequest(url: URL(string: "about:blank")!))
@@ -136,5 +154,48 @@ final class TVViewController: UIViewController {
             func text(_ key: String) -> String { rows[key] as? String ?? "didn't run" }
             done("Beep: \(text("beep"))\nMusic file: \(text("music"))\nThe TV's music button: \(text("musicSwitch"))")
         }
+    }
+}
+
+// MARK: - 📡 No internet
+
+extension TVViewController: WKNavigationDelegate {
+    /// Nobody can tap "Try Again" on a TV: it says what's wrong, and keeps trying
+    private func loadFailed(_ error: Error) {
+        let error = error as NSError
+        // Not trouble: one page taking over from another
+        if error.domain == NSURLErrorDomain && error.code == NSURLErrorCancelled { return }
+        guard let url = wanted else { return }
+        castNote("TV page didn't load: \(error.domain) \(error.code)")
+        waiting.text = offlineText
+        waiting.isHidden = false
+        webView.isHidden = true
+        retry?.cancel()
+        let again = DispatchWorkItem { [weak self] in
+            guard let self, self.wanted == url else { return }
+            self.webView.load(URLRequest(url: url, timeoutInterval: 20))
+        }
+        retry = again
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3, execute: again)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        loadFailed(error)
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loadFailed(error)
+    }
+
+    func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard wanted != nil, webView.url?.scheme != "about" else { return }
+        waiting.isHidden = true
+        webView.isHidden = false
+    }
+
+    /// iOS closed the page to save memory, which leaves the TV blank: bring the game back
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        castNote("iOS closed the TV's page")
+        if let url = wanted { webView.load(URLRequest(url: url)) }
     }
 }
