@@ -11,6 +11,7 @@ import { recordPromptRound } from "../db/recordPromptRound.js"
 import ReshuffledCard from "../models/ReshuffledCard.js"
 import ReshuffledPromptVote from "../models/ReshuffledPromptVote.js"
 import { startRoomJanitor } from "./roomJanitor.js";
+import { cleanText } from "./wordFilter.js";
 // 🏗️ Tower Party, the old lobby game, is switched off for now (Avatar Attack took its place). Uncomment its lines to bring it back.
 // import { newTower, towerRosterChanged, towerDrop, towerStop, towerReset } from "./towerParty.js";
 import { newAttack, attackHit, attackPlayerGone } from "./avatarAttack.js";
@@ -959,6 +960,8 @@ export default function registerCCNamespace(CCNS) {
                         if (!wordings.includes(answer)) playedText = card.text;
                     }
                 }
+                // Anything that isn't one of their cards was typed
+                if (!player.currentCardId) playedText = cleanText(String(playedText ?? ''));
 
                 player.currentAnswer = playedText;
                 player.hasSubmitted = true;

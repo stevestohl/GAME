@@ -5,6 +5,7 @@ import { MANAGED_GAMES } from '../db/adminCatalog.js'
 import { listSources, listContent, createContent, updateContent, deleteContent, signContentUpload } from '../controllers/admin_content_controller.js'
 import { topResponses, library } from '../controllers/admin_dashboard_controller.js'
 import { visibleGames, updateVisibility, listTopcakeGames, updateTopcakeVisibility } from '../controllers/admin_visibility_controller.js'
+import { listReports, updateReport, unblock } from '../controllers/admin_safety_controller.js'
 
 // 🔐 The admin API behind game-temple.org/admin. Everything except signing in needs a valid token.
 const router = express.Router()
@@ -40,6 +41,11 @@ router.get('/dashboard/library', safe(library))
 router.patch('/visibility', requireOwner, safe(updateVisibility))
 router.get('/topcake/games', requireOwner, safe(listTopcakeGames))
 router.patch('/topcake/visibility', requireOwner, safe(updateTopcakeVisibility))
+
+// 🚩 Players' reports and blocked phones: owner only
+router.get('/reports', requireOwner, safe(listReports))
+router.patch('/reports/:id', requireOwner, safe(updateReport))
+router.delete('/blocked/:id', requireOwner, safe(unblock))
 
 // Accounts: owner only
 router.get('/users', requireOwner, safe(listUsers))

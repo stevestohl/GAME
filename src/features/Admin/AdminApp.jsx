@@ -5,6 +5,7 @@ import UsersPage from './UsersPage.jsx';
 import ContentPage from './ContentPage.jsx';
 import DashboardPage from './DashboardPage.jsx';
 import GamesPage from './GamesPage.jsx';
+import ReportsPage from './ReportsPage.jsx';
 import { onAuthChange } from '../../auth.js';
 
 /**
@@ -12,6 +13,7 @@ import { onAuthChange } from '../../auth.js';
  *   Dashboard -> reports: Performance (top Couch Cast responses so far) and Library (how much content there is)
  *   Content   -> edit cards, questions and topics for the games and decks you manage (stage 3)
  *   Games     -> owner only: hide and show games and decks
+ *   Reports   -> owner only: what players reported, and blocked phones
  *   Users     -> owner only: add accounts and choose which games/decks each admin manages
  */
 export default function AdminApp() {
@@ -19,6 +21,7 @@ export default function AdminApp() {
     const [catalog, setCatalog] = useState([]);
     const [checking, setChecking] = useState(!!getToken());
     const [tab, setTab] = useState('dashboard');
+    const [openReports, setOpenReports] = useState(0);
 
     // Already signed in on this tab? Pick the session back up.
     useEffect(() => {
@@ -34,6 +37,12 @@ export default function AdminApp() {
 
     useEffect(() => {
         if (user) adminFetch('/catalog').then(({ games }) => setCatalog(games)).catch(() => {});
+    }, [user]);
+
+    // The number of reports waiting, on the Reports tab
+    useEffect(() => {
+        if (user?.role !== 'owner') return;
+        adminFetch('/reports').then(({ reports }) => setOpenReports((reports || []).filter((r) => r.status === 'open').length)).catch(() => {});
     }, [user]);
 
     const handleSignOut = () => {
@@ -65,6 +74,11 @@ export default function AdminApp() {
                         <Nav.Item><Nav.Link eventKey="dashboard">📊 Dashboard</Nav.Link></Nav.Item>
                         <Nav.Item><Nav.Link eventKey="content">🃏 Content</Nav.Link></Nav.Item>
                         {isOwner && <Nav.Item><Nav.Link eventKey="games">🎮 Games</Nav.Link></Nav.Item>}
+                        {isOwner && (
+                            <Nav.Item>
+                                <Nav.Link eventKey="reports">🚩 Reports{openReports > 0 && <Badge bg="danger" className="ms-1">{openReports}</Badge>}</Nav.Link>
+                            </Nav.Item>
+                        )}
                         {isOwner && <Nav.Item><Nav.Link eventKey="users">👥 Users</Nav.Link></Nav.Item>}
                     </Nav>
 
@@ -73,6 +87,8 @@ export default function AdminApp() {
                     {tab === 'content' && <ContentPage />}
 
                     {tab === 'games' && isOwner && <GamesPage />}
+
+                    {tab === 'reports' && isOwner && <ReportsPage onChange={setOpenReports} />}
 
                     {tab === 'users' && isOwner && <UsersPage me={user} catalog={catalog} />}
                 </Card.Body>

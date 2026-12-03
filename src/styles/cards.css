@@ -2006,7 +2006,14 @@
 .gt-pill.is-hidden { opacity: 0.6; outline: 1px dashed rgba(255, 255, 255, 0.7); outline-offset: -2px; }
 .gt-key:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .gt-key.is-on { color: #2a2006; background: var(--gt-gold, #ffd36e); border-color: rgba(255, 255, 255, 0.5); }
+.gt-nav-buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .gt-key-box { position: relative; flex-shrink: 0; }
+/* 🚩 Report or remove a player (SafetyButton.jsx): above everything, including full-screen game screens */
+.gt-safety { z-index: 20010; }
+.gt-safety-backdrop { z-index: 20000; }
+.gt-safety-list { margin: 0; padding: 0; list-style: none; }
+.gt-safety-list li { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid #e6e8f0; }
+.gt-safety-name { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
 .gt-key-menu {
     position: absolute;
     top: calc(100% + 8px);

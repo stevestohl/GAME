@@ -58,7 +58,7 @@ const introLine = (room) => {
             : kicker === '⅔ of the way there!' ? 'Two thirds of the way there! On to ring three! ' : '';
     const opening = kicker === 'Final round!' ? 'Final round!' : `${ring}Round ${room.currentRound}.`;
     if (round.type === 'meme') return `${opening} Meme time! Write the funniest caption you can.`;
-    if (round.type === 'draw') return `${opening} Pictionary! ${round.drawerName}, you're drawing. Everyone else, get guessing!`;
+    if (round.type === 'draw') return `${opening} Time to draw! ${round.drawerName}, you're drawing. Everyone else, get guessing!`;
     return `${opening} Threefold! Match as many people as you can.${round.judgeName ? ` ${round.judgeName}, you're the judge.` : ''}`;
 };
 

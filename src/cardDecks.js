@@ -100,7 +100,7 @@ export const MIXUP_DECKS = [
         title: 'Core Deck',
         tag: 'The Original',
         icon: 'core',
-        description: 'Popular memes, everyday drawings and lists for any crowd.',
+        description: 'Funny pictures, everyday drawings and lists for any crowd.',
         colors: ['#93a7f0', '#3a53c4'],
     },
     {

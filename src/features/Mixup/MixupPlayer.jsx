@@ -245,7 +245,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
             );
         }
 
-        // ===================== PICTIONARY =====================
+        // ===================== DRAW IT =====================
         case 'draw': {
             if (round.drawerId === socket.id) {
                 return (

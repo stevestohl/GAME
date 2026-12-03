@@ -1,3 +1,5 @@
+import { keepGamesFriendly } from "./safety.js";
+
 // 🧹 Room janitor: keeps the server's memory clean.
 //
 // Every game keeps its rooms in memory. Without this, a room could hang around
@@ -26,8 +28,12 @@ const SWEEP_EVERY = 5 * MINUTE;
  * @param {object}   options.rooms       the game's rooms (room code -> room)
  * @param {Function} [options.isFinished] room => true when the game is over
  * @param {Function} [options.closeRoom]  (roomCode, message) => void, if the game has its own
+ * @param {Function} [options.removePlayer] (roomCode, socketId) => void, for games with no 'leaveRoom' event (see safety.js)
  */
-export function startRoomJanitor({ label, namespace, rooms, isFinished = () => false, closeRoom }) {
+export function startRoomJanitor({ label, namespace, rooms, isFinished = () => false, closeRoom, removePlayer }) {
+    // 🛟 The word filter, reporting and removing players, for this game (before its own 'connection' code runs)
+    keepGamesFriendly({ label, namespace, rooms, removePlayer });
+
     const touch = (code) => {
         const room = typeof code === 'string' ? rooms[code.trim().toUpperCase()] : null;
         if (room) room.lastActivity = Date.now();

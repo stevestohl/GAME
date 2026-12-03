@@ -55,8 +55,8 @@ export default function MixupSetup() {
                                         <span className="text-muted fw-normal small ms-2">3+ players</span>
                                     </div>
                                     <div className="small text-secondary lh-sm">
-                                        Three games under one big tent: caption a meme and vote for the funniest, draw and guess
-                                        Pictionary-style, then match your friends' answers in Threefold. Cast one extra device to the TV as the main screen.
+                                        Three games under one big tent: caption a meme and vote for the funniest, draw something
+                                        for everyone to guess, then match your friends' answers in Threefold. Cast one extra device to the TV as the main screen.
                                     </div>
                                 </Col>
                             </Row>
@@ -76,7 +76,7 @@ export default function MixupSetup() {
                     </div>
 
                     <p className="small text-muted text-center mt-2 mb-3">
-                        • {each} meme rounds &nbsp;• {each} Pictionary &nbsp;• {each} Threefold
+                        • {each} meme rounds &nbsp;• {each} drawing &nbsp;• {each} Threefold
                     </p>
 
                     {/* The decks: tap one to start */}

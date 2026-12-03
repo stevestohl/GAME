@@ -9,7 +9,6 @@
     "watch": "webpack --watch --mode development",
     "seed:lists": "node db/seedListCategories.js",
     "reshuffled:alternates": "node db/addReshuffledAlternates.js",
-    "seed:memes": "node db/seedMixupMemes.js",
     "pictionary:add": "node db/addPictionaryPrompts.js",
     "admin:owner": "node db/createOwner.js",
     "seed:jeffinitely": "node db/seedJeffinitely.js",

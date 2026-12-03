@@ -171,7 +171,8 @@ const playNext = async () => {
 };
 
 // Written blanks ("_______") are read out as the word "blank"
-const toSpokenText = (text) => String(text || '').replace(/_{2,}/g, 'blank').replace(/\s+/g, ' ').trim();
+// A word the filter starred out ("f***") is read as "bleep"
+const toSpokenText = (text) => String(text || '').replace(/_{2,}/g, 'blank').replace(/[\p{L}\p{N}@$]?\*{2,}/gu, 'bleep').replace(/\s+/g, ' ').trim();
 
 // Call this from a tap/click (e.g. the button that starts the game) so the
 // browser lets the narrator speak later without another tap.

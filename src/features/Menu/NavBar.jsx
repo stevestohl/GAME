@@ -1,6 +1,7 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
 import KeyButton from './KeyButton.jsx';
+import SafetyButton from './SafetyButton.jsx';
 import { useGameVisibility } from '../../gameVisibility.js';
 
 /**
@@ -8,8 +9,9 @@ import { useGameVisibility } from '../../gameVisibility.js';
  * Brand on the left, pill-style section switcher on the right.
  * The active section lights up in the Join Room blue.
  *
- * Links: /home (Game-Temple: every game, on a TV or just phones) and /barhome (bartending).
+ * Links: /home (Game-Temple: every game, on a TV or just phones).
  * The key at the far right is for signing in (managers and content creators).
+ * During a game, the flag beside it reports or removes a player.
  */
 
 const TempleIcon = () => (
@@ -29,17 +31,8 @@ const CastIcon = () => (
     </svg>
 );
 
-const MartiniIcon = () => (
-    <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
-        <path d="M4 5 H20 L12 13 Z" />
-        <path d="M12 13 V20 M8 20.5 H16" />
-        <path d="M15 2.5 L11 9" />
-    </svg>
-);
-
 const LINKS = [
     { id: 'home', to: '/home', label: 'Game-Temple', Icon: CastIcon },
-    { id: 'barhome', to: '/barhome', label: 'Bar Training', Icon: MartiniIcon },
 ];
 
 export default function NavBar() {
@@ -71,7 +64,10 @@ export default function NavBar() {
                         </NavLink>
                     ))}
                 </nav>
-                <KeyButton />
+                <span className="gt-nav-buttons">
+                    <SafetyButton />
+                    <KeyButton />
+                </span>
             </div>
         </header>
     );

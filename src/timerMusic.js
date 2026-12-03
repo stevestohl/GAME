@@ -829,7 +829,7 @@ export function preloadTimerTrack(trackId) {
 
 // ⚖️ While the judge reads the answers (played by id, like the lobby songs)
 export const JUDGING_TRACK = 'deliberation';
-// ✏️ While someone draws in Temple Mix Up's Pictionary
+// ✏️ While someone draws in 3 Ring Circus
 export const DRAWING_TRACK = 'doodle-dash';
 
 // ---------------------------------------------------------------------------------------------

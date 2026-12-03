@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { mixupSocket as socket } from '../../socket.js';
 
 /**
- * ✏️ Pictionary drawing for Temple Mix Up.
+ * ✏️ The drawing for Temple Mix Up.
  *   DrawingPad  -> the drawer's phone: draw with a finger, the strokes stream to the server
  *   DrawingView -> the TV (and the guessers' phones): the same drawing, appearing live
  *

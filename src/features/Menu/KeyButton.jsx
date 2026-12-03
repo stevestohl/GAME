@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getToken, onAuthChange } from '../../auth.js';
 import { adminFetch, signOut } from '../Admin/adminApi.js';
+import { isInApp } from '../../inApp.js';
 
 const KeyIcon = () => (
     <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
@@ -13,6 +14,7 @@ const KeyIcon = () => (
 /**
  * 🔑 The key at the end of the nav bar. Signed out, it goes to the sign-in at /admin. Signed in, it
  * turns gold and opens a little menu. Regular players can ignore it: nothing needs a login to play.
+ * It isn't in the iPhone app at all: the app is only for playing.
  */
 export default function KeyButton() {
     const navigate = useNavigate();
@@ -25,7 +27,7 @@ export default function KeyButton() {
 
     // Who's this? (An old token gets cleared here too, turning the key back to plain.)
     useEffect(() => {
-        if (!signedIn) { setName(''); return; }
+        if (!signedIn || isInApp) { setName(''); return; }
         adminFetch('/me').then(({ user }) => setName(user.displayName)).catch(() => {});
     }, [signedIn]);
 
@@ -37,6 +39,7 @@ export default function KeyButton() {
         return () => document.removeEventListener('pointerdown', close);
     }, [open]);
 
+    if (isInApp) return null;
     if (!signedIn) {
         return (
             <button type="button" className="gt-key" onClick={() => navigate('/admin')} aria-label="Sign in" title="Sign in">

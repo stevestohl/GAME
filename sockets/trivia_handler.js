@@ -43,7 +43,23 @@ const createRoomLogic = (socket, roomsObject, expansion, totalRounds, level) => 
 // ============================================================
 export default function registerTriviaNamespace(namespace) {
     // 🧹 Close rooms that are empty or idle
-    startRoomJanitor({ label: 'Trivia', namespace, rooms: activeRooms });
+    startRoomJanitor({
+        label: 'Trivia',
+        namespace,
+        rooms: activeRooms,
+        // 🚪 The leader removed a player (see safety.js)
+        removePlayer: (code, socketId) => {
+            const room = activeRooms[code];
+            if (!room) return;
+            room.players = room.players.filter((p) => p.id !== socketId);
+            if (room.playerAnswers) delete room.playerAnswers[socketId];
+            if (room.phase === 'QUESTION' && room.players.length && Object.keys(room.playerAnswers || {}).length >= room.players.length) {
+                room.phase = 'SCOREBOARD';
+            }
+            namespace.to(code).emit('roomUpdated', { roomCode: code, players: room.players });
+            if (room.phase) namespace.to(code).emit('roomStateUpdated', room);
+        },
+    });
 
     namespace.on('connection', (socket) => {
         console.log(`Trivia User Connected: ${socket.id}`);

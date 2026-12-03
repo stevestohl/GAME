@@ -1,15 +1,15 @@
 // 🎪 Temple Mix Up: a TV game in three blocks of rounds.
 //   1. Memes:      the TV shows a blank meme, everyone writes a caption on their phone,
 //                  then everyone votes for the funniest (not their own). Most votes wins; ties all win.
-//   2. Pictionary: one player draws on their phone, the TV shows it live, everyone else
+//   2. Draw It: one player draws on their phone, the TV shows it live, everyone else
 //                  types guesses. The first right guess wins (and the drawer scores too).
 //   3. Threefold:  the list topics from List Cast. Everyone writes up to three answers, and scores for every
 //                  other player who wrote the same thing (Listography's Threefold card, with no vote).
 //                  The answers are matched up automatically, then one player (the judge, taking turns)
 //                  checks the matches on their phone: joining answers the computer missed, splitting ones it got wrong.
 //                  No clock on the judge: they take as long as they need (the room waits for them).
-// 9, 12 or 15 rounds: an equal number of each, played in blocks (all memes, then Pictionary, then Threefold).
-// Memes come from Imgflip's popular blank templates and Pictionary prompts from MongoDB; both cycle
+// 9, 12 or 15 rounds: an equal number of each, played in blocks (all memes, then Draw It, then Threefold).
+// Memes are our own drawings (db/memeArt.js) and pictures admins add; drawing prompts are in MongoDB. Both cycle
 // (least-used first) so they don't repeat until every one has been played. Room codes start with "M".
 //
 // Round flow:  intro (the round's title card)

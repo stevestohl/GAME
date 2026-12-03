@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
 
-// 🖼️ A blank meme template for Temple Mix Up's meme rounds (collection `mixupmemes`).
-// Copied from Imgflip's list of the 100 most popular templates by `npm run seed:memes`
-// (safe to re-run any time to pick up new popular memes), or added by admins, whose pictures live in
-// our Cloudinary account (db/pictureStore.js). The TV shows the picture straight from its link, with
-// the players' captions drawn on top by the game.
+// 🖼️ A meme picture for 3 Ring Circus's meme rounds (collection `mixupmemes`), added by an admin. The pictures live
+// in our Cloudinary account (db/pictureStore.js). The TV shows the picture straight from its link, with
+// the players' captions drawn on top by the game. Most memes are our own drawings instead (db/memeArt.js).
+//
+// The ones with source 'imgflip' were copied from Imgflip's list of popular memes. They're never played now
+// (db/drawMixup.js): we don't own those pictures. Only add pictures you made or have the right to use.
 //
 // Memes cycle: every meme is used once before any comes back, by picking the least-used ones
 // first. `timesUsed` and `lastUsedAt` go up each time a meme is played in a round.
@@ -18,8 +19,8 @@ const MixupMemeSchema = new mongoose.Schema({
     width: { type: Number },
     height: { type: Number },
     boxCount: { type: Number },                  // how many text boxes the meme normally has (for reference)
-    imgflipId: { type: String, index: true },    // Imgflip's id, so re-seeding updates instead of duplicating
-    source: { type: String, default: 'imgflip' },
+    imgflipId: { type: String, index: true },    // on the old Imgflip ones
+    source: { type: String, default: 'admin' },
     active: { type: Boolean, default: true },
     timesUsed: { type: Number, default: 0 },
     lastUsedAt: { type: Date },

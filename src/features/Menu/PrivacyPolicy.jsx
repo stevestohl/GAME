@@ -5,7 +5,8 @@ import { Link } from 'react-router-dom';
 /**
  * 🔒 The privacy policy (game-temple.org/privacy), for the site and the iPhone app.
  * Keep it true to the code: what's saved is PromptAnswer, TriviaAnswer and ReshuffledPromptVote
- * (db/recordPromptRound.js, sockets/triviacast_handler.js), plus the browser's local storage keys.
+ * (db/recordPromptRound.js, sockets/triviacast_handler.js), SafetyReport and BlockedDevice (sockets/safety.js),
+ * plus the browser's local storage keys. Voices: controllers/tts_controller.js (ElevenLabs) and src/voice.js.
  * Update the date when the wording changes.
  */
 const CONTACT = 'stevestohl@yahoo.com';
@@ -17,7 +18,7 @@ export default function PrivacyPolicy() {
                 <Card.Header className="main-card-header">PRIVACY</Card.Header>
                 <Card.Body className="gt-privacy text-start">
                     <h1>Privacy Policy</h1>
-                    <p className="gt-privacy-date">Last updated November 7, 2026</p>
+                    <p className="gt-privacy-date">Last updated December 3, 2026</p>
 
                     <p>
                         Game Temple is a set of party games at game-temple.org and in the Game Temple iPhone app.
@@ -33,6 +34,10 @@ export default function PrivacyPolicy() {
                         <li>
                             Your moves in a game: cards you play, answers you type, lists, captions, drawings, trivia answers and votes.
                             These go to the game server and are shown to the other players in your room, as the game needs.
+                            Offensive words in names and typed answers are blocked or starred out.
+                        </li>
+                        <li>
+                            In games with a narrator, the lines read out loud can include nicknames and answers (see Services we use).
                         </li>
                     </ul>
 
@@ -46,11 +51,17 @@ export default function PrivacyPolicy() {
                     <p>
                         Everything else, like lists, drawings, meme captions and scores in other games, is kept only while your room is open.
                     </p>
+                    <p>
+                        If someone reports a player, we save the report: the game and room code, the reason and any note, both nicknames,
+                        what the reported player last typed in that room, and both phones' random IDs. If we block a phone for breaking the
+                        rules, we keep its random ID and nickname for as long as it's blocked.
+                    </p>
 
                     <h2>On your device</h2>
                     <p>
                         The site saves a few things in your browser's storage so you can rejoin a game after a refresh: a random player ID,
-                        your nickname, a game session code, and settings such as whether the music is muted. There are no advertising cookies.
+                        your nickname, a game session code, a random ID for this phone (used only for reports, and to keep removed or blocked players out),
+                        and settings such as whether the music is muted. There are no advertising cookies.
                     </p>
 
                     <h2>What we don't do</h2>
@@ -62,12 +73,17 @@ export default function PrivacyPolicy() {
 
                     <h2>Services we use</h2>
                     <ul>
-                        <li>Render hosts the website and game server, and a hosted MongoDB database stores the round records.</li>
-                        <li>Pictures in some games, like memes, load from Cloudinary or Imgflip.</li>
+                        <li>iFastNet hosts the website, Render hosts the game server, and a hosted MongoDB database stores the round records and reports.</li>
+                        <li>
+                            ElevenLabs makes the narrator's voice. The line to read is sent from our server, and it can include nicknames and
+                            answers players typed. It isn't sent your player ID or your device's address. When ElevenLabs isn't available,
+                            your own device's built-in voice reads the line instead.
+                        </li>
+                        <li>Some pictures, like the ones added to the meme game, load from Cloudinary.</li>
                     </ul>
                     <p>
-                        Like any website, these services see your device's IP address and browser type when it connects,
-                        and may keep standard logs for security and troubleshooting.
+                        Like any website, the services your device connects to (iFastNet, Render and Cloudinary) see its IP address and
+                        browser type, and may keep standard logs for security and troubleshooting.
                     </p>
 
                     <h2>The iPhone app</h2>
@@ -80,6 +96,12 @@ export default function PrivacyPolicy() {
                     <p>
                         Game Temple is for general audiences and isn't directed at children under 13. We don't knowingly collect personal
                         information from children. If you think a child has shared personal information in a game, email us and we'll delete it.
+                    </p>
+
+                    <h2>Reporting a player</h2>
+                    <p>
+                        During a game, tap the flag at the top of your phone to report a player. The first player to join can also remove
+                        someone from the room. You can email us about a player too.
                     </p>
 
                     <h2>Deleting your answers</h2>

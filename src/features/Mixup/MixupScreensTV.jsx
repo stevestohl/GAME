@@ -1,3 +1,4 @@
+import { memePicture } from './memeArt.js';
 import React, { useEffect, useRef, useState } from 'react';
 import { Button, ProgressBar } from 'react-bootstrap';
 import { mixupSocket as socket } from '../../socket.js';
@@ -14,7 +15,7 @@ import '../../styles/mixup.css';
 export const MIXUP_RULES_NARRATION = [
     "Welcome, one and all, to the Three Ring Circus! Three rings, three games.",
     "In ring one, memes. Write the funniest caption on your phone, then vote for your favorite.",
-    "In ring two, Pictionary. One player draws, and everyone else races to guess. The first right guess scores, and so does the artist.",
+    "In ring two, Draw It. One player draws, and everyone else races to guess. The first right guess scores, and so does the artist.",
     "And in ring three, Threefold. Write three answers on your phone, and score for every player who matches you. A judge checks the matches.",
     "On with the show!",
 ];
@@ -72,7 +73,7 @@ export function MemeImage({ meme, caption, className = '' }) {
     if (!meme) return null;
     return (
         <div className={`mx-meme ${className}`}>
-            <img src={meme.url} alt={meme.name} className="mx-meme-img" />
+            <img src={memePicture(meme.url)} alt={meme.name} className="mx-meme-img" />
             {caption && <div className="mx-meme-caption">{caption}</div>}
         </div>
     );
@@ -266,7 +267,7 @@ export function MemeTV({ room }) {
 }
 
 // ======================================================================================
-// ✏️ Pictionary: the live drawing, then the answer
+// ✏️ Draw It: the live drawing, then the answer
 // ======================================================================================
 export function DrawTV({ room }) {
     const round = room.round;

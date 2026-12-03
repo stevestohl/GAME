@@ -1,15 +1,8 @@
 import React from 'react'
 import { Route, Routes, Navigate } from 'react-router-dom'
-import EmployeeList from './features/Employee/EmployeeList.jsx'
-import EmployeeReport from './features/Employee/EmployeeReport.jsx'
-import EmployeeEdit from './features/Employee/EmployeeEdit.jsx'
-import Flashcards from './features/Flashcards/Flashcards.jsx'
-import FlashcardsList from './features/Flashcards/FlashcardsList.jsx'
-import FlashcardGame from './features/Flashcards/FlashcardGame.jsx'
 
 // --- Menu Imports ---
 import GameCastHome from './features/Menu/GameCastHome.jsx'
-import BarHome from './features/Menu/BarHome.jsx'
 
 // --- Game Imports ---
 import Prompt2GameManager from './features/Prompt2/Prompt2GameManager.jsx'
@@ -61,7 +54,10 @@ export default function Contents() {
             <Route path="/home" element={<GameCastHome />} />
             {/* The old Game-Temple page: its games are on the one menu now (the phone versions start from their setup screens) */}
             <Route path="/temple" element={<Navigate replace to="/home" />} />
-            <Route path="/barhome" element={<BarHome />} />
+            {/* Bar Training moved to topcake.party (its old pages go to the menu) */}
+            {['/barhome', '/flashcards', '/flashcardsList', '/flashcardGame', '/employees', '/report'].map((path) => (
+                <Route key={path} path={path} element={<Navigate replace to="/home" />} />
+            ))}
             <Route path="/join" element={<UniversalJoinScreen />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/credits" element={<Credits />} />
@@ -72,11 +68,6 @@ export default function Contents() {
             <Route path="/trivia" element={<TriviaManager />} />
             <Route path="/trivia-create" element={<Navigate replace to="/triviacast-decks?play=phones" />} />
             
-            {/* Flashcard & Tools Routes */}
-            <Route path="/flashcards" element={<Flashcards />} />
-            <Route path="/flashcardsList" element={<FlashcardsList />} />
-            <Route path="/flashcardGame" element={<FlashcardGame />} />
-
             {/* Manager Routes */}
             <Route path="/prompt2" element={<Prompt2GameManager />} />
             <Route path="/prompt2-create" element={<Navigate replace to="/couchcast-decks?play=phones" />} />
@@ -116,11 +107,6 @@ export default function Contents() {
             {/* NEW: Mobile Player Join Route via QR Code */}
             <Route path="/play" element={<CouchCastManager />} />
 
-            {/* Employee Management Routes */}
-            <Route path="/employees" element={<EmployeeList />} />
-            <Route path="/edit/:id" element={<EmployeeEdit />} />
-            <Route path="/report" element={<EmployeeReport />} />
-            
             <Route path="/" element={<Navigate replace to="/home" />} />
             
             {/* Catch-All 404 Route */}

@@ -16,6 +16,7 @@ import TicTacToeTile from '../TicTacToe/TicTacToeTile.jsx';
 import GameRow from './GameRow.jsx';
 import CastPartyScene from './CastPartyScene.jsx';
 import { useGameVisibility } from '../../gameVisibility.js';
+import { isInApp } from '../../inApp.js';
 import burglarEmpty from '../../assets/logos/Burglar_Alone.png';
 import burglarWithButton from '../../assets/logos/Burglar_with_Button.png';
 
@@ -86,13 +87,14 @@ const CONNECTIONS = [
     {
         id: 'app',
         label: 'iPhone app',
-        badge: 'Testing',
+        badge: isInApp ? null : 'Soon',
         intro: 'One iPhone does it all: the game goes on the TV, and your phone stays yours to play on.',
         steps: [
             {
                 icon: 'getApp',
-                title: 'Get the Game Temple app',
-                text: "Our iPhone app is in testing: testers get it through Apple's TestFlight app. It's coming to the App Store.",
+                ...(isInApp
+                    ? { title: 'Open the Game Temple app', text: "You're in it! Keep it open while you play." }
+                    : { title: 'Get the Game Temple app', text: "It's coming soon to the App Store for iPhone." }),
             },
             {
                 icon: 'mirror',
@@ -115,7 +117,7 @@ const CONNECTIONS = [
             {
                 icon: 'mirror',
                 title: 'Mirror a spare device',
-                text: 'Screen-mirror an extra phone or tablet to your TV: AirPlay on iPhone and iPad, Chromecast or Smart View on Android.',
+                text: 'Mirror an extra phone or tablet to your TV: use AirPlay on an iPhone or iPad, or your device\'s own screen mirroring.',
             },
             {
                 icon: 'choose',
@@ -133,12 +135,12 @@ const CONNECTIONS = [
             {
                 icon: 'laptop',
                 title: 'Connect a computer',
-                text: 'Plug a laptop into the TV with an HDMI cable, or mirror it: AirPlay from a Mac, or Cast from Chrome.',
+                text: 'Plug a laptop into the TV with an HDMI cable, or mirror its screen (AirPlay from a Mac).',
             },
             {
                 icon: 'choose',
                 title: 'Choose a game',
-                text: 'Go to game-temple.org, pick a game and start it. Full screen looks best (F11, or Control-Command-F on a Mac).',
+                text: 'Go to game-temple.org, pick a game and start it. Full screen looks best.',
             },
             INVITE_STEP,
         ],
@@ -170,7 +172,7 @@ const CONNECTION_ICONS = {
 
 // Which tab opens first: the app tab inside the app, the computer tab on a computer, else a spare device
 const firstConnection = () => {
-    if (typeof navigator !== 'undefined' && /GameTempleApp/.test(navigator.userAgent)) return 'app';
+    if (isInApp) return 'app';
     if (typeof window !== 'undefined' && window.matchMedia?.('(pointer: fine)').matches) return 'computer';
     return 'device';
 };
@@ -242,7 +244,7 @@ const GAME_ROWS = [
     },
     {
         id: 'mixup', title: '3 Ring Circus', players: '3+ players', to: '/mixup-setup', label: 'Set up a 3 Ring Circus game',
-        description: "Three games under one big tent: caption a meme and vote for the funniest, draw and guess Pictionary-style, then match your friends' answers.",
+        description: "Three games under one big tent: caption a meme and vote for the funniest, draw something for everyone to guess, then match your friends' answers.",
         tile: <MixupTile />,
     },
     {

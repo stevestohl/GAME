@@ -49,12 +49,46 @@ const createRoomLogic = (socket, roomsObject, playerName, expansion, totalRounds
 };
 
 export default function registerPrompt2Namespace(promptNS) {
+    // Everyone but the judge has answered: the judge's turn
+    const judgeIfEveryoneAnswered = (roomCode, room) => {
+        const regularPlayers = Object.keys(room.players).filter(id => id !== room.hostId);
+        if (!regularPlayers.length || !regularPlayers.every(id => room.players[id].hasSubmitted)) return;
+        room.gameState = 'judging';
+        const anonymousSubmissions = regularPlayers.map(id => ({
+            playerId: id,
+            answer: room.players[id].currentAnswer
+        })).sort(() => Math.random() - 0.5);
+
+        promptNS.to(roomCode).emit('start_judging', {
+            gameState: room.gameState,
+            submissions: anonymousSubmissions
+        });
+    };
+
+    // 🚪 The leader removed a player (see safety.js)
+    const removePlayer = (roomCode, socketId) => {
+        const room = activePrompt2Rooms[roomCode];
+        if (!room?.players[socketId] || socketId === room.hostId) return;
+        delete room.players[socketId];
+        room.currentHostIndex = Math.max(0, Object.keys(room.players).indexOf(room.hostId));   // whose turn it is hasn't changed
+        if (room.gameState === 'writing') judgeIfEveryoneAnswered(roomCode, room);
+        promptNS.to(roomCode).emit('room_updated', room);
+    };
+    // Why this player can't be removed right now, if they can't
+    removePlayer.canRemove = (roomCode, socketId) => {
+        const room = activePrompt2Rooms[roomCode];
+        if (socketId === room?.hostId) return "They're the judge right now. You can remove them after this round.";
+        if (room?.gameState === 'judging') return 'You can remove them once the judge has picked an answer.';
+        return null;
+    };
+
     // 🧹 Close rooms that are empty, finished or idle
     startRoomJanitor({
         label: 'Prompt 2',
         namespace: promptNS,
         rooms: activePrompt2Rooms,
         isFinished: (room) => room.gameState === 'scoreboard',
+        removePlayer,
     });
 
     promptNS.on('connection', (socket) => {
@@ -190,21 +224,7 @@ export default function registerPrompt2Namespace(promptNS) {
                 player.hasSubmitted = true;
                 player.answeredAt = Date.now();
                 
-                const regularPlayers = Object.keys(room.players).filter(id => id !== room.hostId);
-                const allSubmitted = regularPlayers.every(id => room.players[id].hasSubmitted);
-                
-                if (allSubmitted) {
-                    room.gameState = 'judging';
-                    const anonymousSubmissions = regularPlayers.map(id => ({
-                        playerId: id, 
-                        answer: room.players[id].currentAnswer
-                    })).sort(() => Math.random() - 0.5); 
-                    
-                    promptNS.to(roomCode).emit('start_judging', {
-                        gameState: room.gameState,
-                        submissions: anonymousSubmissions
-                    });
-                }
+                judgeIfEveryoneAnswered(roomCode, room);
                 promptNS.to(roomCode).emit('room_updated', room);
             }
         });
