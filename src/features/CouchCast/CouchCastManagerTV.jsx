@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Alert, Spinner } from 'react-bootstrap';
 import { couchCastSocket as socket } from "../../socket";
@@ -29,6 +29,7 @@ import CouchCastPlayerSetup from './CouchCastPlayerSetup.jsx';
 import { fillBlank } from './fillBlank.js';
 import { scoreRecap, NEXT_UP_LINES } from '../../scoreRecap.js';
 import { FINALE_DRUMROLL_MS } from './CouchCastFinale.jsx';
+import { WINNER_DRUMROLL_MS, WINNER_VOICE_MS } from './winnerTiming.js';
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import CouchCastCredits, { crewThemeFor } from './CouchCastCredits.jsx';
 import CouchCastRoundIntro from './CouchCastRoundIntro.jsx';
@@ -138,6 +139,7 @@ export default function CouchCastManager() {
             totalRounds: roomData.totalRounds,
         });
     }, [gameState, roomData, roundResults, round]);
+    const isPausedRef = useRef(false);   // (for lines that are said a moment after their screen appears)
     useEffect(() => {
         // The screen changed: stop whatever was being said
         stopVoice();
@@ -180,9 +182,16 @@ export default function CouchCastManager() {
             const { playerName, answer } = roundResults.winningSubmission;
             // Read the whole card: the prompt with the winning answer in the blank
             const { sentence } = fillBlank(currentPrompt, answer);
-            speak([VOICE_WINNER_INTRO, `${sentence} That one came from ${playerName}!`], code);
+            const reading = `${sentence} That one came from ${playerName}!`;
+            // "And the winner is...", a drum roll, and the answer slams in (CouchCastWinnerRevealTV.jsx). Then they read it.
+            preloadVoice(reading, code);
+            speak(VOICE_WINNER_INTRO, code);
+            const timer = setTimeout(() => {
+                if (!isPausedRef.current) speak(reading, code);
+            }, WINNER_DRUMROLL_MS + WINNER_VOICE_MS);
             // Get the next judge's line ready while the confetti falls
             if (!roundResults.isGameOver && roundResults.nextHostName) preloadVoice(vibeLine(roundResults.nextHostName), code);
+            return () => clearTimeout(timer);
         } else if (voiceMoment.startsWith('scores')) {
             // ⏭️ The scores, then what comes next ("It's half time!"), then straight on to the next round.
             // (No voice at all: give everyone a few seconds to read the scoreboard instead.)
@@ -244,6 +253,7 @@ export default function CouchCastManager() {
 
     // ⏸️ The caster can pause a running game: the server stops every clock, the phones show "Paused"
     const isPaused = !!roomData?.isPaused;
+    isPausedRef.current = isPaused;
     const canPause = ['round_intro', 'prompt_selection', 'writing', 'judging', 'winner_reveal'].includes(gameState)
         || (gameState === 'scoreboard' && !roundResults?.isGameOver);
     const handleTogglePause = () => socket.emit('set_paused', { roomCode: roomData?.roomCode, paused: !isPaused });
@@ -428,6 +438,8 @@ export default function CouchCastManager() {
                         endTime={roomData.endTime} 
                         players={playersArray} 
                         hostId={roomData.hostId} 
+                        crewTheme={crewTheme}
+                        isPaused={isPaused}
                     />
                 );
 
@@ -450,6 +462,7 @@ export default function CouchCastManager() {
                         winningSubmission={roundResults?.winningSubmission} // 👈 AND PASSED IT HERE
                         nextHostName={roundResults?.nextHostName} 
                         isGameOver={roundResults?.isGameOver} 
+                        isPaused={isPaused}
                     />
                 );
 

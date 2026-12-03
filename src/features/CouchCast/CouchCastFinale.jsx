@@ -59,8 +59,11 @@ export function ChampionBanner({ champions }) {
 // 🎆 Fireworks: rockets shoot up from the bottom and burst into sparks that fall and fade
 const COLORS = ['#ffd700', '#ff4d6d', '#4dabf7', '#69db7c', '#f783ac', '#ffa94d', '#ffffff', '#b197fc'];
 
-export function Fireworks({ durationMs = 14000 }) {
+// `onBurst(x)`: one just went off (x from 0, the left edge, to 1)
+export function Fireworks({ durationMs = 14000, onBurst }) {
     const canvasRef = useRef(null);
+    const onBurstRef = useRef(onBurst);
+    onBurstRef.current = onBurst;
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -98,6 +101,7 @@ export function Fireworks({ durationMs = 14000 }) {
         };
 
         const burst = (rocket) => {
+            onBurstRef.current?.(rocket.x / width);
             const count = 70 + Math.floor(Math.random() * 50);
             const speed = Math.min(width, height) * (0.35 + Math.random() * 0.2);
             const second = Math.random() < 0.4 ? COLORS[Math.floor(Math.random() * COLORS.length)] : rocket.color;

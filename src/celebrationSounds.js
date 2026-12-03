@@ -4,6 +4,7 @@
 
 import { getAudioContext } from './chime.js';
 import { isMusicMuted, onMusicMuteChange } from './musicMute.js';
+import { onVoiceChange } from './voice.js';
 
 const midi = (note) => 440 * Math.pow(2, (note - 69) / 12);
 
@@ -167,6 +168,182 @@ export function playCelebration(seconds = 3) {
         osc.start(w);
         osc.stop(w + 0.55);
     });
+}
+
+// 🏆 Couch Cast's round winner: a burst of quick sounds that follow the TV's screen (CouchCastWinnerRevealTV.jsx,
+// timed by winnerTiming.js): a short drum roll with a riser, BOOM, a quick fanfare and a sparkle, a pop and a party
+// horn when the name comes up, a tick for every few points, then ka-ching, with a crowd and firework pops on top.
+const ROUND_WIN_VOLUME = 0.85;
+const ROUND_WIN_DUCKED = 0.35;   // how much is left while the narrator's talking
+
+const ring = (ctx, out, t, freq, { type = 'triangle', vol = 0.12, decay = 0.3, to = null } = {}) => {
+    const osc = ctx.createOscillator();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t + decay);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(vol, t + 0.008);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(t);
+    osc.stop(t + decay + 0.03);
+    return osc;
+};
+
+// 🥳 One toot on a party blower: a buzzy reed that unrolls (its pitch climbs) and rolls back up
+const toot = (ctx, out, t, length) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(300, t);
+    osc.frequency.linearRampToValueAtTime(372, t + length * 0.6);
+    osc.frequency.linearRampToValueAtTime(330, t + length);
+    const reed = ctx.createBiquadFilter();
+    reed.type = 'bandpass';
+    reed.frequency.setValueAtTime(1300, t);
+    reed.Q.setValueAtTime(1.6, t);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.exponentialRampToValueAtTime(0.2, t + 0.03);
+    gain.gain.setValueAtTime(0.2, t + length - 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
+    osc.connect(reed);
+    reed.connect(gain);
+    gain.connect(out);
+    osc.start(t);
+    osc.stop(t + length + 0.03);
+};
+
+/** Queues the whole thing up, starting at `start` (its own function so it can be recorded and measured) */
+export function scheduleRoundWin(ctx, out, start, { roll, name, points, count }) {
+    // 🥁 The roll, getting quicker and louder, with something rising underneath it
+    let t = start;
+    while (t < start + roll - 0.04) {
+        const progress = (t - start) / roll;
+        noise(ctx, out, t, { vol: 0.22 + progress * 0.5, decay: 0.07, freq: 1700 + progress * 1400, q: 0.5 });
+        t += 0.06 - progress * 0.027;
+    }
+    const riser = ctx.createOscillator();
+    riser.type = 'sawtooth';
+    riser.frequency.setValueAtTime(110, start);
+    riser.frequency.exponentialRampToValueAtTime(880, start + roll);
+    const dark = ctx.createBiquadFilter();
+    dark.type = 'lowpass';
+    dark.frequency.setValueAtTime(300, start);
+    dark.frequency.exponentialRampToValueAtTime(3000, start + roll);
+    const riserGain = ctx.createGain();
+    riserGain.gain.setValueAtTime(0.0001, start);
+    riserGain.gain.exponentialRampToValueAtTime(0.02, start + roll * 0.4);
+    riserGain.gain.exponentialRampToValueAtTime(0.13, start + roll - 0.03);
+    riserGain.gain.exponentialRampToValueAtTime(0.0001, start + roll);
+    riser.connect(dark);
+    dark.connect(riserGain);
+    riserGain.connect(out);
+    riser.start(start);
+    riser.stop(start + roll + 0.02);
+
+    // 💥 BOOM, crash, and da-da-DAAA
+    const hit = start + roll;
+    kick(ctx, out, hit, 0.5);
+    ring(ctx, out, hit, 90, { type: 'sine', vol: 0.3, decay: 0.9, to: 32 });
+    noise(ctx, out, hit, { vol: 0.26, decay: 1.6, type: 'highpass', freq: 5000, q: 0.4 });
+    noise(ctx, out, hit, { vol: 0.34, decay: 0.16, freq: 900, q: 0.5 });
+    [[0, 0.09, [60, 64, 67, 72]], [0.14, 0.09, [60, 64, 67, 72]], [0.28, 0.55, [65, 69, 72, 77]], [0.9, 0.6, [67, 72, 76, 84]]]
+        .forEach(([at, length, notes]) => notes.forEach((n) => horn(ctx, out, hit + at, n, length, 0.055)));
+    kick(ctx, out, hit + 0.28, 0.4);
+    // ✨ A sparkle running up over the top
+    [84, 88, 91, 96, 100, 103].forEach((n, i) => ring(ctx, out, hit + 0.3 + i * 0.055, midi(n), { vol: 0.09, decay: 0.28 }));
+
+    // 🎈 The name: a whoosh and a pop, then toot-TOOOT
+    const pop = hit + name;
+    const whoosh = noise(ctx, out, pop - 0.2, { vol: 0.14, attack: 0.18, decay: 0.08, freq: 600, q: 1.2 });
+    whoosh.filter.frequency.exponentialRampToValueAtTime(3600, pop);
+    ring(ctx, out, pop, 260, { type: 'sine', vol: 0.45, decay: 0.09, to: 1050 });
+    toot(ctx, out, pop + 0.12, 0.13);
+    toot(ctx, out, pop + 0.3, 0.36);
+
+    // 🔢 The points: a quick tick for every ten, climbing, then ka-ching
+    const ticks = 10;
+    for (let i = 0; i < ticks; i++) {
+        ring(ctx, out, hit + points + (i / ticks) * count, 620 * 2 ** (i / 8), { type: 'square', vol: 0.08, decay: 0.06 });
+    }
+    const ching = hit + points + count;
+    noise(ctx, out, ching - 0.07, { vol: 0.22, decay: 0.04, type: 'highpass', freq: 3000, q: 0.7 });
+    noise(ctx, out, ching, { vol: 0.16, decay: 0.1, freq: 5200, q: 2 });
+    [2217, 2794, 4186].forEach((freq) => ring(ctx, out, ching, freq, { type: 'sine', vol: 0.11, decay: 0.9 }));
+    kick(ctx, out, ching, 0.4);
+
+    // 📣 The crowd: a quick roar, clapping, and a couple of whistles
+    const crowd = noise(ctx, out, hit + 0.08, { vol: 0.3, attack: 0.4, hold: 2.2, decay: 2.8, freq: 1100, q: 0.4 });
+    const wobble = ctx.createOscillator();
+    const depth = ctx.createGain();
+    wobble.frequency.setValueAtTime(5, hit);
+    depth.gain.setValueAtTime(250, hit);
+    wobble.connect(depth);
+    depth.connect(crowd.filter.frequency);
+    wobble.start(hit);
+    wobble.stop(hit + 5.6);
+    for (let i = 0; i < 150; i++) {
+        const at = Math.random() ** 1.3 * 5;
+        noise(ctx, out, hit + 0.2 + at, { vol: (0.15 + Math.random() * 0.3) * (1 - at / 6), decay: 0.03 + Math.random() * 0.03, freq: 1100 + Math.random() * 2400, q: 1.1 });
+    }
+    [0.45, 2.3].forEach((at) => {
+        ring(ctx, out, hit + at, 1800, { type: 'sine', vol: 0.05, decay: 0.16, to: 2600 });
+        ring(ctx, out, hit + at + 0.15, 2600, { type: 'sine', vol: 0.05, decay: 0.3, to: 1500 });
+    });
+}
+
+/**
+ * 🏆 Starts the round winner's sounds. Times are in seconds: how long the drum `roll` lasts, then (counted from the end
+ * of it) when the `name` and the `points` come up, and how long the points `count`.
+ * Returns { pop, stop }: `pop(pan)` is one firework going off (-1 left to 1 right), `stop()` fades everything out.
+ */
+export function playRoundWin(timing) {
+    const output = startOutput();
+    if (!output) return { pop: () => {}, stop: () => {} };
+    const { ctx, out } = output;
+    // Everything lands at once here, so a limiter keeps it from distorting on a TV's speakers
+    const limiter = ctx.createDynamicsCompressor();
+    limiter.threshold.value = -8;
+    limiter.ratio.value = 12;
+    limiter.attack.value = 0.003;
+    limiter.release.value = 0.15;
+    limiter.connect(out);
+
+    let talking = false;
+    let stopped = false;
+    const level = () => (isMusicMuted() ? 0.0001 : ROUND_WIN_VOLUME * (talking ? ROUND_WIN_DUCKED : 1));
+    const follow = () => { if (!stopped) out.gain.setTargetAtTime(level(), ctx.currentTime, 0.06); };
+    out.gain.setValueAtTime(level(), ctx.currentTime);
+    const stopWatchingMute = onMusicMuteChange(follow);
+    const stopListening = onVoiceChange((speaking) => { talking = speaking; follow(); });
+
+    scheduleRoundWin(ctx, limiter, ctx.currentTime + 0.03, timing);
+
+    return {
+        pop: (pan = 0) => {
+            if (stopped) return;
+            const t = ctx.currentTime + 0.01;
+            const side = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
+            if (side.pan) side.pan.setValueAtTime(Math.max(-1, Math.min(1, pan)), t);
+            side.connect(limiter);
+            kick(ctx, side, t, 0.18);
+            noise(ctx, side, t, { vol: 0.4, decay: 0.16, freq: 700 + Math.random() * 500, q: 0.6 });
+            for (let i = 0; i < 7; i++) {
+                noise(ctx, side, t + 0.08 + Math.random() * 0.45, { vol: 0.08 + Math.random() * 0.12, decay: 0.03, type: 'highpass', freq: 3500, q: 0.8 });
+            }
+        },
+        stop: () => {
+            if (stopped) return;
+            stopped = true;
+            stopWatchingMute();
+            stopListening();
+            out.gain.cancelScheduledValues(ctx.currentTime);
+            out.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.12);
+            setTimeout(() => out.disconnect(), 1200);
+        },
+    };
 }
 
 // 🔊 Trivia Cast's reveal: sounds for how the wrong answers leave (TriviaCastScreensTV.jsx, whose timings

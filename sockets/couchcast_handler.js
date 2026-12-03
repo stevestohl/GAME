@@ -85,6 +85,9 @@ const JUDGING_TIME_LIMIT = 30 * 1000;
 // Extra moment after the clock hits zero, so a last-second tap from the judge still counts
 const JUDGING_GRACE = 1 * 1000;
 
+// How long the winning answer is up: the TV's drum roll (src/features/CouchCast/winnerTiming.js), then about 10 seconds
+const WINNER_TIME = 12 * 1000;
+
 // How long the judge has to pick a prompt (the phone and TV count down 15s; the extra
 // moment lets the judge's own phone make the pick first). After that the server picks.
 const PROMPT_TIME_LIMIT = 15 * 1000;
@@ -480,7 +483,7 @@ export default function registerCCNamespace(CCNS) {
         // THE AUTOMATIC TV TIMERS
         // ==========================================
         
-        // TIMER 1: After 10 seconds of laughing at the winner... show the Scoreboard!
+        // TIMER 1: After 12 seconds (a drum roll, then laughing at the winner)... show the Scoreboard!
         setRoomTimer(room, () => {
             if (activeCCRooms[roomCode] !== room) return; // room was closed in the meantime
             room.gameState = 'scoreboard';
@@ -496,7 +499,7 @@ export default function registerCCNamespace(CCNS) {
             } 
             // If the game IS over, we just stay on the scoreboard permanently!
             
-        }, 10000); // 10 seconds looking at the winning answer (add fireworks here on the frontend!)
+        }, WINNER_TIME); // the drum roll, then about 10 seconds looking at the winning answer
     };
 
     // --- HELPER: Nobody submitted an answer, so skip judging and keep the game going ---

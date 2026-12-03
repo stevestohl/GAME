@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { Card, ProgressBar, Spinner } from 'react-bootstrap';
+import WritingScene from './WritingScene.jsx';
 
-export default function CouchCastWritingTV({ currentPrompt, endTime, players, hostId, defaultDuration = 60 }) {
+export default function CouchCastWritingTV({ currentPrompt, endTime, players, hostId, defaultDuration = 60, crewTheme = 'core', isPaused = false }) {
     const [timeLeft, setTimeLeft] = useState(defaultDuration);
     const [totalTime, setTotalTime] = useState(defaultDuration);
     const [isPortrait, setIsPortrait] = useState(false);
@@ -106,7 +107,7 @@ export default function CouchCastWritingTV({ currentPrompt, endTime, players, ho
             </div>
 
             {/* Players Writing: small name tags that wrap, so a whole room fits on a landscape phone */}
-            <div className="w-100 flex-grow-1 overflow-auto custom-scrollbar my-2 px-3 pb-2" style={{ maxWidth: '1000px', minHeight: 0 }}>
+            <div className="cc-writer-tags w-100 overflow-auto custom-scrollbar my-2 px-3 pb-2" style={{ maxWidth: '1000px' }}>
                 <div className="d-flex flex-wrap justify-content-center align-content-start gap-2">
                     {activeWriters.map(player => (
                         <Card 
@@ -127,6 +128,16 @@ export default function CouchCastWritingTV({ currentPrompt, endTime, players, ho
                         </Card>
                     ))}
                 </div>
+            </div>
+
+            {/* 🎭 The crew, trying to come up with something too, along the bottom of the screen */}
+            <div className="cc-writing-scene">
+                <WritingScene
+                    theme={crewTheme}
+                    answered={activeWriters.filter((p) => p.hasSubmitted).length}
+                    hurry={timeLeft <= 10}
+                    paused={isPaused}
+                />
             </div>
         </div>
     );

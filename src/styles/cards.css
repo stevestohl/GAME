@@ -1415,6 +1415,9 @@
     --gt-bg-vignette: rgba(4, 28, 18, 0.5);
 }
 
+/* 🛋️ Couch Cast's backgrounds (all four decks) move a little faster than the rest of the site's */
+.gt-bg.theme-couchcast, .gt-bg.theme-halloween, .gt-bg.theme-holiday, .gt-bg.theme-jeffinitely { --gt-bg-speed: 1.5; }
+
 /* Soft drifting light */
 .gt-blob {
     position: absolute;
@@ -1427,21 +1430,21 @@
     width: 55vmax; height: 55vmax;
     top: -20vmax; left: -15vmax;
     background: radial-gradient(circle, var(--gt-blue-300), transparent 65%);
-    animation: gt-blob-a 46s ease-in-out infinite alternate;
+    animation: gt-blob-a calc(46s / var(--gt-bg-speed, 1)) ease-in-out infinite alternate;
 }
 .gt-blob.b2 {
     width: 45vmax; height: 45vmax;
     bottom: -18vmax; right: -12vmax;
     background: radial-gradient(circle, var(--gt-ice), transparent 65%);
     opacity: 0.35;
-    animation: gt-blob-b 58s ease-in-out infinite alternate;
+    animation: gt-blob-b calc(58s / var(--gt-bg-speed, 1)) ease-in-out infinite alternate;
 }
 .gt-blob.b3 {
     width: 35vmax; height: 35vmax;
     top: 35%; left: 40%;
     background: radial-gradient(circle, var(--gt-bg-accent, #7f6cf0), transparent 65%);
     opacity: 0.3;
-    animation: gt-blob-a 64s ease-in-out infinite alternate-reverse;
+    animation: gt-blob-a calc(64s / var(--gt-bg-speed, 1)) ease-in-out infinite alternate-reverse;
 }
 @keyframes gt-blob-a {
     0%   { transform: translate(0, 0) scale(1); }
@@ -1455,7 +1458,7 @@
 /* Floating outlined icons */
 .gt-floater {
     position: absolute;
-    animation: gt-drift var(--dur, 40s) ease-in-out var(--delay, 0s) infinite alternate;
+    animation: gt-drift calc(var(--dur, 40s) / var(--gt-bg-speed, 1)) ease-in-out var(--delay, 0s) infinite alternate;
     will-change: transform;
 }
 .gt-floater-svg {
@@ -2563,10 +2566,303 @@
 /* ✍️ Couch Cast writing screen: who's still writing, as name tags that wrap */
 .cc-writer-tag {
   border-radius: 999px;
+  margin: clamp(0.1rem, 0.8vh, 0.5rem) !important;   /* (cards have a big margin of their own) */
   min-width: 9rem;
   max-width: 14rem;
   font-size: clamp(0.95rem, 3.2vh, 1.35rem);
   transition: transform 0.2s ease-in-out, background-color 0.2s ease-in-out;
+}
+
+/* 🎭 The crew under the time bar (WritingScene.jsx): the name tags take the room they need, and the show gets the rest,
+   right down to the bottom of the screen */
+.fullscreen-gameplay-container.cc-writing-tv { padding-bottom: 0; }
+.cc-writer-tags { flex: 0 1 auto; min-height: 3rem; }
+.cc-writing-scene {
+  flex: 1 1 0;
+  min-height: 24vh;
+  width: 100%;
+  pointer-events: none;
+}
+.cc-crew.cc-writing-scene-art {
+  position: static;
+  visibility: visible;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;   /* the crew walks on from the screen's real edges, outside the 400-wide drawing */
+}
+.cc-writing-scene-art .ws-cast, .cc-writing-scene-art .ws-box-body, .cc-writing-scene-art .ws-bin-body,
+.cc-writing-scene-art .ws-wing, .cc-writing-scene-art .ws-clock-hammer { transform-box: fill-box; }
+/* Somebody answered: an envelope drops in through the top of the box, and everyone jumps */
+.cc-writing-scene-art .ws-envelope.is-dropping { opacity: 0; animation: ws-drop 0.62s ease-in both; }
+@keyframes ws-drop {
+  0%   { opacity: 1; transform: translate(34px, -112px) rotate(200deg); }
+  70%  { opacity: 1; transform: translate(0, -48px) rotate(8deg); }
+  100% { opacity: 1; transform: translate(0, -22px) rotate(0deg); }
+}
+.cc-writing-scene-art .ws-box-body { transform-origin: 50% 100%; }
+.cc-writing-scene-art .ws-box.is-posted .ws-box-body { animation: ws-gulp 0.5s ease-out 0.5s; }
+@keyframes ws-gulp {
+  0%, 100% { transform: scale(1); }
+  30% { transform: scale(1.16, 0.8); }
+  65% { transform: scale(0.94, 1.12); }
+}
+.cc-writing-scene-art .ws-cast.is-jumping { animation: ws-jump 0.45s ease-out 0.5s; }
+@keyframes ws-jump { 0%, 100% { transform: translateY(0); } 45% { transform: translateY(-13px); } }
+.cc-writing-scene-art .ws-bin-body { transform-origin: 50% 100%; }
+.cc-writing-scene-art .ws-bin.is-gulping .ws-bin-body { animation: ws-gulp 0.5s ease-out; }
+/* The idea: wings flapping, and its glass lights up when it lands */
+.cc-writing-scene-art .ws-bulb-glass { fill: #f4f6f8; transition: fill 0.2s ease; }
+.cc-writing-scene-art .ws-bulb-rays { opacity: 0; }
+.cc-writing-scene-art .ws-bulb.is-lit .ws-bulb-glass { fill: #ffe066; filter: drop-shadow(0 0 6px #ffe066); }
+.cc-writing-scene-art .ws-bulb.is-lit .ws-bulb-rays { opacity: 1; animation: ws-rays 0.35s steps(2) infinite; }
+@keyframes ws-rays { 50% { opacity: 0.35; } }
+.cc-writing-scene-art .ws-wing-l { transform-origin: 100% 80%; animation: ws-flap-l 0.11s ease-in-out infinite alternate; }
+.cc-writing-scene-art .ws-wing-r { transform-origin: 0% 80%; animation: ws-flap-r 0.11s ease-in-out infinite alternate; }
+@keyframes ws-flap-l { from { transform: rotate(24deg); } to { transform: rotate(-26deg); } }
+@keyframes ws-flap-r { from { transform: rotate(-24deg); } to { transform: rotate(26deg); } }
+/* The alarm clock, going off */
+.cc-writing-scene-art .ws-clock-rings { opacity: 0; }
+.cc-writing-scene-art .ws-clock.is-ringing .ws-clock-rings { animation: ws-rays 0.24s steps(2) infinite; opacity: 1; }
+.cc-writing-scene-art .ws-clock.is-ringing .crew-fig { animation: ws-ringing 0.07s linear infinite alternate; transform-origin: 50% 100%; }
+@keyframes ws-ringing { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+.cc-writing-scene-art .ws-clock-hammer { transform-origin: 50% 100%; }
+.cc-writing-scene-art .ws-clock.is-ringing .ws-clock-hammer { animation: ws-hammer 0.09s linear infinite alternate; }
+@keyframes ws-hammer { from { transform: rotate(-24deg); } to { transform: rotate(24deg); } }
+
+/* =========================================================
+   🏆 Couch Cast's round winner (CouchCastWinnerRevealTV.jsx, timed by winnerTiming.js)
+   ========================================================= */
+.cc-win-roll {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3vh;
+  padding: 0 4vw;
+  overflow: hidden;
+  background: rgba(0, 8, 25, 0.82);
+  color: #fff;
+  text-align: center;
+}
+.cc-win-roll h1 {
+  position: relative;
+  margin: 0;
+  font-weight: 900;
+  font-size: clamp(1.8rem, 11vh, 6rem);
+  color: var(--gt-gold);
+  text-shadow: 0 0 28px rgba(255, 215, 0, 0.55), 0 4px 10px rgba(0, 0, 0, 0.6);
+  animation: cc-win-build 1.8s ease-in both, cc-finale-shake 0.08s linear 0.9s infinite alternate;
+}
+.cc-win-roll p { position: relative; margin: 0; max-width: 60rem; font-style: italic; font-size: clamp(0.9rem, 4vh, 1.9rem); opacity: 0.9; }
+@keyframes cc-win-build { from { transform: scale(0.8); opacity: 0.3; } to { transform: scale(1.1); opacity: 1; } }
+.cc-win-dots i { font-style: normal; animation: cc-win-dot 0.45s steps(1) infinite; }
+.cc-win-dots i:nth-child(2) { animation-delay: 0.15s; }
+.cc-win-dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes cc-win-dot { 50% { opacity: 0.15; } }
+/* Two spotlights, crossing */
+.cc-win-spots { position: absolute; inset: 0; }
+.cc-win-spots i {
+  position: absolute;
+  top: -30vh;
+  width: 34vw;
+  height: 190vh;
+  transform-origin: 50% 0;
+  background: linear-gradient(to bottom, rgba(255, 244, 190, 0.42), rgba(255, 244, 190, 0.04) 75%);
+  clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%);
+}
+.cc-win-spots i:first-child { left: -6vw; animation: cc-win-spot-l 0.8s ease-in-out infinite alternate; }
+.cc-win-spots i:last-child { right: -6vw; animation: cc-win-spot-r 0.8s ease-in-out infinite alternate; }
+@keyframes cc-win-spot-l { from { transform: rotate(-4deg); } to { transform: rotate(-46deg); } }
+@keyframes cc-win-spot-r { from { transform: rotate(4deg); } to { transform: rotate(46deg); } }
+
+/* BOOM: a flash, a sunburst, and two rings flying out */
+.cc-win-flash {
+  position: absolute;
+  inset: 0;
+  z-index: 10001;
+  background: #fff;
+  pointer-events: none;
+  animation: cc-win-flash 0.55s ease-out both;
+}
+@keyframes cc-win-flash { from { opacity: 0.95; } to { opacity: 0; visibility: hidden; } }
+.cc-win-burst {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 190vmax;
+  height: 190vmax;
+  margin: -95vmax 0 0 -95vmax;
+  background: repeating-conic-gradient(rgba(255, 238, 160, 0.5) 0 9deg, rgba(255, 190, 40, 0.08) 9deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.35) 38%, transparent 62%);
+          mask: radial-gradient(circle, #000 12%, rgba(0, 0, 0, 0.35) 38%, transparent 62%);
+  animation: cc-win-grow 0.5s ease-out both, cc-win-turn 26s linear infinite;
+  pointer-events: none;
+}
+@keyframes cc-win-grow { from { opacity: 0; scale: 0.2; } to { opacity: 1; scale: 1; } }
+@keyframes cc-win-turn { to { transform: rotate(360deg); } }
+.cc-win-ring {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: 60vmin;
+  height: 60vmin;
+  margin: -30vmin 0 0 -30vmin;
+  border-radius: 50%;
+  border: 1.6vmin solid rgba(255, 240, 170, 0.95);
+  opacity: 0;
+  pointer-events: none;
+  animation: cc-win-ring 0.9s ease-out;
+}
+.cc-win-ring.is-late { animation-delay: 0.16s; border-color: rgba(255, 255, 255, 0.85); }
+@keyframes cc-win-ring { from { opacity: 1; transform: scale(0.15); } to { opacity: 0; transform: scale(3.6); border-width: 0.2vmin; } }
+
+.cc-win-stage {
+  position: relative;
+  z-index: 9999;          /* in front of the fireworks */
+  flex: 1 1 0;
+  min-height: 0;
+  width: 100%;
+  padding: 0 1rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.2vh;
+  text-align: center;
+  animation: cc-win-quake 0.5s linear;
+}
+@keyframes cc-win-quake {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(-10px, 6px) rotate(-0.5deg); }
+  30% { transform: translate(9px, -6px) rotate(0.5deg); }
+  45% { transform: translate(-7px, -4px); }
+  60% { transform: translate(5px, 4px); }
+  80% { transform: translate(-3px, 1px); }
+  100% { transform: translate(0, 0); }
+}
+.cc-win-title {
+  flex-shrink: 0;
+  margin: 0;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: clamp(1.3rem, 7.5vh, 4.2rem);
+  line-height: 1.1;
+  color: #fff3b8;
+  text-shadow: 0 0 2px #4a2c00, 0 2px 0 #7a4b00, 0 4px 0 #4a2c00, 0 6px 14px rgba(0, 0, 0, 0.6), 0 0 26px rgba(255, 200, 0, 0.8);
+  animation: cc-finale-pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) both, cc-win-throb 0.7s ease-in-out 0.6s infinite alternate;
+}
+@keyframes cc-win-throb { from { scale: 1; } to { scale: 1.06; } }
+/* The answer comes down like a stamp */
+.cc-win-slam { width: 100%; max-width: 62rem; min-height: 0; animation: cc-win-slam 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.25) both; }
+@keyframes cc-win-slam {
+  0%   { opacity: 0; transform: scale(2.6) rotate(-7deg); }
+  55%  { opacity: 1; transform: scale(0.94) rotate(1.5deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.cc-win .cc-win-card { width: 100%; height: auto; min-height: 0; }
+.cc-win .cc-win-card-face {
+  min-height: 0;
+  border: 4px solid #ffd700;
+  background-color: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 0 60px rgba(255, 215, 0, 0.6);
+}
+.cc-win .cc-win-card-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.6vh;
+  min-height: 0;
+  padding: clamp(0.5rem, 3.4vh, 2.6rem) clamp(0.75rem, 3vw, 2.5rem);
+}
+.cc-win-prompt { font-style: italic; color: #343a46; font-size: clamp(0.8rem, 3.6vh, 1.9rem); line-height: 1.25; }
+.cc-win-answer { margin: 0; font-weight: 900; color: #14203f; font-size: clamp(1.5rem, 11vh, 5.6rem); line-height: 1.1; }
+.cc-win-answer.is-medium { font-size: clamp(1.3rem, 8.6vh, 4.4rem); }
+.cc-win-answer.is-long { font-size: clamp(1.1rem, 6vh, 3.1rem); }
+
+/* The winner: face, name and points, on one gold bar */
+.cc-win-who {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 2.4vh, 1.4rem);
+  max-width: 92vw;
+  padding: clamp(0.2rem, 1.1vh, 0.8rem) clamp(0.8rem, 4vh, 2.2rem) clamp(0.2rem, 1.1vh, 0.8rem) clamp(0.4rem, 1.6vh, 1rem);
+  border-radius: 999px;
+  color: #3b2a00;
+  background: linear-gradient(135deg, #fff3b0, #ffd700 45%, #f5b700);
+  box-shadow: 0 0 0 3px #fff8d6, 0 0 36px rgba(255, 215, 0, 0.75), 0 8px 24px rgba(0, 0, 0, 0.4);
+  animation: cc-win-pop 0.55s cubic-bezier(0.18, 0.89, 0.32, 1.5) both;
+}
+@keyframes cc-win-pop {
+  0%   { opacity: 0; transform: scale(0) rotate(-16deg); }
+  60%  { opacity: 1; transform: scale(1.18) rotate(4deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0); }
+}
+.cc-win-face { position: relative; flex-shrink: 0; animation: cc-win-dance 0.55s ease-in-out infinite alternate; transform-origin: 50% 100%; }
+@keyframes cc-win-dance { from { transform: rotate(-7deg); } to { transform: rotate(7deg) translateY(-4%); } }
+.cc-win-avatar {
+  width: clamp(40px, 12.5vh, 120px) !important;
+  height: clamp(40px, 12.5vh, 120px) !important;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+.cc-win-crown {
+  position: absolute;
+  left: 50%;
+  top: -0.62em;
+  z-index: 1;
+  transform: translateX(-50%) rotate(-8deg);
+  font-size: clamp(1.1rem, 6vh, 3.2rem);
+  line-height: 1;
+  filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.4));
+}
+.cc-win-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 900; font-size: clamp(1.2rem, 8vh, 4rem); line-height: 1.15; }
+.cc-win-score { position: relative; flex-shrink: 0; display: grid; place-items: center; min-width: 2.6em; font-weight: 900; font-size: clamp(1rem, 6vh, 3rem); color: #0c7a3d; }
+.cc-win-total { animation: cc-win-ching 0.45s ease-out; }
+@keyframes cc-win-ching { 35% { transform: scale(1.5); } }
+.cc-win-plus {
+  position: absolute;
+  bottom: 100%;
+  color: #fff;
+  font-size: 1.25em;
+  text-shadow: 0 0 10px #0c7a3d, 0 3px 6px rgba(0, 0, 0, 0.7);
+  -webkit-text-stroke: 0.03em #0c7a3d;
+  opacity: 0;
+  animation: cc-win-plus 1.5s ease-out;
+}
+@keyframes cc-win-plus {
+  0%   { opacity: 0; transform: translateY(60%) scale(0.4); }
+  18%  { opacity: 1; transform: translateY(0) scale(1.35); }
+  32%, 70% { opacity: 1; transform: translateY(-6%) scale(1); }
+  100% { opacity: 0; transform: translateY(-70%) scale(0.9); }
+}
+.cc-win-next {
+  flex-shrink: 0;
+  margin: 0;
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(0.9rem, 3.8vh, 1.9rem);
+  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.7);
+  animation: cc-win-next 0.6s ease-out 3.2s both;
+}
+.cc-win-next span { color: var(--gt-gold); }
+.cc-win-next.is-over { padding: 0.3em 1em; border-radius: 999px; background: rgba(220, 53, 69, 0.9); }
+@keyframes cc-win-next { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
+
+/* 📱 The phones wait for the TV's drum roll, then pop */
+.cc-phone-drum { animation: cc-finale-shake 0.09s linear infinite alternate; }
+.cc-phone-win { animation: cc-win-pop 0.5s cubic-bezier(0.18, 0.89, 0.32, 1.3) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-win-roll h1, .cc-win-dots i, .cc-win-spots i, .cc-win-burst, .cc-win-ring, .cc-win-flash, .cc-win-stage, .cc-win-title,
+  .cc-win-slam, .cc-win-who, .cc-win-face, .cc-win-total, .cc-win-plus, .cc-win-next, .cc-phone-drum, .cc-phone-win { animation: none; }
+  .cc-win-flash { display: none; }
 }
 
 /* Short screens (a phone on its side): tighten the prompt and the clock so the name tags stay on screen */
@@ -2578,6 +2874,8 @@
   .cc-writing-tv .progress { height: 12px !important; }
   .cc-writing-tv .my-2 { margin-top: 0.25rem !important; margin-bottom: 0.25rem !important; }
   .cc-writer-tag { min-width: 7rem; }
+  .cc-writer-tag .card-body { padding: 0.25rem 0.6rem !important; }
+  .cc-writer-tags { padding-bottom: 0 !important; }
 }
 
 /* 📱 iPhone: a cast screen is pinned in place, so give the page a little room to scroll underneath.
@@ -3518,7 +3816,7 @@ html.cast-screen {
     background:
         repeating-linear-gradient(90deg, rgba(255, 79, 216, 0.85) 0 2px, transparent 2px 7vmin),
         repeating-linear-gradient(0deg, rgba(255, 79, 216, 0.85) 0 2px, transparent 2px 7vmin);
-    animation: gt-retro-roll 4s linear infinite;
+    animation: gt-retro-roll 3.2s linear infinite;
 }
 @keyframes gt-retro-roll { to { background-position: 0 0, 0 7vmin; } }
 

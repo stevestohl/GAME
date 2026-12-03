@@ -1,29 +1,112 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Badge } from 'react-bootstrap';
+import React, { useState, useEffect, useRef } from 'react';
+import { Card } from 'react-bootstrap';
 import Confetti from 'react-confetti';
+import { Avatar } from '../../avatars.jsx';
+import { playRoundWin } from '../../celebrationSounds.js';
+import { Fireworks } from './CouchCastFinale.jsx';
+import { WINNER_DRUMROLL_MS, WINNER_NAME_MS, WINNER_POINTS_MS, WINNER_COUNT_MS } from './winnerTiming.js';
 
-export default function CouchCastWinnerRevealTV({ 
-    currentPrompt, 
-    winner, 
-    winningSubmission, 
-    nextHostName, 
-    isGameOver 
+// 🏆 The round's winner on the TV: "And the winner is..." over a drum roll, then BOOM: the answer slams in with a
+// flash, a sunburst and fireworks, the winner's name pops up under it, and their points count up. Everything is
+// timed by winnerTiming.js, which the sounds (celebrationSounds.js), the narrator and the phones follow too.
+
+const ROUND_POINTS = 100;
+const CONFETTI = ['#ffd700', '#ffffff', '#ff4d6d', '#4dabf7', '#69db7c', '#f783ac', '#ffa94d', '#b197fc'];
+const inMs = (ms) => ({ animationDelay: `${ms}ms` });
+
+/** 🔢 Counts up from `from` to `to`, starting `delay` ms after it appears */
+function CountUp({ from, to, delay, duration }) {
+    const [value, setValue] = useState(from);
+    useEffect(() => {
+        let frame = null;
+        const begin = performance.now() + delay;
+        const tick = (now) => {
+            const t = Math.min(1, Math.max(0, (now - begin) / duration));
+            setValue(Math.round((from + (to - from) * t) / 10) * 10);
+            if (t < 1) frame = requestAnimationFrame(tick);
+            else setValue(to);
+        };
+        frame = requestAnimationFrame(tick);
+        return () => cancelAnimationFrame(frame);
+    }, [from, to, delay, duration]);
+    return <>{value}</>;
+}
+
+/** 🎊 A confetti cannon in one of the bottom corners */
+function Cannon({ side, size }) {
+    const isLeft = side === 'left';
+    return (
+        <Confetti
+            width={size.width}
+            height={size.height}
+            numberOfPieces={170}
+            recycle={false}
+            tweenDuration={350}
+            gravity={0.16}
+            colors={CONFETTI}
+            confettiSource={{ x: isLeft ? 0 : size.width, y: size.height, w: 0, h: 0 }}
+            initialVelocityX={isLeft ? { min: 2, max: size.width / 75 } : { min: -size.width / 75, max: -2 }}
+            initialVelocityY={{ min: -size.height / 38, max: -size.height / 90 }}
+            style={{ position: 'fixed', top: 0, left: 0, zIndex: 10000, pointerEvents: 'none' }}
+        />
+    );
+}
+
+export default function CouchCastWinnerRevealTV({
+    currentPrompt,
+    winner,
+    winningSubmission,
+    nextHostName,
+    isGameOver,
+    isPaused = false
 }) {
     // Track both the window size (for confetti) and device orientation (for overlay)
-    const [windowDimensions, setWindowDimensions] = useState({ width: window.innerWidth, height: window.innerHeight });
-    const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
+    const [size, setSize] = useState({ width: window.innerWidth, height: window.innerHeight });
+    const [isRevealed, setIsRevealed] = useState(false);
+    const soundsRef = useRef(null);
+    const lastPopRef = useRef(0);
 
     useEffect(() => {
-        const handleResize = () => {
-            setWindowDimensions({ width: window.innerWidth, height: window.innerHeight });
-            setIsPortrait(window.innerHeight > window.innerWidth);
-        };
+        const handleResize = () => setSize({ width: window.innerWidth, height: window.innerHeight });
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
+    // 🥁 The sounds are all queued up at once, so they stay exactly on the screen's timing
+    useEffect(() => {
+        soundsRef.current = playRoundWin({
+            roll: WINNER_DRUMROLL_MS / 1000,
+            name: WINNER_NAME_MS / 1000,
+            points: WINNER_POINTS_MS / 1000,
+            count: WINNER_COUNT_MS / 1000,
+        });
+        const timer = setTimeout(() => setIsRevealed(true), WINNER_DRUMROLL_MS);
+        return () => {
+            clearTimeout(timer);
+            soundsRef.current?.stop();
+        };
+    }, []);
+
+    // ⏸️ Paused: hush
+    useEffect(() => {
+        if (isPaused) soundsRef.current?.stop();
+    }, [isPaused]);
+
+    // 🎆 A pop for each firework (they can bunch up, so not more than a few a second)
+    const handleBurst = (x) => {
+        const now = performance.now();
+        if (now - lastPopRef.current < 170) return;
+        lastPopRef.current = now;
+        soundsRef.current?.pop(x * 2 - 1);
+    };
+
+    const isPortrait = size.height > size.width;
+    const answer = winningSubmission?.answer || '';
+    const score = winner?.score ?? ROUND_POINTS;
+    const answerSize = answer.length > 45 ? 'is-long' : answer.length > 22 ? 'is-medium' : '';
+
     return (
-        <div className="fullscreen-gameplay-container">
+        <div className={`fullscreen-gameplay-container cc-win ${isRevealed ? 'is-revealed' : ''}`}>
             {/* --- LANDSCAPE REMINDER OVERLAY --- */}
             {isPortrait && (
                 <div className="landscape-overlay">
@@ -35,79 +118,61 @@ export default function CouchCastWinnerRevealTV({
                 </div>
             )}
 
-            {/* 🎆 THE FIREWORKS / CONFETTI OVERLAY 🎆 */}
-            <Confetti
-                width={windowDimensions.width}
-                height={windowDimensions.height}
-                numberOfPieces={600}      
-                recycle={false}           
-                gravity={0.15}
-                initialVelocityY={20}     
-                style={{ position: 'fixed', top: 0, left: 0, zIndex: 9999, pointerEvents: 'none' }} 
-            />
-
-            {/* Custom Keyframe Animation */}
-            <style>
-                {`
-                    @keyframes popIn {
-                        0% { transform: scale(0.8); opacity: 0; }
-                        80% { transform: scale(1.05); opacity: 1; }
-                        100% { transform: scale(1); opacity: 1; }
-                    }
-                    .animate-pop-in {
-                        animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
-                    }
-                `}
-            </style>
-
-            <div className="d-flex flex-column h-100 p-3 pb-4 w-100 align-items-center justify-content-center text-center" style={{ zIndex: 10 }}>
-                
-                <h2 className="fw-bold text-uppercase flex-shrink-0" style={{ color: '#ffd700', letterSpacing: '4px', textShadow: '2px 2px 4px rgba(0,0,0,0.6)', fontSize: 'clamp(1.1rem, 5vh, 2.5rem)', marginBottom: '2vh' }}>
-                    And the winner is...
-                </h2>
-                
-                {/* height: auto + minHeight: 0 lets the card shrink to fit short screens instead of spilling off */}
-                <div className="shining-border-wrapper animate-pop-in w-100" style={{ maxWidth: '900px', height: 'auto', minHeight: 0, marginBottom: '2vh' }}>
-                    <Card className="fullscreen-gameplay-card" style={{ backgroundColor: 'rgba(255, 255, 255, 0.7)', backdropFilter: 'blur(15px)', border: '3px solid #198754', minHeight: 0 }}>
-                        <Card.Body className="d-flex flex-column align-items-center justify-content-center text-center" style={{ padding: 'clamp(0.5rem, 3.5vh, 3rem)', minHeight: 0 }}>
-                            
-                            <h4 className="fst-italic text-dark" style={{ fontSize: 'clamp(0.8rem, 3.6vh, 1.8rem)', marginBottom: '2vh' }}>
-                                "{currentPrompt?.text || currentPrompt}"
-                            </h4>
-                            
-                            {/* Long answers get smaller type so they still fit */}
-                            <h1 className="fw-bold text-dark px-3" style={{ fontSize: (winningSubmission?.answer || '').length > 45 ? 'clamp(1rem, 5vh, 2.6rem)' : 'clamp(1.2rem, 7vh, 3.5rem)', lineHeight: 1.15, marginBottom: '2vh' }}>
-                                "{winningSubmission?.answer}"
-                            </h1>
-                            
-                            <hr className="w-75 mx-auto opacity-50 border-secondary flex-shrink-0" style={{ marginTop: 0, marginBottom: '2vh' }} />
-                            
-                            <Badge bg="success" className="shadow-sm rounded-pill flex-shrink-0" style={{ fontSize: 'clamp(0.9rem, 4vh, 2rem)', padding: '1.5vh 3vh', marginBottom: '1.5vh' }}>
-                                🎉 {winningSubmission?.playerName} 🎉
-                            </Badge>
-                            
-                            <div className="fw-bold text-dark flex-shrink-0" style={{ fontSize: 'clamp(0.9rem, 3.6vh, 1.5rem)' }}>
-                                Total Score: <span className="text-success">{winner?.score}</span>
-                            </div>
-                            
-                        </Card.Body>
-                    </Card>
+            {!isRevealed && (
+                <div className="cc-win-roll" role="status">
+                    <div className="cc-win-spots" aria-hidden="true"><i /><i /></div>
+                    <h1>And the winner is<span className="cc-win-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></h1>
+                    <p>"{currentPrompt?.text || currentPrompt}"</p>
                 </div>
+            )}
 
-                {isGameOver ? (
-                    <div className="shining-border-wrapper animate-pop-in flex-shrink-0" style={{ animationDelay: '1.5s', height: 'auto', width: 'auto' }}>
-                        <Card className="fullscreen-gameplay-card" style={{ backgroundColor: 'rgba(220, 53, 69, 0.8)', backdropFilter: 'blur(10px)' }}>
-                            <Card.Body className="py-2 px-4">
-                                <h3 className="text-white m-0 fw-bold" style={{ fontSize: 'clamp(0.9rem, 3.6vh, 1.8rem)' }}>Game Over! Calculating final scores...</h3>
-                            </Card.Body>
-                        </Card>
+            {isRevealed && (
+                <>
+                    <div className="cc-win-burst" aria-hidden="true" />
+                    <div className="cc-win-ring" aria-hidden="true" />
+                    <div className="cc-win-ring is-late" aria-hidden="true" />
+                    <Fireworks durationMs={5200} onBurst={handleBurst} />
+
+                    <div className="cc-win-stage">
+                        <h2 className="cc-win-title">🏆 Winner! 🏆</h2>
+
+                        <div className="cc-win-slam">
+                            <div className="shining-border-wrapper cc-win-card">
+                                <Card className="fullscreen-gameplay-card cc-win-card-face">
+                                    <Card.Body className="cc-win-card-body">
+                                        <div className="cc-win-prompt">"{currentPrompt?.text || currentPrompt}"</div>
+                                        <h1 className={`cc-win-answer ${answerSize}`}>"{answer}"</h1>
+                                    </Card.Body>
+                                </Card>
+                            </div>
+                        </div>
+
+                        <div className="cc-win-who" style={inMs(WINNER_NAME_MS)}>
+                            <span className="cc-win-face">
+                                <span className="cc-win-crown" aria-hidden="true">👑</span>
+                                <Avatar id={winner?.avatar} name={winningSubmission?.playerName} size={96} className="cc-win-avatar" />
+                            </span>
+                            <span className="cc-win-name">{winningSubmission?.playerName}</span>
+                            <span className="cc-win-score">
+                                <span className="cc-win-plus" style={inMs(WINNER_POINTS_MS)}>+{ROUND_POINTS}</span>
+                                <span className="cc-win-total" style={inMs(WINNER_POINTS_MS + WINNER_COUNT_MS)}>
+                                    <CountUp from={Math.max(0, score - ROUND_POINTS)} to={score} delay={WINNER_POINTS_MS} duration={WINNER_COUNT_MS} />
+                                </span>
+                            </span>
+                        </div>
+
+                        <h4 className={`cc-win-next ${isGameOver ? 'is-over' : ''}`}>
+                            {isGameOver
+                                ? 'Game Over! Calculating final scores...'
+                                : <>Get ready! <span>{nextHostName}</span> is the next Host.</>}
+                        </h4>
                     </div>
-                ) : (
-                    <h4 className="text-white fw-bold m-0 flex-shrink-0 animate-pop-in" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.5)', fontSize: 'clamp(0.9rem, 3.6vh, 1.8rem)', animationDelay: '1.5s', opacity: 0 }}>
-                        Get ready! <span style={{ color: '#ffd700' }}>{nextHostName}</span> is the next Host.
-                    </h4>
-                )}
-            </div>
+
+                    <Cannon side="left" size={size} />
+                    <Cannon side="right" size={size} />
+                    <div className="cc-win-flash" aria-hidden="true" />
+                </>
+            )}
         </div>
     );
 }

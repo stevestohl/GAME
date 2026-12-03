@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Container, Spinner, Alert, Card, Button, Form } from 'react-bootstrap';
 import { couchCastSocket as socket } from '../../socket';
 import { toast } from 'react-toastify'
+import Confetti from 'react-confetti';
 import { useNavigate } from 'react-router-dom';
 import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 
@@ -14,6 +15,7 @@ import { CouchCastPausedOverlay } from './CouchCastCasterControls.jsx';
 import { useSetBackgroundTheme, couchCastTheme } from '../Menu/backgroundTheme.js';
 import { playChime } from '../../chime.js';
 import { fillBlank } from './fillBlank.js';
+import { WINNER_DRUMROLL_MS } from './winnerTiming.js';
 import { getMyAvatar } from '../../avatars.jsx';
 // 🏗️ Tower Party, the old lobby game, is switched off for now (Avatar Attack, from Trivia Cast, took its place)
 // import TowerParty from './TowerParty.jsx';
@@ -21,6 +23,75 @@ import AvatarAttack from '../TriviaCast/AvatarAttack.jsx';
 import CouchCastCredits, { crewThemeFor } from './CouchCastCredits.jsx';
 import CouchCastRoundIntro from './CouchCastRoundIntro.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+
+// 🏆 Every phone shows this round's winning card, but not before the TV's drum roll is over
+function PhoneWinner({ roundResults, prompt, myId }) {
+    const [isRevealed, setIsRevealed] = useState(false);
+    useEffect(() => {
+        const timer = setTimeout(() => setIsRevealed(true), WINNER_DRUMROLL_MS);
+        return () => clearTimeout(timer);
+    }, []);
+
+    if (!isRevealed) {
+        return (
+            <Container className="mt-4 d-flex justify-content-center">
+                <Card className="text-center shadow-sm w-100 border-0 bg-light" style={{ maxWidth: '400px' }}>
+                    <Card.Header className="main-card-header">Round Over</Card.Header>
+                    <Card.Body className="p-4 p-sm-5">
+                        <h1 className="display-1 mb-2 cc-phone-drum">🥁</h1>
+                        <h2 className="fw-bold mb-0 text-primary">And the winner is...</h2>
+                    </Card.Body>
+                </Card>
+            </Container>
+        );
+    }
+
+    const didIWin = roundResults?.winner?.id === myId;
+    const winnerName = roundResults?.winningSubmission?.playerName || roundResults?.winner?.name || 'Someone';
+    const card = roundResults?.winningSubmission ? fillBlank(prompt, roundResults.winningSubmission.answer) : null;
+
+    return (
+        <Container className="mt-4 d-flex justify-content-center">
+            {didIWin && (
+                <Confetti
+                    width={window.innerWidth}
+                    height={window.innerHeight}
+                    numberOfPieces={220}
+                    recycle={false}
+                    style={{ position: 'fixed', top: 0, left: 0, zIndex: 20, pointerEvents: 'none' }}
+                />
+            )}
+            <Card className="text-center shadow-sm w-100 border-0 bg-light cc-phone-win" style={{ maxWidth: '400px' }}>
+                <Card.Header className="main-card-header">Round Over</Card.Header>
+                <Card.Body className="p-4 p-sm-5">
+                    <h1 className="display-1 mb-2">{didIWin ? '🏆' : '🎉'}</h1>
+                    <h2 className={`fw-bold mb-3 ${didIWin ? 'text-success' : 'text-primary'}`}>
+                        {didIWin ? 'You Won!' : `${winnerName} wins!`}
+                    </h2>
+
+                    {card && (
+                        <div className="rounded p-3 mb-3 text-start fs-5 bg-white border">
+                            {card.hasBlank ? (
+                                <>
+                                    {card.before}<strong className="text-primary">{card.answer}</strong>{card.after}
+                                </>
+                            ) : (
+                                <>
+                                    <div className="text-muted mb-2">{card.before}</div>
+                                    <strong className="text-primary">{card.answer}</strong>
+                                </>
+                            )}
+                        </div>
+                    )}
+
+                    <p className="mb-0 text-muted">
+                        {didIWin ? 'The judge loved your answer.' : '+100 points'}
+                    </p>
+                </Card.Body>
+            </Card>
+        </Container>
+    );
+}
 
 export default function CouchCastPlayerSetup({ roomCode, playerName }) {
     const [gameState, setGameState] = useState('joining');
@@ -296,47 +367,8 @@ useEffect(() => {
                      />
                  );
 
-            case 'winner_reveal': {
-                 // Every phone shows this round's winning card (no more "look at the TV")
-                 const didIWin = roundResults?.winner?.id === playerData.id;
-                 const winnerName = roundResults?.winningSubmission?.playerName || roundResults?.winner?.name || 'Someone';
-                 const card = roundResults?.winningSubmission
-                     ? fillBlank(roomData.currentPrompt, roundResults.winningSubmission.answer)
-                     : null;
-             
-                 return (
-                     <Container className="mt-4 d-flex justify-content-center">
-                         <Card className="text-center shadow-sm w-100 border-0 bg-light" style={{ maxWidth: '400px' }}>
-                             <Card.Header className="main-card-header">Round Over</Card.Header>
-                             <Card.Body className="p-4 p-sm-5">
-                                 <h1 className="display-1 mb-2">{didIWin ? '🏆' : '🎉'}</h1>
-                                 <h2 className={`fw-bold mb-3 ${didIWin ? 'text-success' : 'text-primary'}`}>
-                                     {didIWin ? 'You Won!' : `${winnerName} wins!`}
-                                 </h2>
-
-                                 {card && (
-                                     <div className="rounded p-3 mb-3 text-start fs-5 bg-white border">
-                                         {card.hasBlank ? (
-                                             <>
-                                                 {card.before}<strong className="text-primary">{card.answer}</strong>{card.after}
-                                             </>
-                                         ) : (
-                                             <>
-                                                 <div className="text-muted mb-2">{card.before}</div>
-                                                 <strong className="text-primary">{card.answer}</strong>
-                                             </>
-                                         )}
-                                     </div>
-                                 )}
-
-                                 <p className="mb-0 text-muted">
-                                     {didIWin ? 'The judge loved your answer.' : '+100 points'}
-                                 </p>
-                             </Card.Body>
-                         </Card>
-                     </Container>
-                 );
-            }
+            case 'winner_reveal':
+                return <PhoneWinner roundResults={roundResults} prompt={roomData.currentPrompt} myId={playerData.id} />;
 
             case 'scoreboard':
                 // The players just wait here passively. The backend timer will automatically 
