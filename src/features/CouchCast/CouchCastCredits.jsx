@@ -10,7 +10,7 @@ import { startCurtainCall } from '../TriviaCast/curtainCallMusic.js';
 // `players`: the room's players (the caster is left out).
 // `attack`: Avatar Attack's results (room.attack), the lobby game.
 // `tower`: Tower Party's (room.tower), the old lobby game, switched off for now.
-// `crewTheme`: whose crew gets the "Featuring" lines: 'core', 'halloween', 'holiday' or 'jeffinitely' (the deck).
+// `crewTheme`: whose crew gets the "Featuring" lines: 'core', 'halloween', 'holiday', 'jeffinitely' or 'spring' (the deck).
 // `chase`: the crew chases the cat along the bottom while they roll (on the TV), to our own "Curtain Call"
 // (curtainCallMusic.js, the same recording as Trivia Cast's credits): its drum roll and fanfare as the credits start,
 // the theme for as long as they roll, and its own ending on the next bar line when they finish. If it hasn't
@@ -50,10 +50,18 @@ const CAST = {
         ['Pixel', 'as the Pest'],
         ['The Mouse Pointer', 'on Drag-and-Drop Duty'],
     ],
+    spring: [
+        ['The Robot, the Dog and the Alien', 'in Full Bloom'],
+        ['The Cat', 'with a Flower Behind Its Ear'],
+        ['Sasquatch', 'in a Flower Crown'],
+        ['The Butterfly', 'as Itself'],
+        ['The Hill', 'Freshly Planted'],
+        ['The Couch', 'Potted and Proud'],
+    ],
 };
 
 /** Which deck's crew a room has */
-export const crewThemeFor = (expansion) => (['halloween', 'holiday', 'jeffinitely'].includes(expansion) ? expansion : 'core');
+export const crewThemeFor = (expansion) => (['halloween', 'holiday', 'jeffinitely', 'spring'].includes(expansion) ? expansion : 'core');
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 

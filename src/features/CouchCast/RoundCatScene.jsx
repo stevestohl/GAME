@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Robot, Dog, Alien, Cat, INK } from './CouchCrew.jsx';
 import { Witch, HoaPresident, Vampire, Ghost } from './HalloweenCrew.jsx';
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat } from './HolidayCrew.jsx';
+import { SpringRobot, SpringDog, SpringAlien, SpringCat } from './SpringCrew.jsx';
 import { DiscoDuke, MulletMitch, AerobicsAngie, Pixel } from './JeffCrew.jsx';
 
 // 🐈 Between rounds (Core deck): along the bottom of the "Round 3" card, one of the crew deals with
@@ -34,6 +35,7 @@ const linear = (t) => t;
 const SCENES = {
     core: ['robot', 'dog', 'alien'],
     holiday: ['robot', 'dog', 'alien'],
+    spring: ['robot', 'dog', 'alien'],   // 🌷 the Core scenes again, in garden clothes
     halloween: ['hoa', 'vampire', 'witch'],
     jeffinitely: ['duke', 'mitch', 'angie'],
 };
@@ -50,6 +52,7 @@ const HEROES = {
     duke: DiscoDuke, mitch: MulletMitch, angie: AerobicsAngie,
 };
 const HOLIDAY_HEROES = { robot: HolidayRobot, dog: HolidayDog, alien: HolidayAlien };
+const SPRING_HEROES = { robot: SpringRobot, dog: SpringDog, alien: SpringAlien };
 const BARKS = { dog: 'WOOF!', vampire: 'BLEH!', hoa: 'VIOLATION!', duke: 'GET DOWN!', mitch: 'BOGUS!', angie: 'AND HOP!' };
 // Where the speech bubble sits, from the speaker's feet (in their drawing's units): clear of the big hair
 const BUBBLE_AT = { hoa: [30, 104], duke: [24, 130], mitch: [24, 112], angie: [22, 134] };
@@ -365,8 +368,9 @@ export default function RoundCatScene({ round, theme = 'core' }) {
     }, [round]);
 
     const isHoliday = theme === 'holiday';
-    const Hero = (isHoliday ? HOLIDAY_HEROES : HEROES)[who];
-    const Pest = isHalloween ? Ghost : isHoliday ? HolidayCat : theme === 'jeffinitely' ? Pixel : Cat;
+    const isSpring = theme === 'spring';
+    const Hero = (isHoliday ? HOLIDAY_HEROES : isSpring ? SPRING_HEROES : HEROES)[who];
+    const Pest = isHalloween ? Ghost : isHoliday ? HolidayCat : isSpring ? SpringCat : theme === 'jeffinitely' ? Pixel : Cat;
     const bark = BARKS[who] || '';
     const barkWidth = bubbleWidth(bark);
     return (

@@ -44,6 +44,17 @@ export const CARD_DECKS = [
         startsHidden: true,   // don't flash it at visitors before the server's answer arrives
     },
     {
+        // 🌷 Spring, all bright flowers (Couch Cast only, for now: the server's list of each game's decks is db/gameCatalog.js)
+        id: 'spring',
+        title: 'Full Bloom',
+        tag: 'Seasonal',
+        icon: 'spring',
+        description: 'Pollen, puddles and garden gnomes with something to hide.',
+        colors: ['#5bbdf8', '#24864a'],
+        background: 'linear-gradient(160deg, #5bbdf8 0%, #3a9fee 40%, #52c160 74%, #24864a 100%)',   // spring sky down to fresh grass
+        startsHidden: true,   // don't flash it at visitors before the server's answer arrives
+    },
+    {
         // 🍔 Food and snacks, with no season, so it can stay on all year (Couch Cast only, for now: the server's list of each game's decks is db/gameCatalog.js)
         id: 'snacks',
         title: 'Snack Attack',

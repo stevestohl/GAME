@@ -4,6 +4,7 @@ import { duckCreditsMarch } from '../../celebrationSounds.js';
 import { Robot, Dog, Alien, Cat, INK } from './CouchCrew.jsx';
 import { Witch, HoaPresident, Vampire, Ghost } from './HalloweenCrew.jsx';
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat } from './HolidayCrew.jsx';
+import { SpringRobot, SpringDog, SpringAlien, SpringCat } from './SpringCrew.jsx';
 import { DiscoDuke, MulletMitch, AerobicsAngie, Pixel } from './JeffCrew.jsx';
 import { bubblePath, bubbleWidth } from './RoundCatScene.jsx';
 
@@ -13,6 +14,7 @@ import { bubblePath, bubbleWidth } from './RoundCatScene.jsx';
 // 👻 The Halloween deck plays it with its own crew and a tiny ghost. They always chase it off the
 // screen, then come running back with a giant ghost after them, tiny ghost on its head, yelling BOO!
 // 🎄 The Holiday deck plays the Core deck's version, in holiday clothes (the cat wears its scarf).
+// 🌷 The Full Bloom deck does too, in garden clothes (the cat has a flower behind its ear).
 // 📼 The Jeffinitely deck plays it with Disco Duke, Mullet Mitch and Aerobics Angie chasing Pixel, the keychain
 // pet ("GET DOWN!"), and now and then a giant Pixel comes back for them, beeping, little Pixel riding on top.
 //
@@ -357,6 +359,7 @@ export default function CreditsChase({ theme = 'core' }) {
     let cast = [Dog, Robot, Alien, Cat];
     if (isHalloween) cast = [HoaPresident, Witch, Vampire, Ghost];
     if (theme === 'holiday') cast = [HolidayDog, HolidayRobot, HolidayAlien, HolidayCat];
+    if (theme === 'spring') cast = [SpringDog, SpringRobot, SpringAlien, SpringCat];
     if (isJeff) cast = [DiscoDuke, MulletMitch, AerobicsAngie, Pixel];
     const [First, Second, Third, Pest] = cast;
     const bark = isHalloween ? 'VIOLATION!' : isJeff ? 'GET DOWN!' : 'WOOF!';

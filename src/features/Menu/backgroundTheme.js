@@ -5,7 +5,7 @@ import { useEffect, useSyncExternalStore } from 'react';
  * The background is rendered once (in Page.jsx); any screen can re-theme it
  * with useSetBackgroundTheme() and it snaps back to 'home' when that screen leaves.
  *
- * theme: a key of THEMES in AnimatedBackground.jsx ('home', 'couchcast', 'halloween', 'holiday', 'circus', 'trivia', 'animals', 'jeffinitely', 'town', 'spades', 'wordweave', 'dicecast', 'hotmic', 'fakeout')
+ * theme: a key of THEMES in AnimatedBackground.jsx ('home', 'couchcast', 'halloween', 'holiday', 'circus', 'trivia', 'animals', 'jeffinitely', 'spring', 'town', 'spades', 'wordweave', 'dicecast', 'hotmic', 'fakeout')
  * cover: true lifts the background above the nav bar (used by the fullscreen TV screens)
  */
 const DEFAULT_THEME = { theme: 'home', cover: false };
@@ -43,6 +43,7 @@ export function useSetBackgroundTheme(theme, cover = false) {
 export function couchCastTheme(expansion) {
     if (expansion === 'holiday') return 'holiday';
     if (expansion === 'jeffinitely') return 'jeffinitely';   // 📼 sunset, neon grid and retro junk
+    if (expansion === 'spring') return 'spring';             // 🌷 Full Bloom: spring sky, a meadow and flowers everywhere
     return expansion === 'halloween' ? 'halloween' : 'couchcast';
 }
 

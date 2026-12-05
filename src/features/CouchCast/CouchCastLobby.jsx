@@ -8,6 +8,7 @@ import useLobbyPlayerSizes from '../../hooks/useLobbyPlayerSizes.js';
 import { isIPhone, isHomeScreenApp } from '../../fullscreen.js';
 import CouchCrew from './CouchCrew.jsx';
 import Snowfall from './Snowfall.jsx';
+import Petalfall from './Petalfall.jsx';
 import QuizShow from '../TriviaCast/QuizShow.jsx';
 import CircusShow from '../Mixup/CircusShow.jsx';
 import FakeOutSpyShow from '../FakeOut/FakeOutSpyShow.jsx';
@@ -73,6 +74,7 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
   return (
  <div className={`fullscreen-gameplay-container cc-lobby ${crew ? `has-crew crew-${crewTheme}` : ''} ${quizShow || circusShow || spyShow ? 'has-crew' : ''}`}>
   {crew && crewTheme === 'holiday' && !isPortrait && <Snowfall />}
+  {crew && crewTheme === 'spring' && !isPortrait && <Petalfall />}
   {circusShow && !isPortrait && <CircusShow stageRef={stageRef} screenRef={screenRef} playerCount={activePlayers.length} />}
   {quizShow && !isPortrait && <QuizShow stageRef={stageRef} screenRef={screenRef} playerCount={activePlayers.length} />}
   {spyShow && !isPortrait && <FakeOutSpyShow stageRef={stageRef} screenRef={screenRef} />}
@@ -132,7 +134,7 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
                     <QRCodeSVG 
                       value={joinUrl} 
                       style={{ width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                      fgColor={crew && crewTheme === 'jeffinitely' ? '#3d1a7a' : '#014eb6'}   // 📼 deep purple on the Jeffinitely deck
+                      fgColor={crew && crewTheme === 'jeffinitely' ? '#3d1a7a' : crew && crewTheme === 'spring' ? '#17603a' : '#014eb6'}   // 📼 deep purple on the Jeffinitely deck, 🌷 leaf green on Full Bloom
                       level="H" 
                       includeMargin={false}
                     />

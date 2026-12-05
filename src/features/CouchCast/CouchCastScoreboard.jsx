@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Container, Card, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarTheme } from '../../avatars.jsx';
+import { FlowerPotMascot } from './SpringCrew.jsx';
 import burglarEmpty from '../../assets/logos/Burglar_Alone.png';
 import burglarWithButton from '../../assets/logos/Burglar_with_Button.png';
 
@@ -117,6 +118,7 @@ function DeckMascot({ expansion }) {
     if (expansion === 'halloween') return <JackOLantern />;
     if (expansion === 'holiday') return <Ornament />;
     if (expansion === 'jeffinitely') return <Cassette />;
+    if (expansion === 'spring') return <FlowerPotMascot />;
     return <Star />;
 }
 

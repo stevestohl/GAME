@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Robot, Dog, Alien, Cat, INK, ink } from './CouchCrew.jsx';
 import { Witch, HoaPresident, Vampire, Ghost } from './HalloweenCrew.jsx';
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat } from './HolidayCrew.jsx';
+import { SpringRobot, SpringDog, SpringAlien, SpringCat } from './SpringCrew.jsx';
 import { DiscoDuke, MulletMitch, AerobicsAngie, Pixel } from './JeffCrew.jsx';
 import { bubblePath, bubbleWidth } from './RoundCatScene.jsx';
 import { makeDirector } from '../TriviaCast/QuizScenes.jsx';
@@ -29,16 +30,18 @@ const CARD = 23;         // the length of a playing card, seen edge-on
 const CASTS = {
     core: { heroes: [Robot, Dog, Alien], pest: Cat },
     holiday: { heroes: [HolidayRobot, HolidayDog, HolidayAlien], pest: HolidayCat },
+    spring: { heroes: [SpringRobot, SpringDog, SpringAlien], pest: SpringCat },
     halloween: { heroes: [HoaPresident, Vampire, Witch], pest: Ghost },
     jeffinitely: { heroes: [DiscoDuke, AerobicsAngie, MulletMitch], pest: Pixel },
 };
 // How tall each hero stands (in their drawing's units), so bubbles and light bulbs clear the hats and the hair
 const HEIGHTS = {
-    core: [106, 98, 110], holiday: [118, 112, 118], halloween: [126, 106, 118], jeffinitely: [119, 128, 110],
+    core: [106, 98, 110], holiday: [118, 112, 118], spring: [129, 101, 119], halloween: [126, 106, 118], jeffinitely: [119, 128, 110],
 };
 const COLORS = {
     core: { bin: '#8fa0b5', ball: '#fff', box: '#e2483d' },
     holiday: { bin: '#2f8f4e', ball: '#fff', box: '#c8202f' },
+    spring: { bin: '#2fa4a8', ball: '#fffaf0', box: '#ff5fa2' },
     halloween: { bin: '#3b3347', ball: '#f4e9c8', box: '#e8741e' },
     jeffinitely: { bin: '#18b6c9', ball: '#fff6d8', box: '#ff4f9a' },
 };

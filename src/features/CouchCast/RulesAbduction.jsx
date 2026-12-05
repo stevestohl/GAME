@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Cat, INK, ink } from './CouchCrew.jsx';
 import { Ghost, BroomWitch } from './HalloweenCrew.jsx';
 import { HolidayCat } from './HolidayCrew.jsx';
+import { SpringCat } from './SpringCrew.jsx';
 import { Pixel } from './JeffCrew.jsx';
 
 // 🛸 The rules screen's little show (Core deck): the lobby's cat wanders in and sits down, then the
@@ -237,6 +238,7 @@ export default function RulesAbduction({ theme = 'core' }) {
     let pest = <Cat elRef={catRef} />;
     if (isHalloween) pest = <Ghost elRef={catRef} />;
     if (theme === 'holiday') pest = <HolidayCat elRef={catRef} />;
+    if (theme === 'spring') pest = <SpringCat elRef={catRef} />;
     if (isJeff) pest = <Pixel elRef={catRef} />;
     let flyer = <Saucer />;
     if (isHalloween) flyer = <BroomWitch />;

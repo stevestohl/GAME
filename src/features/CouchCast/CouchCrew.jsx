@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Witch, HoaPresident, Vampire, Ghost, GothicCouch, Castle, Chandelier, Bat, FrankensteinMonster } from './HalloweenCrew.jsx';
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat, HolidayCouch, Sleigh, Santa } from './HolidayCrew.jsx';
+import { SpringRobot, SpringDog, SpringAlien, SpringCat, SpringCouch, FlowerHill, SpringSasquatch } from './SpringCrew.jsx';
 import { MulletMitch, AerobicsAngie, DiscoDuke, BoomerBoombox, Pixel, JeffCouch, Jeffcom, DanaComputer, DialUpDana } from './JeffCrew.jsx';
 
 // 🛋️ The Couch Cast crew (Core deck lobby): a couch on little legs crawls in and sits down, then a
@@ -53,6 +54,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
     const isHalloween = theme === 'halloween';
     const isHoliday = theme === 'holiday';
     const isJeff = theme === 'jeffinitely';
+    const isSpring = theme === 'spring';   // 🌷 Full Bloom: the Core show, in garden clothes (SpringCrew.jsx)
     const hasProjector = !isHalloween && !isJeff;   // the witch has a wand instead, and Jeffinitely has the Jeffcom
     const hasWand = isHalloween;
     const seats = isJeff ? JEFF_SEATS : SEATS;
@@ -908,6 +910,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
     let cast = [Robot, Dog, Alien, Cat, Mountain, Couch, Sasquatch];
     if (isHalloween) cast = [Witch, HoaPresident, Vampire, Ghost, Castle, GothicCouch, FrankensteinMonster];
     if (isHoliday) cast = [HolidayRobot, HolidayDog, HolidayAlien, HolidayCat, Sleigh, HolidayCouch, Santa];
+    if (isSpring) cast = [SpringRobot, SpringDog, SpringAlien, SpringCat, FlowerHill, SpringCouch, SpringSasquatch];
     if (isJeff) cast = [MulletMitch, AerobicsAngie, DiscoDuke, Pixel, DanaComputer, JeffCouch, DialUpDana, BoomerBoombox];
     const [Caster, Chaser, Third, Pest, Hill, TheCouch, Visitor, Fourth] = cast;
     // What gets shouted: at the pest (the chaser's bubble), and by the visitor's ride
@@ -941,7 +944,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 <circle className="crew-bolt-hit" r={0} />
             </svg>
         )}
-        <svg ref={svgRef} className={`cc-crew ${isHalloween ? 'cc-crew-halloween' : ''} ${isHoliday ? 'cc-crew-holiday' : ''} ${isJeff ? 'cc-crew-jeff' : ''}`} aria-hidden="true" preserveAspectRatio="none">
+        <svg ref={svgRef} className={`cc-crew ${isHalloween ? 'cc-crew-halloween' : ''} ${isHoliday ? 'cc-crew-holiday' : ''} ${isJeff ? 'cc-crew-jeff' : ''} ${isSpring ? 'cc-crew-spring' : ''}`} aria-hidden="true" preserveAspectRatio="none">
             <g className="crew-world">
                 {isHalloween && <Chandelier chandelierRef={chandelierRef} />}
                 <Hill mountainRef={mountainRef} castleRef={mountainRef} sleighRef={mountainRef} />
@@ -1183,7 +1186,8 @@ function Mountain({ mountainRef }) {
     );
 }
 
-function Sasquatch({ elRef }) {
+// (`children`: an outfit, drawn on top: see SpringCrew.jsx)
+export function Sasquatch({ elRef, children }) {
     // Big, shaggy and friendly enough; side-on-ish, facing left (flipped to walk the other way)
     const fur = '#6b4a32';
     const dark = '#4a3222';
@@ -1207,6 +1211,7 @@ function Sasquatch({ elRef }) {
                 </g></g>
                 <path d="M -9 -118 q -4 4 0 5" stroke={INK} strokeWidth={1.6} fill="none" strokeLinecap="round" />
                 <path d="M -15 -112 Q -8 -108 0 -113" stroke={INK} strokeWidth={1.8} fill="none" strokeLinecap="round" />
+                {children}
                 {/* The fist-bump arm (the near one) */}
                 <g className="sq-arm-bump">
                     <rect x={-41} y={-98} width={13} height={42} rx={6} fill={fur} {...ink} />

@@ -15,6 +15,16 @@ const WREATH_LEAVES = Array.from({ length: 22 }, (_, i) => {
     return { angle, radius, fill: ['#0b4a2c', '#7fe3a6', '#1f8f57'][i % 3] };
 });
 
+// 🌷 The Full Bloom deck's flowers: petals around a centre, each one drawn pointing up and turned into place.
+// `from`/`to` are how far from the centre a petal starts and ends, `width` how fat it is.
+const petals = (cx, cy, count, from, to, width, turn = 0) => Array.from({ length: count }, (_, i) => ({
+    angle: turn + (i / count) * 360,
+    d: `M ${cx} ${cy - from} Q ${cx + width} ${cy - (from + to) / 2} ${cx} ${cy - to} Q ${cx - width} ${cy - (from + to) / 2} ${cx} ${cy - from} Z`,
+}));
+const SUNFLOWER_BACK = petals(50, 30, 12, 6, 20, 4.2, 15);
+const SUNFLOWER_FRONT = petals(50, 30, 12, 6, 18, 4);
+const DAISY = petals(78, 47, 10, 3, 14, 3.4);
+
 // 🍩 The Snack Attack deck's donut sprinkles: dotted round the icing, each one tipped a different way
 const SPRINKLES = ['#fff', '#ffd23f', '#ff4fd8', '#fff', '#7a4a1f', '#ffd23f', '#ff4fd8', '#fff'].map((color, i) => {
     const angle = (i / 8) * 2 * Math.PI + 0.3;
@@ -23,6 +33,63 @@ const SPRINKLES = ['#fff', '#ffd23f', '#ff4fd8', '#fff', '#7a4a1f', '#ffd23f', '
 
 // Glass artwork, keyed by the deck's `icon` in cardDecks.js
 const ICONS = {
+    // 🌷 Full Bloom: a clay pot bursting with a sunflower, a pink tulip and a violet daisy, and a bee doing laps
+    spring: (
+        <>
+            {/* Stems (a white edge under each green line) and leaves */}
+            {['M 50 71 V 36', 'M 45 71 Q 31 69 25 60', 'M 55 71 Q 74 68 78 50'].map((d) => (
+                <g key={d} fill="none" strokeLinecap="round">
+                    <path d={d} stroke="#fff" strokeWidth="5.6" />
+                    <path d={d} stroke="#1f8a4c" strokeWidth="3" />
+                </g>
+            ))}
+            <path d="M 50 62 Q 59 51 69 55 Q 60 64 50 62 Z" fill="#3fbf6b" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" />
+            <path d="M 50 66 Q 41 55 31 59 Q 40 68 50 66 Z" fill="#2fa65a" stroke="#fff" strokeWidth="1.2" strokeLinejoin="round" />
+
+            {/* The tulip */}
+            <path d="M 16 43 Q 15 60 25 61 Q 35 60 34 43 L 29.5 49 L 25 40 L 20.5 49 Z" fill="#ff5fa2" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M 21 50 Q 25 44 29 50 Q 29 57 25 58.5 Q 21 57 21 50 Z" fill="#ff8fc0" />
+
+            {/* The daisy */}
+            {DAISY.map(({ angle, d }, i) => (
+                <path key={angle} d={d} transform={`rotate(${angle} 78 47)`} fill={i % 2 ? '#b98cff' : '#9b5de5'} stroke="#fff" strokeWidth="0.9" strokeLinejoin="round" />
+            ))}
+            <circle cx="78" cy="47" r="4.4" fill="#ffd23f" stroke="#fff" strokeWidth="1" />
+
+            {/* The sunflower */}
+            {SUNFLOWER_BACK.map(({ angle, d }) => (
+                <path key={angle} d={d} transform={`rotate(${angle} 50 30)`} fill="#f59a23" stroke="#fff" strokeWidth="0.9" strokeLinejoin="round" />
+            ))}
+            {SUNFLOWER_FRONT.map(({ angle, d }) => (
+                <path key={angle} d={d} transform={`rotate(${angle} 50 30)`} fill="#ffd23f" stroke="#fff" strokeWidth="0.9" strokeLinejoin="round" />
+            ))}
+            <circle cx="50" cy="30" r="7.5" fill="#7a4a1f" stroke="#fff" strokeWidth="1.2" />
+            {[[47.5, 28], [52.5, 28], [50, 32.5], [46.5, 32], [53.5, 32]].map(([x, y]) => (
+                <circle key={`${x}${y}`} cx={x} cy={y} r="0.9" fill="#c8893f" />
+            ))}
+
+            {/* The clay pot */}
+            <path d="M 32 77 H 68 L 63 96 H 37 Z" fill="#d8622f" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+            <rect x="29" y="69" width="42" height="9" rx="2.5" fill="#f08a4b" stroke="#fff" strokeWidth="1.4" />
+            <path d="M 37 81 L 39.5 92" stroke="rgba(255, 255, 255, 0.55)" strokeWidth="2" strokeLinecap="round" />
+
+            {/* A bee, looping in from the top */}
+            <path d="M 60 9 Q 67 1 73 8 Q 77 14 80 15" fill="none" stroke="#fff" strokeWidth="1.5" strokeLinecap="round" strokeDasharray="0.5 3.4" />
+            <g transform="rotate(-14 86 17)">
+                <ellipse cx="84" cy="11.5" rx="3.6" ry="4.6" transform="rotate(-25 84 11.5)" fill="#fff" fillOpacity="0.9" stroke="#1f1f2b" strokeWidth="0.8" />
+                <ellipse cx="88.5" cy="11.5" rx="3.2" ry="4.2" transform="rotate(20 88.5 11.5)" fill="#fff" fillOpacity="0.9" stroke="#1f1f2b" strokeWidth="0.8" />
+                <ellipse cx="86" cy="17" rx="6.4" ry="4.4" fill="#ffd23f" stroke="#1f1f2b" strokeWidth="1.2" />
+                <path d="M 84 13 V 21 M 88 13 V 21" stroke="#1f1f2b" strokeWidth="1.8" />
+                <path d="M 92.2 16 L 95 17 L 92.2 18" fill="#1f1f2b" />
+                <circle cx="81.4" cy="16" r="0.9" fill="#1f1f2b" />
+            </g>
+
+            {/* A couple of loose petals drifting off */}
+            <path d="M 9 28 Q 13 23 16 28 Q 13 32 9 28 Z" fill="#ff8fc0" stroke="#fff" strokeWidth="0.8" transform="rotate(-20 12.5 28)" />
+            <path d="M 88 74 Q 92 69 95 74 Q 92 78 88 74 Z" fill="#b98cff" stroke="#fff" strokeWidth="0.8" transform="rotate(25 91.5 74)" />
+        </>
+    ),
+
     // 🍔 Snack Attack: a cheeseburger with a bite out of it, a carton of fries and a sprinkle donut
     snacks: (
         <>
