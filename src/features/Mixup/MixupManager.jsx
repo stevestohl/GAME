@@ -21,7 +21,7 @@ import CouchCastScoreboardTV from '../CouchCast/CouchCastScoreboardTV.jsx';
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { MixupRulesTV, RoundIntroTV, MemeTV, DrawTV, MatchTV, NobodyTV, MIXUP_RULES_NARRATION, ROUND_LOOKS, roundKicker, nobodyLine } from './MixupScreensTV.jsx';
 import MixupPlayer from './MixupPlayer.jsx';
-import { SnakeCredits } from './SnakeSnack.jsx';
+import { DodgeballCredits } from './Dodgeball.jsx';
 import { usePlayerSounds, useTvChime } from '../../playerSounds.js';
 
 /**
@@ -106,7 +106,7 @@ function MixupTV({ roomCode, casterName }) {
     }, [roomCode, casterName]);
 
     // 🏆 The score recap: on the scoreboard headline and read by the narrator
-    const [showCredits, setShowCredits] = useState(false);   // 🎬 the Snake Snack credits, after the final scores
+    const [showCredits, setShowCredits] = useState(false);   // 🎬 the Dodgeball credits, after the final scores
     const recap = useMemo(() => {
         if (gameState !== 'scoreboard' || !room) return null;
         const players = Object.values(room.players).filter((p) => !p.isCaster);
@@ -272,7 +272,7 @@ function MixupTV({ roomCode, casterName }) {
 
         switch (gameState) {
             case 'lobby':
-                return <CouchCastLobby title="3 Ring Circus Room Created" roomCode={room.roomCode} players={playersArray} musicTrack={lobbyTrack} circusShow scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+                return <CouchCastLobby title="3 Ring Circus Room Created" roomCode={room.roomCode} players={playersArray} musicTrack={lobbyTrack} circusShow scoreFor={(player) => room.dodge?.scores?.[player.name]?.hits} />;
             case 'rules':
                 return <MixupRulesTV roomCode={room.roomCode} totalRounds={room.totalRounds} />;
             case 'intro':
@@ -321,7 +321,7 @@ function MixupTV({ roomCode, casterName }) {
             {renderGamePhase()}
             {/* 🎪 The final scores open like the big top, with a fanfare, then fireworks */}
             {gameState === 'scoreboard' && room?.isGameOver && <CircusGrandFinale />}
-            {showCredits && gameState === 'scoreboard' && <SnakeCredits snake={room?.snake} onDone={() => setShowCredits(false)} />}
+            {showCredits && gameState === 'scoreboard' && <DodgeballCredits dodge={room?.dodge} onDone={() => setShowCredits(false)} />}
             {isPaused && <CouchCastPausedOverlay isCaster />}
             {room && <CouchCastCasterControls canPause={canPause || isPaused} isPaused={isPaused} onTogglePause={handleTogglePause} />}
             {isSoundLocked && (

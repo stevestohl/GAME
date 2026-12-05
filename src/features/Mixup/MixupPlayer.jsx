@@ -7,7 +7,7 @@ import { playChime } from '../../chime.js';
 import { useSetBackgroundTheme, mixupTheme } from '../Menu/backgroundTheme.js';
 import { DrawingPad, DrawingView } from './DrawingCanvas.jsx';
 import { MemeImage, ROUND_LOOKS, useCountdown, roundKicker } from './MixupScreensTV.jsx';
-import SnakeSnack from './SnakeSnack.jsx';
+import Dodgeball from './Dodgeball.jsx';
 import CouchCastScoreboard, { preloadBurglar } from '../CouchCast/CouchCastScoreboard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import ListBoard from '../Lists/ListBoard.jsx';
@@ -143,7 +143,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
     switch (room.gameState) {
         // ===================== LOBBY / RULES =====================
         case 'lobby':
-            // 🐍 Something to do while everyone joins
+            // 🏐 Something to do while everyone joins
             return (
                 <LobbyGameCard
                     isLeader={isLeader}
@@ -151,7 +151,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
                     canStart={players.length >= room.minPlayers}
                     startDisabledLabel={`Need ${room.minPlayers} players (${players.length} so far)`}
                     waitingFor={players.find((p) => p.id === room.hostId)?.name}
-                    game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                    game={<Dodgeball socket={socket} roomCode={roomCode} room={room} />}
                 >
                     {error && <Alert variant="warning" className="py-2 mt-2 mb-0">{error}</Alert>}
                 </LobbyGameCard>

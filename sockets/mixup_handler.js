@@ -17,7 +17,7 @@
 //   pictionary: draw -> draw_results
 //   threefold:  match_write -> match_review (the judge) -> match_compare -> match_results
 // then scoreboard -> the next round's intro (or the final standings).
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newDodge, dodgeThrow, dodgeResult, dodgePlayerGone } from "./dodgeballGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { normalizeLevel } from "../db/drawCards.js";
@@ -223,7 +223,7 @@ const getSafeRoom = (room) => {
         totalRounds: room.totalRounds,
         endTime: room.endTime,
         isGameOver: room.isGameOver,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        dodge: room.dodge ? { scores: room.dodge.scores } : null,   // 🏐 the lobby game's scores
         isPaused: !!room.isPaused,
         minPlayers: MIN_PLAYERS,
         round: roundView,
@@ -722,7 +722,7 @@ export default function registerMixupNamespace(MNS) {
         room.hostId = leader ? leader.id : null;
 
         room.gameId = randomUUID();
-        room.snake = newSnake();      // 🐍 a fresh lobby game too
+        room.dodge = newDodge();      // 🏐 a fresh lobby game too
         room.gameState = 'lobby';
         room.currentRound = 1;
         room.isGameOver = false;
@@ -792,7 +792,7 @@ export default function registerMixupNamespace(MNS) {
                 endTime: null,
                 timerId: null,
                 isGameOver: false,
-                snake: newSnake(),
+                dodge: newDodge(),
                 playerCount: 0,
                 players: {
                     [socket.id]: {
@@ -810,28 +810,41 @@ export default function registerMixupNamespace(MNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
+        // ---------- 🏐 Events: The lobby game ----------
         // Scores can change many times a second: send them a few times a second at most
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
+        const sendDodgeScores = (roomCode, room) => {
+            if (room.dodgeTimer) return;
+            room.dodgeTimer = setTimeout(() => {
+                room.dodgeTimer = null;
                 if (activeMixupRooms[roomCode]) broadcast(roomCode);
             }, 250);
         };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+        // A player threw at someone: the ball goes to that player's phone, which says how it went
+        socket.on('dodge_throw', ({ roomCode, targetId } = {}) => {
             const room = activeMixupRooms[roomCode];
             if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
-            if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
+            const thrown = dodgeThrow(room, socket.id, targetId);
+            if (!thrown) return;
+            if (thrown.busy) {
+                socket.emit('dodge_busy', { targetId: thrown.target.id, name: thrown.target.name });
+                return;
+            }
+            socket.to(thrown.target.id).emit('dodge_incoming', {
+                throwId: thrown.throwId,
+                fromId: socket.id,
+                fromName: room.players[socket.id].name,
+                power: thrown.power,
+            });
         });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
+        socket.on('dodge_result', ({ roomCode, throwId, hit } = {}) => {
             const room = activeMixupRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
+            if (!room) return;
+            const result = dodgeResult(room, socket.id, throwId, !!hit);
+            if (!result) return;
+            if (result.thrower) socket.to(result.thrower.id).emit('dodge_outcome', { targetId: socket.id, name: result.target.name, hit: result.hit });
+            sendDodgeScores(roomCode, room);
         });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
+        socket.on('disconnect', () => dodgePlayerGone(socket.id));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

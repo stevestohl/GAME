@@ -1,0 +1,146 @@
+/* 🏐 Dodgeball: 3 Ring Circus's lobby game (src/features/Mixup/Dodgeball.jsx).
+   The card around it, its header and the leaders are the shared .aa- styles in cards.css. */
+
+/* The court: a gym floor, with your friends along the red far wall */
+.db-court {
+  position: relative;
+  height: 330px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  touch-action: none;          /* a drag here moves you instead of scrolling the page */
+  cursor: grab;
+  background:
+    linear-gradient(180deg, #c62832 0, #a81d27 70px, #7d141c 70px, #7d141c 74px, transparent 74px),
+    repeating-linear-gradient(90deg, rgba(120, 66, 18, 0.12) 0 1px, transparent 1px 34px),
+    linear-gradient(180deg, #e9b874, #d99c53);
+}
+/* The halfway line and its circle */
+.db-court::before,
+.db-court::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  border: 0 solid rgba(255, 255, 255, 0.8);
+}
+.db-court::before { left: 0; right: 0; top: 200px; border-top-width: 3px; }
+.db-court::after { left: 50%; top: 200px; width: 84px; height: 84px; margin: -42px 0 0 -42px; border-width: 3px; border-radius: 50%; }
+
+/* Your friends: tap one to throw */
+.db-friend {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.db-friend-face { position: relative; display: block; border-radius: 50%; transition: transform 0.12s ease, filter 0.2s ease; }
+.db-friend-face > * { pointer-events: none; }
+.db-friend:active .db-friend-face { transform: scale(0.9); }
+.db-friend.is-reloading .db-friend-face { filter: saturate(0.6) brightness(0.92); }
+.db-friend-name {
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+.db-robot { display: block; text-align: center; }
+.db-friend.is-windup .db-friend-face { box-shadow: 0 0 0 3px #ffd36e, 0 0 12px 4px rgba(255, 211, 110, 0.85); animation: db-windup 0.45s ease-out; }
+.db-friend.is-hit .db-friend-face { animation: db-wobble 0.5s ease-out; }
+.db-friend.is-dodged .db-friend-face { animation: db-hop 0.45s ease-out; }
+.db-badge { position: absolute; top: -5px; right: -8px; font-size: 16px; line-height: 1; pointer-events: none; animation: db-pop 0.3s ease-out; }
+.db-badge.is-waiting {
+  top: -2px;
+  right: -3px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ffd36e;
+  box-shadow: 0 0 0 2px #fff;
+  animation: db-pulse 0.6s ease-in-out infinite alternate;
+}
+
+/* The balls: red coming at you, yellow going out */
+.db-ball, .db-me { position: absolute; left: 0; top: 0; z-index: 3; pointer-events: none; will-change: transform; }
+.db-ball {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #ffb9ad 0 12%, #ef3b3f 42%, #a8121c 100%);
+  box-shadow: 0 5px 6px rgba(70, 30, 0, 0.35);
+}
+.db-ball.is-mine { background: radial-gradient(circle at 34% 30%, #fff6cf 0 12%, #ffcb2e 42%, #c98500 100%); }
+
+/* You, with a ball in your hand when you can throw */
+.db-me { z-index: 2; }
+.db-me-body { position: relative; filter: drop-shadow(0 5px 4px rgba(70, 30, 0, 0.35)); }
+.db-me-body.is-hit { animation: db-wobble 0.5s ease-out; filter: drop-shadow(0 0 8px rgba(229, 54, 58, 0.95)); }
+.db-held {
+  position: absolute;
+  top: -4px;
+  right: -7px;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, #fff6cf 0 12%, #ffcb2e 42%, #c98500 100%);
+  box-shadow: 0 2px 3px rgba(70, 30, 0, 0.35);
+  animation: db-pop 0.2s ease-out;
+}
+.db-puff { position: absolute; z-index: 3; font-size: 20px; line-height: 1; pointer-events: none; animation: db-puff 0.7s ease-out forwards; }
+
+.db-toast {
+  position: absolute;
+  z-index: 4;
+  top: 82px;
+  left: 50%;
+  max-width: 94%;
+  padding: 2px 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  background: rgba(194, 24, 91, 0.92);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: db-toast-in 0.25s ease-out;
+}
+.db-toast.is-good { background: rgba(28, 132, 72, 0.94); }
+.db-toast.is-meh { background: rgba(55, 65, 81, 0.9); }
+.db-hint {
+  position: absolute;
+  top: 118px;
+  left: 14px;
+  right: 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.3;
+  color: rgba(92, 46, 8, 0.8);
+  pointer-events: none;
+}
+
+@keyframes db-windup { 0% { transform: none; } 40% { transform: translateY(-4px) scale(1.1); } 100% { transform: none; } }
+@keyframes db-wobble {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-14deg) scale(0.92); }
+  45% { transform: rotate(11deg); }
+  70% { transform: rotate(-6deg); }
+}
+@keyframes db-hop { 0%, 100% { transform: none; } 45% { transform: translate(14px, -6px); } }
+@keyframes db-pop { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes db-pulse { from { transform: scale(0.75); opacity: 0.7; } to { transform: scale(1.1); opacity: 1; } }
+@keyframes db-puff { from { opacity: 1; transform: translate(0, 0) scale(0.8); } to { opacity: 0; transform: translate(10px, -22px) scale(1.3); } }
+@keyframes db-toast-in { from { opacity: 0; transform: translateX(-50%) scale(0.8); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
