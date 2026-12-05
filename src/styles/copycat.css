@@ -1,0 +1,184 @@
+/* 🎲 Copycat: Dice Cast's lobby game (src/features/DiceCast/Copycat.jsx). Four coloured dice on Dice Cast's
+   wine-red felt; a die lights up when the pattern plays it or you tap it.
+   The card around it, its header and the leaders are the shared .aa- styles in cards.css. */
+
+.cc-stage {
+  position: relative;
+  height: 372px;
+  padding: 8px 10px 0;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 45%, rgba(255, 255, 255, 0.1), transparent 70%),
+    linear-gradient(180deg, #6b1530 0%, #4d0f24 60%, #34081a 100%);
+  box-shadow: inset 0 0 0 3px rgba(255, 194, 61, 0.25);
+  transition: box-shadow 0.2s ease;
+}
+.cc-stage.is-copy, .cc-stage.is-add { box-shadow: inset 0 0 0 3px #ffc23d, inset 0 0 22px rgba(255, 194, 61, 0.3); }
+
+.cc-status {
+  min-height: 24px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+.cc-status strong { color: #ffc23d; }
+.cc-count { margin-left: 4px; padding: 0 7px; border-radius: 999px; font-weight: 800; color: #1d2350; background: #fff1c2; }
+.cc-redo {
+  margin-left: 6px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* How far through the pattern you are */
+.cc-dots { height: 12px; margin: 2px 0 6px; display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.cc-dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255, 255, 255, 0.25); transition: background 0.1s; }
+.cc-dot.is-done { background: #ffc23d; }
+.cc-dot.is-new { background: #fff; box-shadow: 0 0 0 2px #ffc23d; }
+
+/* The four dice */
+.cc-pads {
+  display: grid;
+  grid-template-columns: repeat(2, 92px);
+  justify-content: center;
+  gap: 12px 18px;
+}
+.cc-pad {
+  position: relative;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  border: 0;
+  border-radius: 20%;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 5px 0 rgba(0, 0, 0, 0.35);
+  filter: saturate(0.75) brightness(0.82);
+  transition: filter 0.08s ease, transform 0.08s ease, box-shadow 0.08s ease;
+}
+.cc-pad:disabled { opacity: 1; cursor: default; }
+.cc-pad.is-red { background: linear-gradient(160deg, #ff6b6b, #d6283a); }
+.cc-pad.is-blue { background: linear-gradient(160deg, #6f8dff, #3550c8); }
+.cc-pad.is-green { background: linear-gradient(160deg, #52d68a, #1f9d55); }
+.cc-pad.is-gold { background: linear-gradient(160deg, #ffd96b, #e8a400); }
+.cc-pad.is-lit {
+  filter: saturate(1.2) brightness(1.25);
+  transform: translateY(2px) scale(1.06);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 0 4px #fff, 0 0 26px 6px rgba(255, 255, 255, 0.6);
+}
+.cc-pad.is-chosen { filter: saturate(1.1) brightness(1.1); box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.22), 0 0 0 4px #ffc23d; }
+.cc-pip {
+  position: absolute;
+  width: 18%;
+  height: 18%;
+  border-radius: 50%;
+  background: #fffaf0;
+  box-shadow: inset 0 2px 2px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.cc-pip.is-c { left: 50%; top: 50%; }
+.cc-pip.is-tl { left: 28%; top: 28%; }
+.cc-pip.is-tr { left: 72%; top: 28%; }
+.cc-pip.is-bl { left: 28%; top: 72%; }
+.cc-pip.is-br { left: 72%; top: 72%; }
+
+/* Your friends along the bottom: tap one to send */
+.cc-friends {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.cc-friend {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.cc-friend:disabled { opacity: 1; cursor: default; }
+.cc-friend.is-full { opacity: 0.5; }
+.cc-face { position: relative; display: block; border-radius: 50%; transition: transform 0.12s ease; }
+.cc-face > :not(.cc-waiting) { pointer-events: none; }
+.cc-robot { display: block; text-align: center; }
+.cc-friend.can-tap { cursor: pointer; }
+.cc-friend.can-tap .cc-face { box-shadow: 0 0 0 3px #fff; animation: cc-tap 0.8s ease-in-out infinite alternate; }
+.cc-friend.can-tap:active .cc-face { transform: scale(0.88); }
+.cc-waiting {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  min-width: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 16px;
+  color: #1d2350;
+  background: #ffc23d;
+}
+.cc-name {
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+
+/* What just happened, between the dice and your friends */
+.cc-flash, .cc-toast {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  top: 252px;
+  z-index: 3;
+  padding: 6px 10px;
+  border-radius: 0.7rem;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+  animation: cc-pop 0.2s ease-out;
+}
+.cc-flash { font-size: 1rem; }
+.cc-flash.is-good { background: rgba(31, 157, 85, 0.96); box-shadow: 0 0 0 2px #ffc23d; }
+.cc-flash.is-bad { background: rgba(214, 40, 58, 0.96); }
+.cc-toast { font-size: 0.84rem; background: rgba(29, 35, 80, 0.92); }
+.cc-toast.is-good { background: rgba(31, 157, 85, 0.94); }
+.cc-toast.is-hint { font-weight: 600; font-size: 0.78rem; background: rgba(0, 0, 0, 0.45); animation: none; }
+.cc-queue {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 16px;
+  color: #1d2350;
+  background: #fff1c2;
+}
+
+@keyframes cc-tap { from { transform: scale(1); } to { transform: scale(1.08); } }
+@keyframes cc-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .cc-friend.can-tap .cc-face, .cc-flash, .cc-toast { animation: none; }
+}

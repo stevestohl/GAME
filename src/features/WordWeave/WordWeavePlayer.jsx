@@ -6,7 +6,7 @@ import { wordWeaveSocket as socket } from '../../socket.js';
 import { toDeviceTime } from '../../serverClock.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { useTimerMusic } from '../../timerMusic.js';
-import SnakeSnack from '../Mixup/SnakeSnack.jsx';
+import LetterDrop from './LetterDrop.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
@@ -183,7 +183,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
                 isLeader={isLeader}
                 onStart={start}
                 waitingFor={leaderName}
-                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                game={<LetterDrop socket={socket} roomCode={roomCode} room={room} />}
             >
                 {errorBox && <div className="mt-2">{errorBox}</div>}
             </LobbyGameCard>

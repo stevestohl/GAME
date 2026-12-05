@@ -1,4 +1,4 @@
-// 🐍 Snake Snack: the snake game the phones play in several games' lobbies while everyone joins. Swipe to steer,
+// 🐍 Snake Snack: the snake game the phones play in Temple Town's lobby while everyone joins. Swipe to steer,
 // eat the other players' avatars, and don't bite yourself. Each phone runs its own board and tells the server
 // when something's eaten, so a slow connection never gets in the way of the controls. The room keeps
 // `room.snake` (sent to every screen); it's reset for each new game.

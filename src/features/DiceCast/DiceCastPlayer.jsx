@@ -5,7 +5,7 @@ import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 import { diceCastSocket as socket } from '../../socket.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { playChime } from '../../chime.js';
-import SnakeSnack from '../Mixup/SnakeSnack.jsx';
+import Copycat from './Copycat.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import Die from './Die.jsx';
@@ -183,7 +183,7 @@ export default function DiceCastPlayer({ roomCode, playerName }) {
                 isLeader={isLeader}
                 onStart={start}
                 waitingFor={leaderName}
-                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                game={<Copycat socket={socket} roomCode={roomCode} room={room} />}
             >
                 {errorBox && <div className="mt-2">{errorBox}</div>}
             </LobbyGameCard>

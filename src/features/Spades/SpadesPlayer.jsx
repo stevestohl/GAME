@@ -5,7 +5,7 @@ import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 import { spadesSocket as socket } from '../../socket.js';
 import { playChime } from '../../chime.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
-import SnakeSnack from '../Mixup/SnakeSnack.jsx';
+import SpadeSlap from './SpadeSlap.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { getMyAvatar } from '../../avatars.jsx';
 import {
@@ -123,7 +123,7 @@ export default function SpadesPlayer({ roomCode, playerName }) {
                 onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
                 startLabel={botSeats ? `All in! (bots fill ${botSeats} ${botSeats === 1 ? 'seat' : 'seats'})` : 'All in!'}
                 waitingFor={here.find((p) => p.id === room.hostId)?.name}
-                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                game={<SpadeSlap socket={socket} roomCode={roomCode} room={room} />}
             >
                 {/* Your team and the table, between the button and the game */}
                 <div className="mt-3">

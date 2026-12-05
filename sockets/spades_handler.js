@@ -5,7 +5,7 @@
 //   lobby -> rules -> a hand: bidding (each seat in turn, from the dealer's left) -> playing (13 tricks)
 //   -> hand_results (the score) -> the next hand, until a team reaches the target -> final
 // The rules, the scoring and the bots are in sockets/spadesRules.js. Room codes start with "A" (the ace of spades).
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newSlap, slapStep, slapHit, slapView } from "./spadeSlapGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
@@ -98,7 +98,7 @@ const getSafeRoom = (room) => {
         endTime: room.endTime,
         isPaused: !!room.isPaused,
         isGameOver: !!room.isGameOver,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        slap: slapView(room.slap),   // ♠️ the lobby game: scores, the card face up and how the last one went
         seats: seatView(room),
         scores: room.scores,
         bagPiles: room.bagPiles,
@@ -140,9 +140,23 @@ export default function registerSpadesNamespace(SNS) {
         };
     };
 
+    // ♠️ The lobby game moves along whenever the room changes, and wakes itself to settle a card and flip the next.
+    // When only the lobby game changed, the phones get the room but not their hands again.
+    const syncSlap = (roomCode, room) => {
+        if (!room.slap) return false;
+        const { changed, wakeAt } = slapStep(room);
+        clearTimeout(room.slapTimer);
+        room.slapTimer = wakeAt ? setTimeout(() => {
+            room.slapTimer = null;
+            if (activeSpadesRooms[roomCode] === room && syncSlap(roomCode, room)) SNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+        }, Math.max(0, wakeAt - Date.now()) + 5) : null;
+        return changed;
+    };
+
     const broadcast = (roomCode) => {
         const room = activeSpadesRooms[roomCode];
         if (!room) return;
+        syncSlap(roomCode, room);
         SNS.to(roomCode).emit('room_updated', getSafeRoom(room));
         people(room).filter((p) => p.isConnected).forEach((p) => SNS.to(p.id).emit('my_hand', privateFor(room, p)));
     };
@@ -414,6 +428,7 @@ export default function registerSpadesNamespace(SNS) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Spades] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearTimeout(room.slapTimer);
                 delete activeSpadesRooms[roomCode];
             }, 5 * 60 * 1000);
         }
@@ -440,6 +455,7 @@ export default function registerSpadesNamespace(SNS) {
         const room = activeSpadesRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearTimeout(room.slapTimer);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Spades] Room ${roomCode} closed: ${message}`);
         SNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -460,7 +476,8 @@ export default function registerSpadesNamespace(SNS) {
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!leader && p.id === leader.id; });
         room.hostId = leader ? leader.id : null;
         room.gameId = randomUUID();
-        room.snake = newSnake();
+        clearTimeout(room.slapTimer);
+        room.slap = newSlap();
         room.bots = {};
         newGame(room);
         room.gameState = 'lobby';
@@ -511,7 +528,7 @@ export default function registerSpadesNamespace(SNS) {
                 target,
                 hostId: null,
                 timerId: null,
-                snake: newSnake(),
+                slap: newSlap(),
                 playerCount: 0,
                 bots: {},
                 players: {
@@ -526,27 +543,15 @@ export default function registerSpadesNamespace(SNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
-                if (activeSpadesRooms[roomCode]) broadcast(roomCode);
-            }, 250);
-        };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+        // ---------- ♠️ Event: The lobby game ----------
+        // A slap on the card face up, timed by the phone. The reply says whether it counted (it may be too late).
+        socket.on('slap_hit', ({ roomCode, cardId, ms } = {}, reply) => {
+            const answer = typeof reply === 'function' ? reply : () => {};
             const room = activeSpadesRooms[roomCode];
-            if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
-            if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
+            const counted = room ? slapHit(room, socket.id, cardId, ms) : false;
+            answer({ ok: counted });
+            if (counted && syncSlap(roomCode, room)) SNS.to(roomCode).emit('room_updated', getSafeRoom(room));
         });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
-            const room = activeSpadesRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
-        });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

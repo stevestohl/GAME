@@ -1,0 +1,170 @@
+/* 🔤 Letter Drop: Word Weave's lobby game (src/features/WordWeave/LetterDrop.jsx). Word Weave's linen letter tiles
+   on a plum night, with the same coral yarn through the word being traced; gold tiles are friends' letters.
+   The card around it, its header and the leaders are the shared .aa- styles in cards.css. */
+
+.ld-stage {
+  --ld-ink: #2b1745;
+  --ld-linen: #fbf4e6;
+  --ld-linen-edge: #e4d2b0;
+  --ld-yarn: #ff6b3d;
+  --ld-yarn-soft: #ffe0cf;
+  --ld-gold: #e8a400;
+  --ld-gold-soft: #ffe7a3;
+  position: relative;
+  padding: 0 8px 8px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 6px, transparent 6px 12px),
+    linear-gradient(160deg, #5b2f8c, #2d1650);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.14);
+  transition: box-shadow 0.3s ease;
+}
+/* Nearly full: a red glow round the edge */
+.ld-stage.is-crowded { box-shadow: inset 0 0 0 2px rgba(255, 107, 107, 0.9), inset 0 0 24px rgba(229, 72, 77, 0.55); }
+
+/* The word being traced, over the pile */
+.ld-word { height: 32px; display: flex; align-items: center; justify-content: center; }
+.ld-word-text {
+  padding: 1px 12px;
+  border-radius: 999px;
+  font-family: 'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 1rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--ld-ink);
+  background: var(--ld-linen);
+}
+.ld-word-text.is-ready { box-shadow: 0 0 0 2px var(--ld-yarn); }
+.ld-word-text.is-ok { color: #fff; background: #1f9d55; letter-spacing: 0.08em; animation: ld-pop 0.2s ease-out; }
+.ld-word-text.is-bad { color: #fff; background: #e5484d; letter-spacing: normal; font-size: 0.82rem; animation: ld-pop 0.2s ease-out; }
+.ld-word-hint { font-size: 0.8rem; color: rgba(255, 255, 255, 0.78); }
+
+/* The pile */
+.ld-board {
+  position: relative;
+  margin: 0 auto;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.16);
+}
+.ld-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  will-change: transform;
+}
+.ld-tile::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  border-radius: 18%;
+  background:
+    repeating-linear-gradient(0deg, rgba(120, 88, 40, 0.07) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(90deg, rgba(120, 88, 40, 0.07) 0 2px, transparent 2px 5px),
+    var(--ld-linen);
+  border: 2px solid var(--ld-linen-edge);
+  box-shadow: 0 3px 0 rgba(40, 14, 70, 0.35), inset 0 -3px 0 rgba(120, 88, 40, 0.12);
+  transition: transform 0.1s, border-color 0.1s;
+}
+.ld-letter {
+  position: relative;
+  font-family: 'Trebuchet MS', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ld-ink);
+}
+.ld-tile.is-gold::before { background: linear-gradient(160deg, #fff3c4, var(--ld-gold-soft) 55%, #f6c945); border-color: var(--ld-gold); }
+.ld-tile.is-on::before { transform: scale(1.06); background: var(--ld-yarn-soft); border-color: var(--ld-yarn); }
+.ld-tile.is-on.is-gold::before { background: linear-gradient(160deg, #fff3c4, #ffc98f); }
+.ld-tile.is-checking::before { border-color: var(--ld-yarn); animation: ld-pulse 0.5s ease-in-out infinite alternate; }
+.ld-tile.is-shaking { animation: ld-shake 0.36s ease-in-out; }
+.ld-tile.is-shaking::before { border-color: #e5484d; background: #ffd6d6; }
+.ld-tile.is-popping { animation: ld-burst 0.26s ease-out forwards; }
+.ld-tile.is-popping::before { background: #cdf3da; border-color: #1f9d55; }
+.ld-gift-face {
+  position: absolute;
+  right: 2%;
+  bottom: 4%;
+  display: block;
+  line-height: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+
+/* The yarn: a fat coral line with a lighter core */
+.ld-thread { position: absolute; left: 0; top: 0; pointer-events: none; overflow: visible; }
+.ld-thread polyline {
+  fill: none;
+  stroke: var(--ld-yarn);
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.55;
+}
+
+.ld-float {
+  position: absolute;
+  z-index: 3;
+  font-size: 1.2rem;
+  font-weight: 900;
+  color: #ffd36e;
+  text-shadow: 0 2px 3px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: ld-rise 0.9s ease-out forwards;
+}
+.ld-buried {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(20, 6, 40, 0.55);
+  border-radius: 0.5rem;
+}
+
+/* News from friends, over the top of the pile (where it's usually empty) */
+.ld-toast {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 40px;
+  z-index: 5;
+  padding: 4px 10px;
+  border-radius: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #fff;
+  pointer-events: none;
+  animation: ld-pop 0.2s ease-out;
+}
+.ld-toast.is-gold { color: var(--ld-ink); background: rgba(255, 211, 110, 0.97); }
+.ld-toast.is-good { background: rgba(31, 157, 85, 0.95); }
+.ld-toast.is-bad { background: rgba(229, 72, 77, 0.95); }
+.ld-toast.is-meh { background: rgba(0, 0, 0, 0.5); }
+.ld-toast.is-hint { font-weight: 600; font-size: 0.78rem; background: rgba(0, 0, 0, 0.35); animation: none; }
+
+@keyframes ld-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@keyframes ld-pop { from { transform: scale(0.7); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes ld-shake {
+  0%, 100% { margin-left: 0; }
+  25% { margin-left: -4px; }
+  75% { margin-left: 4px; }
+}
+@keyframes ld-burst { to { opacity: 0; filter: blur(1px); scale: 1.35; } }
+@keyframes ld-rise { from { opacity: 1; translate: 0 0; } to { opacity: 0; translate: 0 -44px; } }
+@media (prefers-reduced-motion: reduce) {
+  .ld-tile.is-checking::before, .ld-tile.is-shaking, .ld-word-text, .ld-toast { animation: none; }
+}

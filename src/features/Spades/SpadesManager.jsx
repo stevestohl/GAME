@@ -196,7 +196,7 @@ function SpadesTV({ roomCode, casterName }) {
             );
         }
         if (gameState === 'lobby') {
-            return <CouchCastLobby title="Spades Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+            return <CouchCastLobby title="Spades Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.slap?.scores?.[player.name]?.points} />;
         }
         if (gameState === 'rules') return <SpadesRulesTV room={room} />;
         if (gameState === 'final') {

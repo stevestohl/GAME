@@ -11,7 +11,7 @@
 //   lobby -> rules -> playing (turn after turn: rolling, then scored) -> final
 //
 // Room codes start with "D". The boxes and the scoring are in sockets/dicecastRules.js.
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newCopycat, copycatStep, copycatStart, copycatCopy, copycatSend, copycatView } from "./copycatGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
@@ -103,7 +103,7 @@ const getSafeRoom = (room) => {
         isGameOver: !!room.isGameOver,
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        copycat: copycatView(room.copycat),   // 🎲 the lobby game: scores and who has which chain
         order: room.order.filter((key) => inGame(room, key)),
         turn: turn ? {
             id: turn.id,
@@ -128,9 +128,21 @@ const getSafeRoom = (room) => {
 };
 
 export default function registerDiceCastNamespace(DNS) {
+    // 🎲 The lobby game tidies itself whenever the room changes, and wakes itself when a chain's been left too long
+    const syncCopycat = (roomCode, room) => {
+        if (!room.copycat) return;
+        const { wakeAt } = copycatStep(room);
+        clearTimeout(room.copycatTimer);
+        room.copycatTimer = wakeAt ? setTimeout(() => {
+            room.copycatTimer = null;
+            if (activeDiceCastRooms[roomCode] === room) broadcast(roomCode);
+        }, Math.max(0, wakeAt - Date.now()) + 5) : null;
+    };
+
     const broadcast = (roomCode) => {
         const room = activeDiceCastRooms[roomCode];
         if (!room) return;
+        syncCopycat(roomCode, room);
         DNS.to(roomCode).emit('room_updated', getSafeRoom(room));
     };
 
@@ -378,6 +390,7 @@ export default function registerDiceCastNamespace(DNS) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Dice Cast] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearTimeout(room.copycatTimer);
                 delete activeDiceCastRooms[roomCode];
             }, 5 * 60 * 1000);
         }
@@ -416,6 +429,7 @@ export default function registerDiceCastNamespace(DNS) {
         const room = activeDiceCastRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearTimeout(room.copycatTimer);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Dice Cast] Room ${roomCode} closed: ${message}`);
         DNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -433,7 +447,8 @@ export default function registerDiceCastNamespace(DNS) {
         });
         handLeaderOn(room);
         room.gameId = randomUUID();
-        room.snake = newSnake();
+        clearTimeout(room.copycatTimer);
+        room.copycat = newCopycat();
         newGame(room);
         room.gameState = 'lobby';
         console.log(`[Dice Cast] Room ${roomCode}: playing again.`);
@@ -499,7 +514,7 @@ export default function registerDiceCastNamespace(DNS) {
                 turnSeconds: TURN_SECONDS_OPTIONS.includes(turnSeconds) ? turnSeconds : DEFAULT_TURN_SECONDS,
                 hostId: null,
                 timerId: null,
-                snake: newSnake(),
+                copycat: newCopycat(),
                 playerCount: 0,
                 players: {},
             };
@@ -515,27 +530,23 @@ export default function registerDiceCastNamespace(DNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
-                if (activeDiceCastRooms[roomCode]) broadcast(roomCode);
-            }, 250);
+        // ---------- 🎲 Events: The lobby game ----------
+        // Each reply says whether it counted. A wrong copy breaks the chain; anything that changes goes to every screen.
+        const lobbyMove = (roomCode, reply, move) => {
+            const answer = typeof reply === 'function' ? reply : () => {};
+            const room = activeDiceCastRooms[roomCode];
+            if (!room) return answer({ ok: false, reason: 'closed' });
+            const result = move(room);
+            answer(result.chain ? { ok: true } : result);
+            if (result.ok || result.broken) broadcast(roomCode);
+            return undefined;
         };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
-            const room = activeDiceCastRooms[roomCode];
-            if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
-            if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
-        });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
-            const room = activeDiceCastRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
-        });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
+        // A new chain of taps, for a friend
+        socket.on('copycat_start', ({ roomCode, steps, toId } = {}, reply) => lobbyMove(roomCode, reply, (room) => copycatStart(room, socket.id, toId, steps)));
+        // A copy of the chain that's waiting for you: all of it, or up to the first wrong tap
+        socket.on('copycat_copy', ({ roomCode, chainId, taps } = {}, reply) => lobbyMove(roomCode, reply, (room) => copycatCopy(room, socket.id, chainId, taps)));
+        // One more tap on the chain you just copied, and who it goes to next
+        socket.on('copycat_send', ({ roomCode, chainId, step, toId } = {}, reply) => lobbyMove(roomCode, reply, (room) => copycatSend(room, socket.id, chainId, step, toId)));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

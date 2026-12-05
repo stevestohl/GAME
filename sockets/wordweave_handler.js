@@ -11,7 +11,7 @@
 //   lobby -> rules -> intro (round N of M, 3-2-1) -> playing (the clock) -> round_results -> intro ... -> final
 //
 // Room codes start with "W". The rules, the letters, the word list and the score are in sockets/wordweaveRules.js.
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newDrop, dropWord, dropView, dropPlayerGone } from "./letterDropGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
@@ -101,7 +101,7 @@ const getSafeRoom = (room) => {
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
         minLength: MIN_LENGTH,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        drop: dropView(room.drop),   // 🔤 the lobby game's scores
         grid: showsGrid(room.gameState) ? room.letters : null,
         possible: showsGrid(room.gameState) ? room.solution?.size || 0 : 0,
         results: ['round_results', 'final'].includes(room.gameState) ? room.results : null,
@@ -353,7 +353,7 @@ export default function registerWordWeaveNamespace(WNS) {
         });
         handLeaderOn(room);
         room.gameId = randomUUID();
-        room.snake = newSnake();
+        room.drop = newDrop();
         newGame(room);
         room.gameState = 'lobby';
         console.log(`[Word Weave] Room ${roomCode}: playing again.`);
@@ -410,7 +410,7 @@ export default function registerWordWeaveNamespace(WNS) {
                 totalRounds: ROUND_OPTIONS.includes(Number(data.totalRounds)) ? Number(data.totalRounds) : DEFAULT_ROUNDS,
                 hostId: null,
                 timerId: null,
-                snake: newSnake(),
+                drop: newDrop(),
                 playerCount: 0,
                 players: {},
             };
@@ -426,27 +426,22 @@ export default function registerWordWeaveNamespace(WNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
-                if (activeWordWeaveRooms[roomCode]) broadcast(roomCode);
-            }, 250);
-        };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+        // ---------- 🔤 Event: The lobby game ----------
+        // A word traced on the phone's own pile of letters. The reply says whether it's a word and what it scored;
+        // a gold letter drops on a friend's pile, and anyone whose gold letter was used hears about it.
+        socket.on('drop_word', ({ roomCode, word, giftIds } = {}, reply) => {
+            const answer = typeof reply === 'function' ? reply : () => {};
             const room = activeWordWeaveRooms[roomCode];
-            if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
-            if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
+            const result = room ? dropWord(room, socket.id, word, giftIds) : null;
+            if (!result) return answer({ ok: false, reason: 'closed' });
+            if (!result.ok) return answer({ ok: false, reason: result.reason });
+            answer({ ok: true, word: result.word, points: result.points, bonus: result.bonus });
+            const { gift } = result;
+            if (gift) WNS.to(gift.toId).emit('drop_gift', { id: gift.id, letter: gift.letter, fromName: gift.fromName, fromAvatar: gift.fromAvatar });
+            result.thanks.forEach(({ toId, name, letter }) => WNS.to(toId).emit('drop_thanks', { name, letter }));
+            broadcastSoon(roomCode);
         });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
-            const room = activeWordWeaveRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
-        });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
+        socket.on('disconnect', () => dropPlayerGone(socket.id));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

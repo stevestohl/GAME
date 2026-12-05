@@ -171,7 +171,7 @@ function DiceCastTV({ roomCode, casterName }) {
             );
         }
         if (gameState === 'lobby') {
-            return <CouchCastLobby title="Dice Cast Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+            return <CouchCastLobby title="Dice Cast Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.copycat?.scores?.[player.name]?.points} />;
         }
         if (gameState === 'rules') return <RulesTV room={room} />;
         if (gameState === 'playing') return <PlayingTV room={room} />;

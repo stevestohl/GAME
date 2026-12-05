@@ -1,0 +1,163 @@
+/* ♠️ Spade Slap: Spades' lobby game (src/features/Spades/SpadeSlap.jsx).
+   The card around it, its header and the leaders are the shared .aa- styles in cards.css; the playing card is
+   Spades' own .sp-card (spades.css). */
+
+/* The table: green felt with a soft light over the middle. The whole of it is the slap button. */
+.ss-stage {
+  position: relative;
+  height: 330px;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 55%, rgba(255, 255, 255, 0.14), transparent 70%),
+    radial-gradient(circle at 50% 120%, #0d4a2a, transparent 70%),
+    linear-gradient(180deg, #1f7a46 0%, #17643a 55%, #0f4f2d 100%);
+  box-shadow: inset 0 0 0 3px rgba(0, 0, 0, 0.12);
+  transition: box-shadow 0.15s ease;
+}
+.ss-stage.is-live { box-shadow: inset 0 0 0 3px rgba(255, 211, 110, 0.55); }
+.ss-stage:active.is-live { box-shadow: inset 0 0 0 3px #ffd36e, inset 0 0 30px rgba(255, 211, 110, 0.35); }
+
+/* Your friends along the top */
+.ss-friends {
+  position: absolute;
+  top: 8px;
+  left: 6px;
+  right: 6px;
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 2px;
+  pointer-events: none;
+}
+.ss-friend { display: flex; flex-direction: column; align-items: center; }
+.ss-face { position: relative; display: block; border-radius: 50%; transition: box-shadow 0.2s ease; }
+.ss-face > :not(.ss-badge) { pointer-events: none; }
+.ss-robot { display: block; text-align: center; }
+.ss-name {
+  max-width: 100%;
+  margin-top: 1px;
+  overflow: hidden;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 12px;
+  color: #fff;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+}
+.ss-friend.is-winner .ss-face { box-shadow: 0 0 0 3px #ffd36e, 0 0 12px 3px rgba(255, 211, 110, 0.7); }
+.ss-friend.is-oops .ss-face { box-shadow: 0 0 0 3px #ff6b6b; animation: ss-shake 0.35s ease; }
+.ss-badge {
+  position: absolute;
+  right: -8px;
+  top: -6px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 16px;
+  color: #fff;
+  animation: ss-pop 0.25s ease-out;
+}
+.ss-badge.is-good { background: #2e9d57; box-shadow: 0 0 0 2px #ffd36e; }
+.ss-badge.is-bad { background: #d6283a; }
+
+/* The card in the middle */
+.ss-table {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.ss-card { position: relative; animation: ss-flip 0.22s ease-out; transition: opacity 0.2s ease, transform 0.2s ease; }
+.ss-card .sp-card { box-shadow: 0 2px 4px rgba(0, 0, 0, 0.3), 0 10px 22px rgba(0, 0, 0, 0.3); }
+.ss-card.is-waiting { animation: none; opacity: 0.9; transform: rotate(-4deg); }
+.ss-card.is-done { opacity: 0.6; transform: scale(0.94); }
+.ss-card.is-won { transform: scale(1.06); }
+.ss-card.is-won .sp-card { box-shadow: 0 0 0 4px #ffd36e, 0 0 26px rgba(255, 211, 110, 0.8); }
+.ss-hand {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  font-size: 66px;
+  line-height: 1;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.35));
+  animation: ss-slap 0.14s ease-out;
+}
+.ss-taker {
+  position: absolute;
+  right: -22px;
+  top: -14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+  animation: ss-pop 0.25s ease-out;
+}
+.ss-taker > :first-child { border-radius: 50%; box-shadow: 0 0 0 3px #ffd36e; }
+.ss-mine {
+  margin-top: 10px;
+  padding: 1px 10px;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  color: #1b1b1b;
+  background: #ffd36e;
+  animation: ss-pop 0.2s ease-out;
+}
+.ss-mine.is-bad { color: #fff; background: rgba(214, 40, 58, 0.92); }
+
+/* What happened, along the bottom */
+.ss-toast, .ss-hint {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  pointer-events: none;
+}
+.ss-toast {
+  padding: 4px 10px;
+  border-radius: 0.6rem;
+  font-size: 0.88rem;
+  font-weight: 800;
+  color: #fff;
+  animation: ss-pop 0.2s ease-out;
+}
+.ss-toast.is-good { background: rgba(46, 157, 87, 0.95); box-shadow: 0 0 0 2px #ffd36e; }
+.ss-toast.is-bad { background: rgba(214, 40, 58, 0.94); }
+.ss-toast.is-meh { background: rgba(0, 0, 0, 0.45); }
+.ss-hint { font-size: 0.8rem; color: rgba(255, 255, 255, 0.82); text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
+
+@keyframes ss-flip {
+  from { transform: perspective(500px) rotateY(80deg) scale(0.9); opacity: 0.4; }
+  to { transform: perspective(500px) rotateY(0) scale(1); opacity: 1; }
+}
+@keyframes ss-slap {
+  from { transform: translate(-50%, -90%) rotate(-30deg) scale(1.5); opacity: 0.4; }
+  to { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 1; }
+}
+@keyframes ss-pop {
+  from { transform: scale(0.6); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+@keyframes ss-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ss-card, .ss-hand, .ss-badge, .ss-taker, .ss-mine, .ss-toast, .ss-friend.is-oops .ss-face { animation: none; }
+}
