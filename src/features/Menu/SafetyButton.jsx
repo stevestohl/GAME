@@ -2,11 +2,12 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Modal, Button, Form } from 'react-bootstrap';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { allSockets } from '../../socket.js';
+import VoiceSwitch from './VoiceSwitch.jsx';
 
 /**
  * 🚩 The flag in the nav bar while you're in a game (phones only, never the TV). It opens the list of players:
  * anyone can report someone (or something in the game) to the owner, and the first player to join can remove
- * someone from the room. The server does the work (sockets/safety.js).
+ * someone from the room. The AI voice switch is there too. The server does the work (sockets/safety.js).
  *
  * It also handles the server saying "you can't come in": a name that isn't allowed, a room this phone was
  * removed from, or a blocked phone.
@@ -125,12 +126,14 @@ export default function SafetyButton() {
         loadPlayers();
     };
 
+    const tellVoice = async (isOn) => (await ask(game.socket, 'gt_voice', { roomCode: game.roomCode, ok: isOn })).ok === true;
+
     if (!game) return null;
 
     const others = players.filter((p) => !p.isYou);
     return (
         <>
-            <button type="button" className="gt-key" onClick={openList} aria-label="Report or remove a player" title="Report or remove a player">
+            <button type="button" className="gt-key" onClick={openList} aria-label="Report a player, or change the AI voice" title="Report a player, or change the AI voice">
                 <FlagIcon />
             </button>
 
@@ -161,6 +164,7 @@ export default function SafetyButton() {
                             </li>
                         </ul>
                         {error && <p className="text-danger small fw-bold mb-0 mt-2">{error}</p>}
+                        <VoiceSwitch tellGame={tellVoice} />
                     </Modal.Body>
                 )}
 

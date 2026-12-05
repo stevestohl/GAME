@@ -12,7 +12,7 @@
 //
 // Room codes start with "H". The teams, turns, timer and score are in sockets/hotmicRules.js; the phrases in
 // sockets/hotmicWords.js. Nobody but the holder ever sees the phrase until the mic goes live.
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newPotato, potatoStep, potatoPass, potatoView } from "./hotPotatoGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
@@ -88,7 +88,7 @@ const getSafeRoom = (room) => {
         isPaused: !!room.isPaused,
         canStart: canStart(people(room)),
         maxPlayers: MAX_PLAYERS,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        potato: potatoView(room.potato),   // 🎤 the lobby game: scores and who has the mic
         holderKey: ['intro', 'live'].includes(room.gameState) ? room.holderKey : null,
         holderTeam: ['intro', 'live'].includes(room.gameState) ? holder?.team || null : null,
         passId: room.passId,
@@ -101,9 +101,23 @@ const getSafeRoom = (room) => {
 };
 
 export default function registerHotMicNamespace(HNS) {
+    // 🎤 The lobby game moves along whenever the room changes, and wakes itself for the squeal and the next round
+    const syncPotato = (roomCode, room) => {
+        if (!room.potato) return;
+        const { popped, wakeAt } = potatoStep(room);
+        if (popped) HNS.to(roomCode).emit('potato_pop', popped);
+        clearTimeout(room.potatoTimer);
+        room.potatoTimer = wakeAt ? setTimeout(() => {
+            room.potatoTimer = null;
+            if (activeHotMicRooms[roomCode] === room) broadcast(roomCode);
+        }, Math.max(0, wakeAt - Date.now()) + 5) : null;
+    };
+
     const broadcast = (roomCode) => {
         const room = activeHotMicRooms[roomCode];
-        if (room) HNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+        if (!room) return;
+        syncPotato(roomCode, room);
+        HNS.to(roomCode).emit('room_updated', getSafeRoom(room));
     };
 
     // The phrase, to the holder only
@@ -324,6 +338,7 @@ export default function registerHotMicNamespace(HNS) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Hot Mic] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearTimeout(room.potatoTimer);
                 delete activeHotMicRooms[roomCode];
             }, 5 * 60 * 1000);
         }
@@ -345,6 +360,7 @@ export default function registerHotMicNamespace(HNS) {
         const room = activeHotMicRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearTimeout(room.potatoTimer);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Hot Mic] Room ${roomCode} closed: ${message}`);
         HNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -361,7 +377,8 @@ export default function registerHotMicNamespace(HNS) {
         });
         handLeaderOn(room);
         room.gameId = randomUUID();
-        room.snake = newSnake();
+        clearTimeout(room.potatoTimer);
+        room.potato = newPotato();
         newGame(room);
         room.gameState = 'lobby';
         console.log(`[Hot Mic] Room ${roomCode}: playing again.`);
@@ -421,7 +438,7 @@ export default function registerHotMicNamespace(HNS) {
                 category: isCategory(data.category) ? data.category : DEFAULT_CATEGORY,
                 hostId: null,
                 timerId: null,
-                snake: newSnake(),
+                potato: newPotato(),
                 playerCount: 0,
                 players: {},
             };
@@ -437,27 +454,15 @@ export default function registerHotMicNamespace(HNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
-                if (activeHotMicRooms[roomCode]) broadcast(roomCode);
-            }, 250);
-        };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+        // ---------- 🎤 Event: The lobby game ----------
+        // The holder tossed the mic to a friend. The reply says whether it counted (it may have just squealed).
+        socket.on('potato_pass', ({ roomCode, toId, potatoId } = {}, reply) => {
+            const answer = typeof reply === 'function' ? reply : () => {};
             const room = activeHotMicRooms[roomCode];
-            if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
-            if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
+            const passed = room ? potatoPass(room, socket.id, toId, potatoId) : null;
+            answer({ ok: !!passed });
+            if (passed) broadcast(roomCode);
         });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
-            const room = activeHotMicRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
-        });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

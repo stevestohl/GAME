@@ -44,8 +44,8 @@ export default function PrivacyPolicy() {
                         <li>
                             Your answers to the questions we ask before your first game: that you agree to
                             the <Link to="/rules" state={{ from: '/privacy' }}>player rules</Link>, and whether the AI voice may read your words.
-                            These are saved on your device. The voice answer also goes to the game server when you join a room, and is
-                            kept only while the room is open.
+                            These are saved on your device. The voice answer also goes to the game server when you join a room or change it
+                            during a game, and is kept only while the room is open.
                         </li>
                     </ul>
 
@@ -55,8 +55,11 @@ export default function PrivacyPolicy() {
                         company. We ask before your first game, and your nickname and answers go there only if you say yes.
                     </p>
                     <p>
-                        If anyone in your room says no, nothing more from that room is sent to ElevenLabs. The TV's own built-in voice
-                        reads to the room instead. You can play every game either way.
+                        If anyone in your room says no, nothing more from that room is sent to ElevenLabs unless they change their answer.
+                        The TV's own built-in voice reads to the room instead. You can play every game either way.
+                    </p>
+                    <p>
+                        You can change your answer here, at the bottom of the home page, or by tapping the flag at the top during a game.
                     </p>
                     <VoiceChoice />
 

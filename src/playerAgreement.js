@@ -32,8 +32,13 @@ export const getVoiceAnswer = () => {
 
 export const hasAgreed = () => read()?.rules === RULES_VERSION && getVoiceAnswer() !== null;
 
-/** Saves "I agree to the rules", with the answer about the AI voice ('yes' or 'no') */
-export const agree = (voice) => {
-    remembered = { rules: RULES_VERSION, voice };
-    try { localStorage.setItem(KEY, JSON.stringify(remembered)); } catch { /* it's remembered until the page closes */ }
+const save = (agreement) => {
+    remembered = agreement;
+    try { localStorage.setItem(KEY, JSON.stringify(agreement)); } catch { /* it's remembered until the page closes */ }
 };
+
+/** Saves "I agree to the rules", with the answer about the AI voice ('yes' or 'no') */
+export const agree = (voice) => save({ rules: RULES_VERSION, voice });
+
+/** Changes only the answer about the AI voice */
+export const setVoiceAnswer = (voice) => save({ rules: read()?.rules, voice });

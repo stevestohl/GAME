@@ -154,7 +154,7 @@ function FakeOutTV({ roomCode, casterName }) {
             );
         }
         if (gameState === 'lobby') {
-            return <CouchCastLobby title="Fake Out Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} spyShow scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+            return <CouchCastLobby title="Fake Out Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} spyShow scoreFor={(player) => room.breakout?.scores?.[player.name]?.broken} />;
         }
         if (gameState === 'rules') return <RulesTV room={room} />;
         if (gameState === 'write') return <WriteTV room={room} />;

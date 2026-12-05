@@ -6,6 +6,7 @@ import { Avatar } from '../../avatars.jsx';
 import useAutoScrollList from '../../hooks/useAutoScrollList.js';
 import useLobbyPlayerSizes from '../../hooks/useLobbyPlayerSizes.js';
 import { isIPhone, isHomeScreenApp } from '../../fullscreen.js';
+import { JOIN_ADDRESS } from '../../joinAddress.js';
 import CouchCrew from './CouchCrew.jsx';
 import Snowfall from './Snowfall.jsx';
 import Petalfall from './Petalfall.jsx';
@@ -138,6 +139,11 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
                       level="H" 
                       includeMargin={false}
                     />
+                  </div>
+
+                  {/* No camera: where to type the code */}
+                  <div className="cc-lobby-type">
+                    No camera? Go to <strong>{JOIN_ADDRESS}</strong> and enter <strong>{roomCode}</strong>
                   </div>
                   
                 </Card.Body>

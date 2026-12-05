@@ -84,18 +84,29 @@ const playersIn = (room) => {
 };
 
 // ---------- 🎙️ The AI voice ----------
-// What players said about the AI voice when they joined (joinRoom's voiceOk, see src/playerAgreement.js), kept beside
-// the rooms: for each room, the answer from each connection, and whether someone who said no has been in it.
-const voiceAnswers = new WeakMap();   // room -> { answers: Map(socket id -> true or false), saidNo: boolean }
+// What players said about the AI voice when they joined (joinRoom's voiceOk, see src/playerAgreement.js) or with the
+// switch in the flag menu (gt_voice), kept beside the rooms: for each room, the answer from each connection, and the
+// phones whose last answer was no. Only that same phone can take its no back, so if it leaves, its no stays.
+const voiceAnswers = new WeakMap();   // room -> { answers: Map(socket id -> true or false), saidNo: Set(phones) }
 const voiceFor = (room) => {
-    if (!voiceAnswers.has(room)) voiceAnswers.set(room, { answers: new Map(), saidNo: false });
+    if (!voiceAnswers.has(room)) voiceAnswers.set(room, { answers: new Map(), saidNo: new Set() });
     return voiceAnswers.get(room);
 };
+// The ID the phone connected with. (Not the player ID in a message: another phone could send that.)
+const phoneOf = (socket) => {
+    const id = socket.handshake?.auth?.device;
+    return typeof id === 'string' && id.length >= 8 && id.length <= 80 ? id : socket.id;
+};
+const keepVoiceAnswer = (room, socket) => {
+    const { answers, saidNo } = voiceFor(room);
+    if (answers.get(socket.id) === true) saidNo.delete(phoneOf(socket));
+    else if (answers.get(socket.id) === false) saidNo.add(phoneOf(socket));
+};
 
-/** May this room's lines go to the AI voice service? Only if every player said yes (and it stays off after a no). */
+/** May this room's lines go to the AI voice service? Only if every player said yes (a no from someone who left counts). */
 export function aiVoiceAllowed(room) {
     const { answers, saidNo } = voiceFor(room);
-    return !saidNo && playersIn(room).every((p) => answers.get(p.id) === true);
+    return saidNo.size === 0 && playersIn(room).every((p) => answers.get(p.id) === true);
 }
 
 /** Called once for each game, with its namespace and its rooms */
@@ -126,7 +137,7 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
         const room = rooms[code];
         const me = room && playersIn(room).find((p) => p.id === socket.id);
         if (!me) return;
-        if (voiceFor(room).answers.get(socket.id) === false) voiceFor(room).saidNo = true;
+        keepVoiceAnswer(room, socket);
         const { order, devices } = notesFor(room);
         const key = nameKey(me.name);
         if (!order.includes(key)) order.push(key);
@@ -206,6 +217,18 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
                 players: playersIn(room).map((p) => ({ id: p.id, name: p.name, isYou: p.id === socket.id, isHere: isHere(p.id, code) })),
                 canRemove: leader?.id === socket.id,
             });
+        });
+
+        // 🎙️ A player changed their mind about the AI voice during the game (the switch in the flag menu)
+        socket.on('gt_voice', ({ roomCode, ok } = {}, reply) => {
+            const answer = typeof reply === 'function' ? reply : () => {};
+            const code = codeFrom(roomCode);
+            const room = rooms[code];
+            const isPlaying = room && socket.rooms.has(code) && playersIn(room).some((p) => p.id === socket.id);
+            if (!isPlaying) return answer({ ok: false });
+            voiceFor(room).answers.set(socket.id, ok === true);
+            keepVoiceAnswer(room, socket);
+            return answer({ ok: true });
         });
 
         socket.on('gt_report', async ({ roomCode, playerId, reason, note } = {}, reply) => {

@@ -14,6 +14,7 @@ import HotMicTile from '../HotMic/HotMicTile.jsx';
 import FakeOutTile from '../FakeOut/FakeOutTile.jsx';
 import TicTacToeTile from '../TicTacToe/TicTacToeTile.jsx';
 import GameRow from './GameRow.jsx';
+import VoiceSwitch from './VoiceSwitch.jsx';
 import CastPartyScene from './CastPartyScene.jsx';
 import { useGameVisibility } from '../../gameVisibility.js';
 import { isInApp } from '../../inApp.js';
@@ -82,19 +83,30 @@ const INVITE_STEP = {
     text: 'Everyone scans the QR code on the TV (or taps Join Room and types the code) to play from their own phone.',
 };
 
+// 🍎 The Game Temple app's page on the App Store
+const APP_STORE_URL = 'https://apps.apple.com/app/id6832080812';
+
 // 📺 The ways to get a game onto the TV: a tab each, with its own steps
 const CONNECTIONS = [
     {
         id: 'app',
         label: 'iPhone app',
-        badge: isInApp ? null : 'Soon',
         intro: 'One iPhone does it all: the game goes on the TV, and your phone stays yours to play on.',
         steps: [
             {
                 icon: 'getApp',
                 ...(isInApp
                     ? { title: 'Open the Game Temple app', text: "You're in it! Keep it open while you play." }
-                    : { title: 'Get the Game Temple app', text: "It's coming soon to the App Store for iPhone." }),
+                    : {
+                        title: 'Get the Game Temple app',
+                        text: (
+                            <>
+                                It&apos;s free on the{' '}
+                                <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer">App Store</a>
+                                {' '}for iPhone.
+                            </>
+                        ),
+                    }),
             },
             {
                 icon: 'mirror',
@@ -437,6 +449,8 @@ export default function GameCastHome() {
                                 ))}
                             </Row>
                         </Col>
+
+                        <Col xs={12}><VoiceSwitch /></Col>
 
                         <Col xs={12} className="text-center mt-2 mb-1">
                             {[['/support', 'Support'], ['/rules', 'Rules'], ['/privacy', 'Privacy'], ['/credits', 'Credits']].map(([to, label], i) => (

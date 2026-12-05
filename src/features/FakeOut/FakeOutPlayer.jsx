@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 import { fakeOutSocket as socket } from '../../socket.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
-import SnakeSnack from '../Mixup/SnakeSnack.jsx';
+import AvatarBreakout from './AvatarBreakout.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
@@ -178,7 +178,7 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
                 canStart={room.canStart}
                 startDisabledLabel={needMore}
                 waitingFor={leaderName}
-                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
+                game={<AvatarBreakout socket={socket} roomCode={roomCode} room={room} />}
             >
                 {errorBox}
             </LobbyGameCard>

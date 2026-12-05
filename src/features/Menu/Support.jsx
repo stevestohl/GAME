@@ -38,6 +38,13 @@ export default function Support() {
                         <li>Playing on a computer? Click the game's screen once. Browsers stay quiet until you do.</li>
                     </ul>
 
+                    <h2>Can I turn the AI voice on or off?</h2>
+                    <ul>
+                        <li><strong>During a game:</strong> tap the flag at the top of your phone, then the AI voice switch. It counts right away.</li>
+                        <li><strong>Before a game:</strong> use the switch at the bottom of the home page.</li>
+                        <li>It plays only if everyone in the room turns it on. If someone says no and leaves, start a new room.</li>
+                    </ul>
+
                     <h2>Someone is being mean</h2>
                     <p>
                         Tap the flag at the top of your phone to report them. The first player to join can also remove them.

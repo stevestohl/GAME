@@ -13,7 +13,7 @@
 //
 // Room codes start with "F". The checks and the points are in sockets/fakeoutRules.js, the questions in
 // sockets/fakeoutQuestions.js. Nobody sees the real answer, or who wrote which fake, until the reveal.
-import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js";
+import { newBreakout, breakoutBreak, breakoutPlayerGone } from "./breakoutGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
@@ -85,7 +85,7 @@ const getSafeRoom = (room) => {
         canStart: here(room).length >= MIN_PLAYERS,
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
-        snake: room.snake ? { scores: room.snake.scores } : null,   // 🐍 the lobby game's scores
+        breakout: room.breakout ? { scores: room.breakout.scores } : null,   // 🧱 the lobby game's scores
         question: inRound && room.question ? { text: room.question.q } : null,
         writtenKeys: state === 'write' ? Object.keys(room.fakes) : [],
         options: state === 'vote' ? room.options.map(({ id, text }) => ({ id, text })) : null,
@@ -362,7 +362,7 @@ export default function registerFakeOutNamespace(FNS) {
         });
         handLeaderOn(room);
         room.gameId = randomUUID();
-        room.snake = newSnake();
+        room.breakout = newBreakout();
         newGame(room);
         room.gameState = 'lobby';
         console.log(`[Fake Out] Room ${roomCode}: playing again.`);
@@ -421,7 +421,7 @@ export default function registerFakeOutNamespace(FNS) {
                 writeTime: isWriteTime(data.writeTime) ? Number(data.writeTime) : DEFAULT_WRITE_TIME,
                 hostId: null,
                 timerId: null,
-                snake: newSnake(),
+                breakout: newBreakout(),
                 playerCount: 0,
                 deck: [],
                 used: [],
@@ -439,27 +439,25 @@ export default function registerFakeOutNamespace(FNS) {
             socket.emit('roomCreated', { roomCode });
         }));
 
-        // ---------- 🐍 Events: The lobby game ----------
-        const sendSnakeScores = (roomCode, room) => {
-            if (room.snakeTimer) return;
-            room.snakeTimer = setTimeout(() => {
-                room.snakeTimer = null;
+        // ---------- 🧱 Events: The lobby game ----------
+        // Scores can change many times a second: send them a few times a second at most
+        const sendBreakoutScores = (roomCode, room) => {
+            if (room.breakoutTimer) return;
+            room.breakoutTimer = setTimeout(() => {
+                room.breakoutTimer = null;
                 if (activeFakeOutRooms[roomCode]) broadcast(roomCode);
             }, 250);
         };
-        socket.on('snake_eat', ({ roomCode, targetId, length } = {}) => {
+        // A player broke a block wearing someone's face: that someone hears about it
+        socket.on('breakout_break', ({ roomCode, targetId } = {}) => {
             const room = activeFakeOutRooms[roomCode];
             if (!room) return;
-            const target = snakeEat(room, socket.id, targetId, length);
+            const target = breakoutBreak(room, socket.id, targetId);
             if (!target) return;
-            socket.to(target.id).emit('snake_gotcha', { name: room.players[socket.id].name });
-            sendSnakeScores(roomCode, room);
+            socket.to(target.id).emit('breakout_gotcha', { name: room.players[socket.id].name });
+            sendBreakoutScores(roomCode, room);
         });
-        socket.on('snake_crash', ({ roomCode, length } = {}) => {
-            const room = activeFakeOutRooms[roomCode];
-            if (room && snakeCrash(room, socket.id, length)) sendSnakeScores(roomCode, room);
-        });
-        socket.on('disconnect', () => snakePlayerGone(socket.id));
+        socket.on('disconnect', () => breakoutPlayerGone(socket.id));
 
         // ---------- Event: Joining (phones, and the TV after a refresh) ----------
         socket.on('joinRoom', ({ roomCode, playerName, playerId, avatar } = {}) => {

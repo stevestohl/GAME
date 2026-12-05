@@ -515,6 +515,21 @@
   letter-spacing: 0.12em;
   margin-left: 0.2em;
 }
+/* Under the QR code: where to type the code instead */
+.cc-lobby-type {
+  flex-shrink: 0;
+  margin-top: 0.35em;
+  padding: 0.25em 0.7em;
+  border-radius: 0.6em;
+  font-size: clamp(0.7rem, 2.4vh, 1.7rem);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  color: #1d2340;
+  background: #fff;
+}
+.cc-lobby-type strong { font-weight: 800; white-space: nowrap; color: #014eb6; }
 
 .cc-lobby-tip {
   flex-shrink: 0;
@@ -1859,7 +1874,9 @@
   overflow: hidden;
 }
 .tw-picture svg { display: block; width: 100%; height: auto; }
-.tw-invite { display: flex; align-items: stretch; gap: 0.6rem; margin-bottom: 0.9rem; }
+.tw-invite { display: flex; align-items: stretch; gap: 0.6rem; margin-bottom: 0.5rem; }
+.tw-type { margin: 0 0 0.9rem; font-size: 0.88rem; line-height: 1.35; text-align: center; text-wrap: balance; color: #4a5278; }
+.tw-type strong { white-space: nowrap; color: #22348f; }
 .tw-invite-code {
   flex: 1 1 auto;
   min-width: 0;
@@ -3806,6 +3823,31 @@ html.cast-screen {
 }
 .gt-voice-choice button.is-picked { border-color: #3a53c4; background: rgba(74, 102, 216, 0.14); }
 .gt-voice-choice button:focus-visible { outline: 3px solid #1d2340; outline-offset: 2px; }
+
+/* 🎙️ And the on/off switch, on the home page and in the flag menu (VoiceSwitch.jsx) */
+.gt-voice-switch { margin: 0.8rem 0 0.2rem; padding: 0.3rem 0.8rem 0.7rem; border: 1px solid #cfd5ea; border-radius: 14px; background: #f5f7ff; text-align: left; }
+.gt-voice-switch button {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 48px;
+    padding: 0;
+    border: 0;
+    border-radius: 10px;
+    color: #1d2340;
+    background: none;
+}
+.gt-voice-switch .gt-voice-name { flex: 1; text-align: left; font-weight: 800; }
+.gt-voice-switch .gt-voice-state { font-weight: 700; color: #4a5278; }
+.gt-voice-track { position: relative; flex-shrink: 0; width: 52px; height: 30px; border-radius: 15px; background: #6f779c; transition: background 0.2s; }
+.gt-voice-track i { position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(10, 16, 50, 0.35); transition: transform 0.2s; }
+.gt-voice-switch button.is-on .gt-voice-track { background: #3a53c4; }
+.gt-voice-switch button.is-on .gt-voice-track i { transform: translateX(22px); }
+.gt-voice-switch button:focus-visible { outline: 3px solid #1d2340; outline-offset: 2px; }
+.gt-voice-switch p { margin: 0; font-size: 0.85rem; line-height: 1.35; color: #4a5278; }
+.gt-voice-switch .gt-voice-problem { margin-top: 0.4rem; font-weight: 700; color: #b3261e; }
+@media (prefers-reduced-motion: reduce) { .gt-voice-track, .gt-voice-track i { transition: none; } }
 
 /* =========================================================
    📼 JEFFINITELY DECK THEME

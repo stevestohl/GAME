@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Card, Button, Spinner } from 'react-bootstrap';
 import { QRCodeSVG } from 'qrcode.react';
 import { Avatar } from '../../avatars.jsx';
+import { JOIN_ADDRESS } from '../../joinAddress.js';
 
 /**
  * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic, Fake Out and Tic-Tac-Toe, no TV):
@@ -55,6 +56,7 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 <div className="tw-qr-label">Scan to join</div>
                             </div>
                         </div>
+                        <p className="tw-type">No camera? Go to <strong>{JOIN_ADDRESS}</strong> and enter <strong>{roomCode}</strong></p>
 
                         <div className="tw-label text-start mb-2">
                             Players <span className="tw-count">{players.length}</span>

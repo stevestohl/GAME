@@ -3,7 +3,8 @@ import { Container, Card, Button } from 'react-bootstrap';
 
 /**
  * 🎮 A phone's lobby on a TV game with a lobby game to play while everyone joins (Couch Cast's Avatar Attack,
- * Trivia Cast's Whack-an-Avatar, 3 Ring Circus's Dodgeball, Snake Snack in Temple Town, Spades, Word Weave and Dice Cast).
+ * Trivia Cast's Whack-an-Avatar, 3 Ring Circus's Dodgeball, Fake Out's Avatar Breakout,
+ * Hot Mic's Hot Potato Mic, and Snake Snack in Temple Town, Spades, Word Weave and Dice Cast).
  * One card, the same in every game: the leader's glossy All in! attached at the top (everyone else sees who
  * they're waiting for), then the lobby game. No title: the TV says which game it is.
  *

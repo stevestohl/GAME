@@ -157,8 +157,11 @@ const recordLine = async (text, apiKey, voiceId, room) => {
         }
 
         await takeTurn();
-        let result;
-        try { result = await generateSpeech(text, apiKey, voiceId); } finally { endTurn(); }
+        let result = null;
+        try {
+            // Someone may have said no to the AI voice while this line waited its turn
+            if (aiVoiceAllowed(room)) result = await generateSpeech(text, apiKey, voiceId);
+        } finally { endTurn(); }
         if (!result) {
             // Nothing was produced (so nothing billed): give that allowance back
             countChars(room, -text.length);

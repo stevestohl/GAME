@@ -175,7 +175,7 @@ function HotMicTV({ roomCode, casterName }) {
             );
         }
         if (gameState === 'lobby') {
-            return <CouchCastLobby title="Hot Mic Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.snake?.scores?.[player.name]?.eaten} />;
+            return <CouchCastLobby title="Hot Mic Room Created" roomCode={room.roomCode} players={Object.values(room.players)} musicTrack={lobbyTrack} scoreFor={(player) => room.potato?.scores?.[player.name]?.safe} />;
         }
         if (gameState === 'rules') return <RulesTV room={room} />;
         if (gameState === 'intro') return <IntroTV room={room} />;
