@@ -15,8 +15,51 @@ const WREATH_LEAVES = Array.from({ length: 22 }, (_, i) => {
     return { angle, radius, fill: ['#0b4a2c', '#7fe3a6', '#1f8f57'][i % 3] };
 });
 
+// 🍩 The Snack Attack deck's donut sprinkles: dotted round the icing, each one tipped a different way
+const SPRINKLES = ['#fff', '#ffd23f', '#ff4fd8', '#fff', '#7a4a1f', '#ffd23f', '#ff4fd8', '#fff'].map((color, i) => {
+    const angle = (i / 8) * 2 * Math.PI + 0.3;
+    return { color, x: 80 + 9 * Math.cos(angle), y: 22 + 9 * Math.sin(angle), turn: i * 67 };
+});
+
 // Glass artwork, keyed by the deck's `icon` in cardDecks.js
 const ICONS = {
+    // 🍔 Snack Attack: a cheeseburger with a bite out of it, a carton of fries and a sprinkle donut
+    snacks: (
+        <>
+            {/* Fries, then the striped carton in front of them */}
+            {[[12, 22, -12], [17, 15, -6], [22, 19, -1], [27, 13, 5], [32, 19, 11]].map(([x, top, turn]) => (
+                <rect key={x} x={x - 2.3} y={top} width="4.6" height={40 - top} rx="1.2" transform={`rotate(${turn} ${x} 40)`} fill="#ffd23f" stroke="#fff" strokeWidth="0.9" />
+            ))}
+            <path d="M 8 34 Q 23 39 38 34 L 34 72 H 12 Z" fill="#fff6d8" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M 17 37.5 L 18 72 M 23 38.5 V 72 M 29 37.5 L 28 72" stroke="#e5262f" strokeWidth="2.6" />
+
+            {/* The donut: dough, then teal icing and sprinkles */}
+            <circle cx="80" cy="22" r="9" fill="none" stroke="#f2a541" strokeWidth="10" />
+            <circle cx="80" cy="22" r="9" fill="none" stroke="#5ce1e6" strokeWidth="7.2" />
+            <circle cx="80" cy="22" r="14" fill="none" stroke="#fff" strokeWidth="1.2" />
+            <circle cx="80" cy="22" r="4" fill="none" stroke="#fff" strokeWidth="1.2" />
+            {SPRINKLES.map(({ color, x, y, turn }) => (
+                <path key={turn} d="M -1.5 0 H 1.5" transform={`translate(${x} ${y}) rotate(${turn})`} stroke={color} strokeWidth="1.5" strokeLinecap="round" />
+            ))}
+
+            {/* The burger, from the bottom up */}
+            <path d="M 18 80 H 82 V 83 Q 82 91 73 91 H 27 Q 18 91 18 83 Z" fill="#e8913a" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+            <rect x="15" y="72" width="70" height="9.5" rx="4.75" fill="#6b3a1f" stroke="#fff" strokeWidth="1.4" />
+            <path d="M 18 67.5 H 82 V 72 H 75 L 71 78 L 67 72 H 39 L 35 77 L 31 72 H 18 Z" fill="#ffd23f" stroke="#fff" strokeWidth="1" strokeLinejoin="round" />
+            <path d="M 15 65 H 85 V 68 q -3.5 4 -7 0 t -7 0 t -7 0 t -7 0 t -7 0 t -7 0 t -7 0 t -7 0 t -7 0 t -7 0 Z" fill="#5fd068" stroke="#fff" strokeWidth="1" strokeLinejoin="round" />
+            {/* The top bun, with three tooth marks out of its right shoulder */}
+            <path d="M 18 66 C 18 51 32 45 50 45 C 61 45 68 46 73 48.5 A 3.6 3.6 0 0 0 75.5 54.5 A 3.6 3.6 0 0 0 80 58 A 3.2 3.2 0 0 0 82.6 62.5 L 82 66 Z" fill="#f2a541" stroke="#fff" strokeWidth="1.4" strokeLinejoin="round" />
+            <path d="M 25 58 Q 28 51 36 48.5" fill="none" stroke="rgba(255, 255, 255, 0.6)" strokeWidth="2" strokeLinecap="round" />
+            {[[34, 54, -30], [42, 50, -10], [51, 49.5, 10], [60, 51, 25], [46, 56, 0], [56, 56.5, 15], [38, 59, -20]].map(([x, y, turn]) => (
+                <ellipse key={`${x}${y}`} cx={x} cy={y} rx="1.9" ry="1.05" transform={`rotate(${turn} ${x} ${y})`} fill="#fff6d8" />
+            ))}
+            {/* Crumbs flying off the bite */}
+            {[[87, 50, 10], [91.5, 56, 50], [88, 61.5, -20]].map(([x, y, turn]) => (
+                <path key={`${x}${y}`} d="M -1.5 -1 L 1.4 -1.4 L 1.6 1.2 L -1.2 1.5 Z" transform={`translate(${x} ${y}) rotate(${turn})`} fill="#f2a541" stroke="#fff" strokeWidth="0.7" strokeLinejoin="round" />
+            ))}
+        </>
+    ),
+
     holiday: (
         <>
             <circle cx="50" cy="48" r="32" fill="none" stroke="#0a3f26" strokeWidth="17" />

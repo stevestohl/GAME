@@ -9,7 +9,7 @@ const TRIVIA_DECKS = [{ id: 'core', name: 'Core' }, { id: 'halloween', name: 'Ha
 const LIST_DECKS = [{ id: 'core', name: 'Core Lists' }, { id: 'halloween', name: 'Halloween' }];
 
 export const GAMES = [
-    { id: 'couchcast', name: 'Couch Cast', section: 'On a TV', decks: [...CARD_DECKS, { id: 'holiday', name: 'Holiday', defaultHidden: true }, { id: 'jeffinitely', name: 'Jeffinitely', defaultHidden: true }] },
+    { id: 'couchcast', name: 'Couch Cast', section: 'On a TV', decks: [...CARD_DECKS, { id: 'holiday', name: 'Holiday', defaultHidden: true }, { id: 'jeffinitely', name: 'Jeffinitely', defaultHidden: true }, { id: 'snacks', name: 'Snack Attack', defaultHidden: true }] },
     { id: 'triviacast', name: 'Trivia Cast', section: 'On a TV', decks: TRIVIA_DECKS },
     { id: 'listcast', name: 'List Cast', section: 'On a TV', decks: LIST_DECKS },
     { id: 'mixup', name: '3 Ring Circus', section: 'On a TV', decks: [{ id: 'core', name: 'Core Deck' }, { id: 'holiday', name: 'Holiday', defaultHidden: true }] },

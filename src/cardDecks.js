@@ -43,6 +43,17 @@ export const CARD_DECKS = [
         background: 'linear-gradient(160deg, #ff8a3d 0%, #ff4f9a 38%, #7b3fd1 70%, #18b6c9 100%)',
         startsHidden: true,   // don't flash it at visitors before the server's answer arrives
     },
+    {
+        // 🍔 Food and snacks, with no season, so it can stay on all year (Couch Cast only, for now: the server's list of each game's decks is db/gameCatalog.js)
+        id: 'snacks',
+        title: 'Snack Attack',
+        tag: 'Everyday',
+        icon: 'snacks',
+        description: 'Mystery leftovers, buffet strategy and the last slice of pizza.',
+        colors: ['#ff6b5b', '#a91d2a'],
+        background: 'linear-gradient(160deg, #ff7a5c 0%, #ee4433 48%, #b3202b 100%)',   // ketchup red
+        startsHidden: true,   // don't flash it at visitors before the server's answer arrives
+    },
 ];
 
 // Trivia (the trivia collection)

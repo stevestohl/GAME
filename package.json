@@ -12,7 +12,8 @@
     "pictionary:add": "node db/addPictionaryPrompts.js",
     "admin:owner": "node db/createOwner.js",
     "seed:jeffinitely": "node db/seedJeffinitely.js",
-    "seed:holiday": "node db/seedHoliday.js"
+    "seed:holiday": "node db/seedHoliday.js",
+    "seed:snacks": "node db/seedSnacks.js"
   },
   "type": "module",
   "keywords": [],
