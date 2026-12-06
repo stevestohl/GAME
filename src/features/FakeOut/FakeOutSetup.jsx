@@ -5,7 +5,7 @@ import { useGameVisibility } from '../../gameVisibility.js';
 import FakeOutTile from './FakeOutTile.jsx';
 import { createFakeOutRoom } from './fakeOutCreate.js';
 import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
-import { preloadLobbyMusic } from '../CouchCast/lobbyMusic.js';
+import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { usePlayMode, PlayModeSlider, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
 import { ROUND_OPTIONS, DEFAULT_ROUNDS, WRITE_TIME_OPTIONS, DEFAULT_WRITE_TIME, FOOL_POINTS, TRUTH_POINTS } from './fakeOutShared.js';
@@ -30,7 +30,7 @@ export default function FakeOutSetup() {
         document.body.classList.remove('modal-open');
         document.body.style.paddingRight = '';
     }, []);
-    useEffect(() => { preloadLobbyMusic('default'); }, []);
+    useEffect(() => { preloadLobbyMusic(lobbyTrackFor('fakeout')); }, []);
 
     const start = () => createFakeOutRoom(navigate, setIsCreatingRoom, onPhones
         ? { mode: 'phones', rounds, writeTime, playerName: host.finalName() }

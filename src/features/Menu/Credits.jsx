@@ -89,6 +89,10 @@ export default function Credits() {
                             “Wordplay” (Word Weave lobby): our own tune and recording, played with the drums, bass,
                             guitar, brass and vintage keyboards of Apple’s GarageBand.
                         </li>
+                        <li>
+                            “Dead Drop” (Fake Out lobby): our own tune and recording, played with the drums, upright
+                            bass, guitar, brass, flute, strings and vintage organ of Apple’s GarageBand.
+                        </li>
                     </ul>
 
                     <h2>Voices</h2>

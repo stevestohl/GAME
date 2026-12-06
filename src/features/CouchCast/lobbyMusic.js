@@ -174,11 +174,16 @@ const TRACKS = {
     // 32 bars of 4/4 at 120 bpm (one bar = 2 s) with a bar of lead-in and a bar of run-out around it, so it starts and
     // goes round at 2 s and 66 s. It was recorded going round, so the room and the ringing cymbals carry across the join.
     wordWeave: makeTrack('/audio/WordWeaveWordplay.m4a', { loop: { start: 2, end: 66 }, begin: 2 }),
+    // 🕵️ Fake Out: "Dead Drop", our own 1960s secret-agent theme (twangy guitar, upright bass, big band brass, a B3),
+    // recorded with GarageBand's instruments (listed on the Credits page; how it's made: audio-originals/fakeout-deaddrop).
+    // 40 bars of 4/4 at 150 bpm (one bar = 1.6 s) with a bar of lead-in and a bar of run-out around it, so it starts and
+    // goes round at 1.6 s and 65.6 s. Recorded going round, like Wordplay, so the join is seamless.
+    fakeOut: makeTrack('/audio/FakeOutDeadDrop.m4a', { loop: { start: 1.6, end: 65.6 }, begin: 1.6 }),
 };
 
 // Which track a game's lobby plays: Halloween decks always get the Halloween song, the Holiday deck its carols,
-// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast, Couch Cast, Temple Mix Up and Word Weave have
-// their own, and everything else plays the usual lobby music
+// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast, Couch Cast, Temple Mix Up, Word Weave and Fake Out
+// have their own, and everything else plays the usual lobby music
 export function lobbyTrackFor(game, expansion) {
     if (expansion === 'halloween') return 'halloween';
     if (expansion === 'holiday') return 'holiday';
@@ -188,6 +193,7 @@ export function lobbyTrackFor(game, expansion) {
     if (game === 'triviaCast') return 'triviaCast';
     if (game === 'mixup') return 'mixup';
     if (game === 'wordweave') return 'wordWeave';
+    if (game === 'fakeout') return 'fakeOut';
     return 'default';
 }
 
