@@ -3596,6 +3596,115 @@ html.cast-screen {
 .cc-crew .circus-bear.is-riding .circus-wheel-spokes { animation: mx-wheel-spin 0.45s linear infinite; }
 @keyframes mx-wheel-spin { to { transform: rotate(360deg); } }
 @keyframes circus-dizzy { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
+/* 🤡 Oopsy and Daisy are jointed (CircusCast.jsx): each .clown-pivot turns about (0, 0) of its own group, which is the
+   joint (a hip, a shoulder, the neck...), so they bend in the same place in every browser */
+.cc-crew .circus-clown .clown-pivot { transform-box: view-box; transform-origin: 0 0; }
+.cc-crew .circus-clown .clown-mouth-o, .cc-crew .circus-clown .clown-swirl, .cc-crew .circus-clown .clown-stars { display: none; }
+/* Standing about: breathing, fluffy hair, the hat's pompom and flower nodding, and they blink out of step */
+.cc-crew .circus-clown .clown-upper { animation: clown-breathe 2.8s ease-in-out infinite alternate var(--clown-phase, 0s); }
+.cc-crew .circus-clown .clown-hair-l, .cc-crew .circus-clown .clown-hair-r { animation: clown-fluff 2.8s ease-in-out infinite alternate var(--clown-phase, 0s); }
+.cc-crew .circus-clown .clown-pompom { animation: clown-nod 1.3s ease-in-out infinite alternate; }
+.cc-crew .circus-clown .clown-hat-flower { animation: clown-nod 1.7s ease-in-out infinite alternate; }
+.cc-crew .circus-clown .crew-eyes { animation-delay: var(--clown-phase, 0s); }
+@keyframes clown-breathe { from { transform: scale(1, 1); } to { transform: scale(1.012, 1.024); } }
+@keyframes clown-fluff { from { transform: scale(1); } to { transform: scale(1.06); } }
+@keyframes clown-nod { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+/* The face turns a little towards where they're looking, the nose most of all (it's nearest) */
+.cc-crew .circus-clown .clown-face, .cc-crew .circus-clown .clown-nose { transition: transform 0.3s ease; }
+.cc-crew .circus-clown[data-look="left"] .clown-face { transform: translateX(-1.6px); }
+.cc-crew .circus-clown[data-look="right"] .clown-face { transform: translateX(1.6px); }
+.cc-crew .circus-clown[data-look="left"] .clown-nose { transform: translateX(-1.1px); }
+.cc-crew .circus-clown[data-look="right"] .clown-nose { transform: translateX(1.1px); }
+.cc-crew .circus-clown[data-look="left"] .crew-pupils { transform: translateX(-1.1px); }
+.cc-crew .circus-clown[data-look="right"] .crew-pupils { transform: translateX(1.1px); }
+
+/* 🚶 Walking: a clown's waddle. One stride is 0.6s: each leg lifts and kicks out in turn, the body rocks onto the other
+   foot, the arms swing out, the head bobs and the hair flops on every step. They lean into it. */
+.cc-crew .circus-clown .clown-body { transition: transform 0.25s ease; }
+.cc-crew .circus-clown.crew-walking[data-look="right"] .clown-body { transform: rotate(3deg); }
+.cc-crew .circus-clown.crew-walking[data-look="left"] .clown-body { transform: rotate(-3deg); }
+.cc-crew .circus-clown.crew-walking .crew-fig { animation: clown-bob 0.15s ease-in-out infinite alternate; }
+.cc-crew .circus-clown.crew-walking .clown-leg-l { animation: clown-step-l 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-leg-r { animation: clown-step-r 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-upper { animation: clown-rock 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-head { animation: clown-head-bob 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-arm-l { animation: clown-swing-l 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-arm-r { animation: clown-swing-r 0.6s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-walking .clown-hair-l { animation: clown-flop-l 0.15s ease-in-out infinite alternate; }
+.cc-crew .circus-clown.crew-walking .clown-hair-r { animation: clown-flop-r 0.15s ease-in-out infinite alternate; }
+.cc-crew .circus-clown.crew-walking .clown-hat { animation: clown-hat-hop 0.15s ease-in-out infinite alternate-reverse; }
+.cc-crew .circus-clown.crew-walking .clown-pompom, .cc-crew .circus-clown.crew-walking .clown-hat-flower { animation-duration: 0.3s; }
+@keyframes clown-bob { from { transform: translateY(0); } to { transform: translateY(-2.6px); } }
+@keyframes clown-step-l { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(9deg); } }
+@keyframes clown-step-r { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-5px) rotate(-9deg); } }
+@keyframes clown-rock { 0%, 50%, 100% { transform: rotate(0); } 25% { transform: rotate(3.5deg); } 75% { transform: rotate(-3.5deg); } }
+@keyframes clown-head-bob { 0%, 50%, 100% { transform: rotate(0); } 32% { transform: rotate(-4deg); } 82% { transform: rotate(4deg); } }
+@keyframes clown-swing-l { 0%, 50%, 100% { transform: rotate(4deg); } 25% { transform: rotate(-2deg); } 75% { transform: rotate(17deg); } }
+@keyframes clown-swing-r { 0%, 50%, 100% { transform: rotate(-4deg); } 25% { transform: rotate(-17deg); } 75% { transform: rotate(2deg); } }
+@keyframes clown-flop-l { from { transform: rotate(0); } to { transform: rotate(-7deg); } }
+@keyframes clown-flop-r { from { transform: rotate(0); } to { transform: rotate(7deg); } }
+@keyframes clown-hat-hop { from { transform: translateY(0); } to { transform: translateY(-1.6px); } }
+/* 🏃 Running: the same, twice as fast and twice as big, leaning right into it */
+.cc-crew .circus-clown.crew-running[data-look="right"] .clown-body { transform: rotate(9deg); }
+.cc-crew .circus-clown.crew-running[data-look="left"] .clown-body { transform: rotate(-9deg); }
+.cc-crew .circus-clown.crew-running .crew-fig { animation: clown-bob-run 0.075s ease-in-out infinite alternate; }
+.cc-crew .circus-clown.crew-running .clown-leg-l { animation: clown-run-l 0.3s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-running .clown-leg-r { animation: clown-run-r 0.3s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-running .clown-upper { animation: clown-rock 0.3s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-running .clown-arm-l { animation: clown-swing-l 0.3s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-running .clown-arm-r { animation: clown-swing-r 0.3s ease-in-out infinite; }
+.cc-crew .circus-clown.crew-running .clown-hair-l { animation: clown-flop-l 0.075s ease-in-out infinite alternate; }
+.cc-crew .circus-clown.crew-running .clown-hair-r { animation: clown-flop-r 0.075s ease-in-out infinite alternate; }
+@keyframes clown-bob-run { from { transform: translateY(0); } to { transform: translateY(-3.6px); } }
+@keyframes clown-run-l { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-8px) rotate(16deg); } }
+@keyframes clown-run-r { 0%, 50%, 100% { transform: translateY(0) rotate(0); } 75% { transform: translateY(-8px) rotate(-16deg); } }
+
+/* 🙌 Ta-da! Jazz hands (but hold on tight on the trapeze, legs swinging) */
+.cc-crew .circus-clown .clown-jazz { animation: clown-jazz 0.16s ease-in-out infinite alternate; }
+@keyframes clown-jazz { from { transform: rotate(-11deg); } to { transform: rotate(11deg); } }
+.cc-crew .circus-clown.is-swinging .clown-jazz, .cc-crew .circus-clown.is-swinging .clown-upper { animation: none; }
+.cc-crew .circus-clown.is-swinging .clown-leg-l, .cc-crew .circus-clown.is-swinging .clown-leg-r { animation: clown-kick 0.68s ease-in-out infinite alternate; }
+@keyframes clown-kick { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
+/* 🤹 Juggling: the hands take turns to toss */
+.cc-crew .circus-clown .clown-toss-l { animation: clown-toss 0.24s ease-in-out infinite alternate; }
+.cc-crew .circus-clown .clown-toss-r { animation: clown-toss 0.24s ease-in-out infinite alternate-reverse; }
+@keyframes clown-toss { from { transform: rotate(6deg); } to { transform: rotate(-16deg); } }
+
+/* 🙇 A clown's bow: from the waist, the head going down further, one arm hanging and the other sweeping out behind */
+.cc-crew .circus-clown.quiz-bowing .crew-fig { animation: none; }
+.cc-crew .circus-clown.quiz-bowing .clown-upper { animation: clown-bow 1.6s ease-in-out; }
+.cc-crew .circus-clown.quiz-bowing .clown-head { animation: clown-bow-head 1.6s ease-in-out; }
+.cc-crew .circus-clown.quiz-bowing .clown-arm-l { animation: clown-bow-arm-l 1.6s ease-in-out; }
+.cc-crew .circus-clown.quiz-bowing .clown-arm-r { animation: clown-bow-arm-r 1.6s ease-in-out; }
+@keyframes clown-bow { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-34deg); } }
+@keyframes clown-bow-head { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-14deg); } }
+@keyframes clown-bow-arm-l { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(30deg); } }
+@keyframes clown-bow-arm-r { 0%, 100% { transform: rotate(0); } 30%, 70% { transform: rotate(-70deg); } }
+
+/* 😱 A fright: eyes wide, an O of a mouth, the hat jumps off the head and the hair stands on end */
+.cc-crew .circus-clown .clown-hat { transition: transform 0.12s ease-out; }
+.cc-crew .circus-clown.quiz-scared .clown-hat { transform: translateY(-7px) rotate(-10deg); }
+.cc-crew .circus-clown.quiz-scared .crew-eyes { animation: none; transform: scale(1.3); }
+.cc-crew .circus-clown.quiz-scared .clown-mouth { display: none; }
+.cc-crew .circus-clown.quiz-scared .clown-mouth-o { display: inline; }
+.cc-crew .circus-clown.quiz-scared .clown-hair-l, .cc-crew .circus-clown.quiz-scared .clown-hair-r { animation: clown-fright 0.07s linear infinite alternate; }
+@keyframes clown-fright { from { transform: scale(1.18); } to { transform: scale(1.3); } }
+
+/* 💫 Dizzy: swirly eyes and three stars going round the head */
+.cc-crew .circus-clown.circus-dizzy .crew-eyes { display: none; }
+.cc-crew .circus-clown.circus-dizzy .clown-swirl, .cc-crew .circus-clown.circus-dizzy .clown-stars { display: inline; }
+.cc-crew .circus-clown .clown-swirl-spin { animation: mx-wheel-spin 0.7s linear infinite; }
+.cc-crew .circus-clown .clown-orbit-x { animation: clown-orbit-x 0.45s ease-in-out infinite alternate; }
+.cc-crew .circus-clown .clown-orbit-y { animation: clown-orbit-y 0.45s ease-in-out infinite alternate; }
+@keyframes clown-orbit-x { from { transform: translateX(-13px); } to { transform: translateX(13px); } }
+@keyframes clown-orbit-y { from { transform: translateY(-3px); } to { transform: translateY(3px); } }
+
+/* 🚗 Squeezed into the little car, they jiggle about as it bounces */
+.cc-crew .circus-car.is-bouncing .circus-car-clowns { animation: clown-bob 0.08s ease-in-out infinite alternate-reverse; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-crew .circus-clown *, .cc-crew .circus-car * { animation: none !important; transition: none !important; }
+}
 /* The rules screen: above the cards, so they can swing in; the buttons underneath still work */
 .cc-crew.circus-rules-show { z-index: 5; }
 .mx-rules-with-clowns { padding-bottom: 17vh !important; }

@@ -22,15 +22,38 @@ const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);
 const linear = (t) => t;
 
 const OOPSY = { suit: '#e5484d', trim: '#ffd23f', pattern: 'dots', shoes: '#ffd23f', hair: '#ff8c1a', hat: 'bowler', brows: 'arches' };
-const DAISY = { suit: '#3b7bff', trim: '#ffffff', pattern: 'stripes', shoes: '#e5484d', hair: '#2ea866', hat: 'cone', brows: 'diamonds', flower: true };
+const DAISY = { suit: '#3b7bff', trim: '#ffffff', pattern: 'stripes', shoes: '#e5484d', hair: '#2ea866', hat: 'cone', brows: 'diamonds', flower: true, buttons: '#ffd23f', ruff: '#e5484d' };
 
 const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-// The shared moves. `unit` is how many screen pixels a drawing unit is here; `maxX`, the right edge of the picture.
-const makeMoves = (d, getUnit, getMaxX = () => Infinity) => {
+// The shared moves. `unit` is how many screen pixels a drawing unit is here; `maxX`, the right edge of the picture;
+// `ground`, where the floor is (for the shadows).
+const makeMoves = (d, getUnit, getMaxX = () => Infinity, getGround = () => null) => {
     const place = (a) => {
         const u = getUnit() * (a.size || 1);
-        a.el.setAttribute('transform', `translate(${a.x} ${a.y - (a.lift || 0)}) rotate(${a.rot || 0}) scale(${(a.flip || 1) * u} ${u})`);
+        // `squash`: flattened (landing) when it's above 0, stretched (springing up) below
+        const sq = a.squash || 0;
+        a.el.setAttribute('transform', `translate(${a.x} ${a.y - (a.lift || 0)}) rotate(${a.rot || 0}) scale(${(a.flip || 1) * u * (1 + sq * 0.6)} ${u * (1 - sq)})`);
+        // The shadow stays on the floor, smaller and fainter the higher they go, and goes when they tip right over
+        if (a.shadow === undefined) a.shadow = a.el.querySelector(':scope > .crew-shadow');
+        if (a.shadow) {
+            const ground = getGround();
+            const height = Math.max(0, (ground == null ? 0 : ground - a.y) + (a.lift || 0));
+            const k = Math.max(0, 1 - height / (150 * u));
+            a.shadow.style.display = k > 0 && Math.abs(a.rot || 0) < 15 ? '' : 'none';
+            a.shadow.style.opacity = String(k);
+            a.shadow.setAttribute('transform', `translate(0 ${height / (u * (1 - sq))}) scale(${0.55 + 0.45 * k})`);
+        }
+    };
+    // Landing: squash flat, then spring back with a little wobble (while whatever's next gets going)
+    const land = (a, amount = 0.22) => {
+        const token = {};
+        a.landing = token;
+        return d.tween(260, linear, (t) => {
+            if (a.landing !== token) return;
+            a.squash = amount * (1 - t) * Math.cos(t * Math.PI * 1.5);
+            place(a);
+        });
     };
     const walk = async (a, x, speed = 75, gait = 'crew-walking') => {
         const from = a.x;
@@ -40,15 +63,26 @@ const makeMoves = (d, getUnit, getMaxX = () => Infinity) => {
         a.el.classList.remove(gait);
         a.el.setAttribute('data-look', 'front');
     };
+    // A hop: a quick crouch, up stretched out, and a squash on landing. It takes `ms` in all.
+    const CROUCH = 0.16;
     const hop = (a, x, y, height, ms) => {
         const fromX = a.x;
         const fromY = a.y;
-        return d.tween(ms, easeInOut, (t) => {
+        a.landing = null;
+        return d.tween(ms, linear, (raw) => {
+            if (raw < CROUCH) {
+                const c = raw / CROUCH;
+                a.squash = c < 0.7 ? 0.2 * easeOut(c / 0.7) : 0.2 - 0.32 * ((c - 0.7) / 0.3);
+                place(a);
+                return;
+            }
+            const t = easeInOut((raw - CROUCH) / (1 - CROUCH));
             a.x = fromX + (x - fromX) * t;
             a.y = fromY + (y - fromY) * t;
             a.lift = Math.sin(Math.PI * t) * height * getUnit();
+            a.squash = -0.12 * Math.abs(Math.cos(Math.PI * t));
             place(a);
-        });
+        }).then(() => { a.lift = 0; land(a); });
     };
     const say = (el, text, x, y, ms) => sayIn(d, el, text, x, y, ms, Math.max(0.55, getUnit()), getMaxX());
     // A whole somersault, turning about the middle of the body rather than the feet
@@ -56,6 +90,7 @@ const makeMoves = (d, getUnit, getMaxX = () => Infinity) => {
         const fromX = a.x;
         const fromY = a.y;
         const mid = 50 * getUnit() * (a.size || 1);
+        a.landing = null;
         return d.tween(ms, linear, (t) => {
             const spin = (turns * 360 * easeInOut(t)) * (x >= fromX ? 1 : -1);
             const r = spin * (Math.PI / 180);
@@ -65,10 +100,11 @@ const makeMoves = (d, getUnit, getMaxX = () => Infinity) => {
             a.x = cx - mid * Math.sin(r);
             a.y = cy + mid * Math.cos(r);
             a.lift = 0;
+            a.squash = 0.14 * Math.sin(Math.PI * t);   // tucked up tight in the middle of the spin
             place(a);
-        }).then(() => { a.rot = 0; a.x = x; a.y = y; place(a); });
+        }).then(() => { a.rot = 0; a.x = x; a.y = y; land(a, 0.26); });
     };
-    return { place, walk, hop, say, flipTo };
+    return { place, walk, hop, say, flipTo, land };
 };
 
 const show = (...els) => els.forEach((el) => { el.style.display = ''; });
@@ -123,7 +159,7 @@ export default function CircusShow({ stageRef, screenRef, playerCount = 0 }) {
         measure();
 
         const d = makeDirector();
-        const { place, walk, hop, say, flipTo } = makeMoves(d, () => L.u, () => L.rootWidth - 8);
+        const { place, walk, hop, say } = makeMoves(d, () => L.u, () => L.rootWidth - 8, () => L.floorY);
         const A = { x: L.offRight, y: L.floorY, size: 0.94, el: aRef.current };
         const B = { x: L.offRight, y: L.floorY, size: 1.0, el: bRef.current };
         const car = { x: L.offRight + 100, y: L.floorY, size: 1.15, el: carRef.current };
@@ -202,6 +238,7 @@ export default function CircusShow({ stageRef, screenRef, playerCount = 0 }) {
         // 🤹 Oopsy juggles, then throws them all to Daisy, who catches every one with their head
         const juggle = async () => {
             const hands = () => ({ left: A.x - 13 * L.u, right: A.x + 13 * L.u, y: A.y - 36 * L.u * A.size });
+            wearGear(A.el, ['juggle']);
             balls.forEach((ball) => { putBall(ball, hands().left, hands().y); show(ball); });
             await d.tween(3000, linear, (t) => {
                 const seconds = t * 3;
@@ -233,6 +270,7 @@ export default function CircusShow({ stageRef, screenRef, playerCount = 0 }) {
                 });
             };
             await Promise.all(balls.map((ball, i) => throwOne(ball, i)));
+            wearGear(A.el, []);
             B.el.classList.add('circus-dizzy');
             await d.wait(500);
             await bubbleAt(B, 'BONK BONK BONK', 1100);
@@ -413,7 +451,7 @@ export function CircusRulesShow() {
         };
         measure();
         const d = makeDirector();
-        const { place, walk, flipTo } = makeMoves(d, () => u);
+        const { place, walk, flipTo } = makeMoves(d, () => u, undefined, () => H - 6);
         const A = { x: -400, y: -400, size: 0.94, el: aRef.current };
         const B = { x: -400, y: -400, size: 1.0, el: bRef.current };
         const floor = () => H - 6;
@@ -455,8 +493,10 @@ export function CircusRulesShow() {
             const angle = (t) => side * 78 * Math.cos(3 * Math.PI * t) * (1 - 0.45 * t);
             trap.style.display = '';
             wearGear(clown.el, ['hands']);
+            clown.el.classList.add('is-swinging');
             const SWING_MS = 3400;
             await d.tween(SWING_MS, linear, (t) => drawSwing(trap, px, py, length, angle(t * (5 / 6)), clown, clown.size));
+            clown.el.classList.remove('is-swinging');
             if (d.isDead()) return;
             // Let go: the empty trapeze swings on, up and away
             const away = d.tween(1100, easeOut, (t) => drawSwing(trap, px, py, length, -side * 88 * t, null, clown.size));
@@ -534,7 +574,7 @@ export function CircusFinale({ onDone }) {
         const FLOOR = 96;
         const S = 0.7;
         const d = makeDirector();
-        const { place, walk, hop, say } = makeMoves(d, () => S, () => 400 + extra - 4);
+        const { place, walk, hop, say, land } = makeMoves(d, () => S, () => 400 + extra - 4, () => FLOOR);
         const A = { x: offRight + 40, y: FLOOR, size: 0.94, el: aRef.current };
         const B = { x: offRight + 80, y: FLOOR, size: 1.0, el: bRef.current };
         const ring = { x: offLeft, y: FLOOR, size: 1.05, el: ringRef.current };
@@ -616,6 +656,7 @@ export function CircusFinale({ onDone }) {
             A.y = -260;
             show(A.el);
             await d.tween(700, easeIn, (t) => { A.y = -260 + (FLOOR + 260) * t; place(A); });
+            land(A, 0.3);
             burst(powRef.current, A.x, FLOOR - 4, S * 1.4);
             await d.wait(250);
             wearGear(A.el, ['helmet', 'hands']);
@@ -686,7 +727,7 @@ export function CircusSkit({ skit = 'bear', encore = false, sounds = false }) {
         const FLOOR = 96;
         const S = 0.62;
         const d = makeDirector();
-        const { place, walk, hop, say, flipTo } = makeMoves(d, () => S, () => 400 + extra - 4);
+        const { place, walk, hop, say, flipTo } = makeMoves(d, () => S, () => 400 + extra - 4, () => FLOOR);
         // 🔊 A sound effect, if this act has them (and it's still on screen)
         const sfx = (play, ...args) => { if (sounds && !d.isDead()) play(...args); };
         const A = { el: aRef.current, size: 0.94 };
@@ -703,10 +744,10 @@ export function CircusSkit({ skit = 'bear', encore = false, sounds = false }) {
         const sayOver = (a, text, ms = 1000) => say(sayRef.current, text, a.x + 5 * S, FLOOR - 112 * S * (a.size || 1), ms);
         const reset = () => {
             everyone.forEach((a) => {
-                Object.assign(a, { x: offLeft - 200, y: FLOOR, rot: 0, lift: 0, flip: 1 });
+                Object.assign(a, { x: offLeft - 200, y: FLOOR, rot: 0, lift: 0, flip: 1, squash: 0, landing: null });
                 hide(a.el);
                 wearGear(a.el, []);
-                a.el.classList.remove('quiz-scared', 'quiz-bowing', 'circus-dizzy', 'crew-walking', 'crew-running', 'is-riding', 'has-clowns', 'is-bouncing', 'is-roaring', 'is-lit');
+                a.el.classList.remove('quiz-scared', 'quiz-bowing', 'circus-dizzy', 'crew-walking', 'crew-running', 'is-riding', 'has-clowns', 'is-bouncing', 'is-roaring', 'is-lit', 'is-swinging');
                 a.el.setAttribute('data-look', 'front');
                 place(a);
             });
@@ -780,6 +821,7 @@ export function CircusSkit({ skit = 'bear', encore = false, sounds = false }) {
                 A.el.setAttribute('data-look', 'right'); B.el.setAttribute('data-look', 'left');
                 const handY = FLOOR - 38 * S;
                 const fromX = A.x + 14 * S; const toX = B.x - 14 * S;
+                wearGear(A.el, ['juggle']); wearGear(B.el, ['juggle']);
                 balls.forEach((b) => show(b));
                 await d.tween(2800, linear, (t) => {
                     balls.forEach((ball, i) => {
@@ -792,6 +834,7 @@ export function CircusSkit({ skit = 'bear', encore = false, sounds = false }) {
                 const head = { x: B.x, y: FLOOR - 100 * S };
                 const last = balls[0];
                 balls.slice(1).forEach((b) => hide(b));
+                wearGear(B.el, []);
                 await d.tween(600, linear, (t) => put(last, fromX + (head.x - fromX) * t, handY + (head.y - handY) * t - Math.sin(Math.PI * t) * 46, S * 0.9));
                 burst(powRef.current, head.x, head.y, S * 1.3);
                 sfx(playBonk);
