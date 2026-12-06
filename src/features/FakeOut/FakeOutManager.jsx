@@ -13,14 +13,18 @@ import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { usePlayerSounds } from '../../playerSounds.js';
 import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
 import { toDeviceTime } from '../../serverClock.js';
-import { useFinale, DrumrollOverlay, Fireworks, FinaleConfetti, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
+import { useFinale, DrumrollOverlay, FinaleConfetti, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 
 import CouchCastLobby from '../CouchCast/CouchCastLobby.jsx';
 import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { RulesTV, WriteTV, VoteTV, RevealTV, FinalTV, finalLine } from './FakeOutTV.jsx';
 import FakeOutPlayer from './FakeOutPlayer.jsx';
+import FakeOutFireworks from './FakeOutFireworks.jsx';
+import FakeOutCredits from './FakeOutCredits.jsx';
 import { rulesNarration, VOTE_LINE, WRITE_LINE, WRITE_MUSIC } from './fakeOutShared.js';
+import { preloadFakeOutSounds } from './fakeOutSounds.js';
+import { useRevealMoments, preloadTruthLines } from './fakeOutMoments.js';
 import '../../styles/fakeout.css';
 
 /**
@@ -83,7 +87,21 @@ function FakeOutTV({ roomCode, casterName }) {
     }, [roomCode, casterName]);
 
     const isPaused = !!room?.isPaused;
-    const finalePhase = useFinale(gameState === 'final');
+    const isFinalState = gameState === 'final';
+    const sharedPhase = useFinale(isFinalState);
+    // useFinale starts the drum roll a render after the game ends: until it has, show the drum roll anyway, or the
+    // winner flashes up first
+    const [hasRolled, setHasRolled] = useState(false);
+    if (!isFinalState && hasRolled) setHasRolled(false);
+    if (isFinalState && sharedPhase === 'drumroll' && !hasRolled) setHasRolled(true);
+    const finalePhase = isFinalState && !hasRolled ? 'drumroll' : sharedPhase;
+    // 🎬 The credits roll once the winner's had their moment
+    const [showCredits, setShowCredits] = useState(false);
+    useEffect(() => { if (gameState !== 'final') setShowCredits(false); }, [gameState]);
+
+    // 🔔 The reveal's bells, waa-waas and lines, and the top agent's sting (the sounds download while they join)
+    useEffect(() => { preloadFakeOutSounds(); }, []);
+    useRevealMoments(room, true);
 
     // 🕵️ Spy music while everyone writes a fake (downloaded while they're still joining)
     useEffect(() => { preloadTimerTrack(WRITE_MUSIC); }, []);
@@ -98,12 +116,23 @@ function FakeOutTV({ roomCode, casterName }) {
         if (!voiceMoment || !room || isPaused) return undefined;
         const code = room.roomCode;
         if (voiceMoment.startsWith('write-')) speak(WRITE_LINE(room.round), code);
-        else if (voiceMoment.startsWith('vote-')) speak(VOTE_LINE, code);
-        else if (voiceMoment === 'final') {
+        else if (voiceMoment.startsWith('vote-')) {
+            speak(VOTE_LINE, code);
+            preloadTruthLines(room);   // this round's "nobody found it" and "everybody did" lines
+        } else if (voiceMoment === 'final') {
+            // The narrator names the winner over the cheers, the fireworks get their moment, then the credits roll
             stopVoice();
             const line = finalLine(room);
-            const timer = setTimeout(() => speak(line, code), FINALE_DRUMROLL_MS);
-            return () => clearTimeout(timer);
+            let isCurrent = true;
+            let timer = setTimeout(() => {
+                speak(line, code).then((spoken) => {
+                    if (isCurrent) timer = setTimeout(() => setShowCredits(true), spoken ? 6500 : 9000);
+                });
+            }, FINALE_DRUMROLL_MS);
+            return () => {
+                isCurrent = false;
+                clearTimeout(timer);
+            };
         }
         return undefined;
     }, [voiceMoment]);
@@ -131,6 +160,7 @@ function FakeOutTV({ roomCode, casterName }) {
     };
 
     const handlePlayAgain = () => {
+        setShowCredits(false);
         startLobbyMusic(lobbyTrack);
         socket.emit('playAgain', { roomCode: room?.roomCode });
     };
@@ -162,9 +192,10 @@ function FakeOutTV({ roomCode, casterName }) {
         if (gameState === 'reveal') return <RevealTV room={room} />;
         return (
             <>
-                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} spies={finalePhase === 'reveal' && !showCredits} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
                 {finalePhase === 'drumroll' && <DrumrollOverlay />}
-                {finalePhase === 'reveal' && <><Fireworks /><FinaleConfetti /></>}
+                {finalePhase === 'reveal' && <><FakeOutFireworks durationMs={16000} sound /><FinaleConfetti /></>}
+                {showCredits && <FakeOutCredits room={room} sound onDone={() => setShowCredits(false)} />}
             </>
         );
     };

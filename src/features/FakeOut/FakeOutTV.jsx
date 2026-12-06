@@ -7,6 +7,9 @@ import {
     rulesNarration, RULE_STEPS, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
     splitQuestion, letterFor, plural, namesList,
 } from './fakeOutShared.js';
+import { VERDICT_MS, WINNER_MS, roundWinnersOf, revealSceneParams } from './fakeOutMoments.js';
+import SpyScene from './FakeOutScenes.jsx';
+import { AgentDossier, WinnerHero } from './FakeOutWinners.jsx';
 
 // 🎭 Fake Out on the TV: the question, who's still writing, the answers to pick from, then the reveal one answer at a
 // time (who fell for it, and whose fake it was) ending on the truth, the scores, and the winner.
@@ -94,10 +97,10 @@ export function RulesTV({ room }) {
 
     return (
         <div className="fullscreen-gameplay-container fo-tv">
-            <div className="d-flex flex-column h-100 w-100 align-items-center justify-content-center">
+            <div className="d-flex flex-column h-100 w-100 align-items-center">
                 <div className="fo-tv-title">How to Play Fake Out</div>
                 <div className="fo-tv-sub">{room.rounds} rounds · {room.writeTime} seconds to write</div>
-                <div className="fo-tv-rules">
+                <div className="fo-tv-rules is-compact">
                     {RULE_STEPS.map((rule, i) => {
                         const Icon = RULE_ICONS[rule.icon];
                         return (
@@ -109,8 +112,10 @@ export function RulesTV({ room }) {
                         );
                     })}
                 </div>
+                {/* 🚁 The spies drop in */}
+                <div className="fo-tv-scene is-rules"><SpyScene scene="rules" sound /></div>
                 <Players room={room} />
-                <div className="d-flex justify-content-between align-items-center w-100 mt-3 fo-tv-sub">
+                <div className="d-flex justify-content-between align-items-center w-100 mt-2 fo-tv-sub">
                     <span>Game starts in {Math.max(timeLeft, 0)}s</span>
                     <button type="button" className="fo-tv-skip" onClick={handleNext}>Skip <SkipIcon /></button>
                 </div>
@@ -131,6 +136,10 @@ export function WriteTV({ room }) {
                 <div className="fo-tv-hint">
                     Write a fake answer on your phone. Make it sound real!
                 </div>
+            </div>
+            {/* 🎬 The spies bring on the round */}
+            <div className="fo-tv-scene is-round">
+                <SpyScene key={room.round} scene="round" params={{ round: room.round, isFinal: room.round >= room.rounds && room.rounds > 1, seed: room.lineSeed || 0 }} sound />
             </div>
             <div className="fo-tv-foot">
                 <Players room={room} doneKeys={room.writtenKeys} />
@@ -167,11 +176,13 @@ export function VoteTV({ room }) {
 // ---------- 🎭 The reveal ----------
 export function RevealTV({ room }) {
     const reveal = room.reveal;
-    const elapsed = useRevealClock(reveal, room.isPaused);
+    const elapsed = useRevealClock(reveal, room.isPaused, 100);
     if (!reveal) return null;
     const step = revealStep(reveal, elapsed);
     const current = step.index >= 0 && !step.scores ? step.beats[step.index] : null;
-    const truthShown = step.scores || (current?.kind === 'truth' && step.beatMs > 1200);
+    const truthShown = step.scores || (current?.kind === 'truth' && step.beatMs > VERDICT_MS.truth);
+    const winners = step.scores ? roundWinnersOf(room) : [];
+    const showWinner = step.scores && winners.length > 0 && step.beatMs < WINNER_MS;
 
     return (
         <div className="fullscreen-gameplay-container fo-tv">
@@ -179,7 +190,14 @@ export function RevealTV({ room }) {
             <Question text={reveal.question} answer={truthShown ? reveal.truth : null} size="small" />
             {step.index < 0 && <div className="fo-tv-center"><div className="fo-tv-hint">Let's see who fell for what...</div></div>}
             {current && <RevealBeat key={current.id} room={room} result={current} beatMs={step.beatMs} />}
-            {step.scores && <ScoresTV room={room} reveal={reveal} />}
+            {current && (
+                <div className="fo-tv-scene is-reveal">
+                    <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound />
+                </div>
+            )}
+            {showWinner && <AgentDossier key="winner" room={room} winners={winners} />}
+            {showWinner && <div className="fo-tv-scene is-reveal"><SpyScene key="winner" scene="winner" sound /></div>}
+            {step.scores && !showWinner && <ScoresTV room={room} reveal={reveal} />}
         </div>
     );
 }
@@ -189,7 +207,7 @@ function RevealBeat({ room, result, beatMs }) {
     const voters = result.voterKeys.map((key) => byKey(room, key)).filter(Boolean);
     const author = result.authorKey ? byKey(room, result.authorKey) : null;
     const showVoters = beatMs > 700;
-    const showVerdict = beatMs > (isTruth ? 1200 : 2200);
+    const showVerdict = beatMs > (isTruth ? VERDICT_MS.truth : VERDICT_MS.fake);
     return (
         <div className="fo-tv-center">
             <div className={`fo-beat-card ${isTruth ? 'is-truth' : 'is-fake'} ${showVerdict ? 'is-judged' : ''}`}>
@@ -258,40 +276,39 @@ function ScoresTV({ room, reveal }) {
 }
 
 // ---------- The winner ----------
-export function FinalTV({ room, isRevealed, endActions }) {
+export function FinalTV({ room, isRevealed, endActions, spies = isRevealed }) {
     const winners = leadersOf(room);
     const stats = gameStats(room);
     return (
         <div className="fullscreen-gameplay-container fo-tv">
-            <div className="fo-final">
-                {isRevealed && (
-                    <>
-                        <div className="fo-final-label">
-                            <TrophyIcon className="fo-final-trophy" /> {winners.length ? `${namesList(winners.map((p) => p.name))} ${winners.length > 1 ? 'win' : 'wins'}!` : 'Game over!'}
-                        </div>
-                        <div className="fo-final-names">
-                            {winners.map((p) => (
-                                <span key={p.key} className="d-flex align-items-center gap-2"><Avatar id={p.avatar} name={p.name} size={64} /> {p.score} points</span>
+            <div className={`fo-final ${isRevealed && winners.length ? 'has-hero' : ''}`}>
+                {isRevealed && winners.length > 0 && <WinnerHero winners={winners} />}
+                {isRevealed && !winners.length && (
+                    <div className="fo-final-label"><TrophyIcon className="fo-final-trophy" /> Game over!</div>
+                )}
+                {/* Beside the winner (with a winner): the scores, the stats and the buttons */}
+                <div className="fo-final-side">
+                    <div className="fo-final-bottom">
+                        <div className="fo-tv-board is-final">
+                            {standings(room).map((p, i) => (
+                                <div key={p.key} className="fo-tv-board-row">
+                                    <span className="fo-tv-board-rank">{i + 1}</span>
+                                    <Avatar id={p.avatar} name={p.name} size={36} />
+                                    <span className="fo-tv-board-name">{p.name}</span>
+                                    <span className="fo-tv-board-score">{p.score}</span>
+                                </div>
                             ))}
                         </div>
-                    </>
-                )}
-                <div className="fo-tv-board is-final">
-                    {standings(room).map((p, i) => (
-                        <div key={p.key} className="fo-tv-board-row">
-                            <span className="fo-tv-board-rank">{i + 1}</span>
-                            <Avatar id={p.avatar} name={p.name} size={36} />
-                            <span className="fo-tv-board-name">{p.name}</span>
-                            <span className="fo-tv-board-score">{p.score}</span>
+                        <div className="fo-final-stats">
+                            {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
+                            {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
                         </div>
-                    ))}
+                    </div>
+                    {endActions && <div className="mt-2">{endActions}</div>}
                 </div>
-                <div className="fo-final-stats">
-                    {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
-                    {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
-                </div>
-                {endActions && <div className="mt-3">{endActions}</div>}
             </div>
+            {/* 🕵️ The spies are back, with a sign */}
+            {spies && <div className="fo-tv-scene is-final"><SpyScene scene="cheer" params={{ label: 'WINNER!', loop: true }} sound /></div>}
         </div>
     );
 }

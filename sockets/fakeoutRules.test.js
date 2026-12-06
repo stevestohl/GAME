@@ -141,7 +141,7 @@ test('points: 100 for each person you fool, 50 for finding the truth, nothing fo
     assert.deepEqual(round.results.map((r) => r.id), ['o3', 'o4', 'o2', 'o1', 'o5']);
     assert.ok(round.results[4].quiet);
     assert.deepEqual(round.results.find((r) => r.id === 'o2').voterKeys, ['ben', 'fay', 'gus']);
-    assert.equal(revealDuration(round.results), 1500 + 3 * 4500 + 5500 + 7000);
+    assert.equal(revealDuration(round.results), 1500 + 3 * 4500 + 5500 + 10500);
     // Votes for options that don't exist are ignored
     assert.deepEqual(scoreRound(options, { ann: 'o99' }).points, {});
 });

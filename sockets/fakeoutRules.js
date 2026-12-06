@@ -216,8 +216,9 @@ export const revealOrder = (results) => {
 };
 
 // How long the TV's reveal takes (src/features/FakeOut/fakeOutShared.js uses the same numbers): a moment to start,
-// one beat for each fake somebody fell for, a longer one for the truth, then the scores
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 7000 };
+// one beat for each fake somebody fell for, a longer one for the truth, then the scores (the round's top agent for
+// 3.5 s, then the board)
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 10500 };
 export const revealDuration = (results) => {
     const beats = results.filter((r) => !r.quiet && r.kind !== 'truth').length;
     return REVEAL_TIMING.start + beats * REVEAL_TIMING.fake + REVEAL_TIMING.truth + REVEAL_TIMING.scores;

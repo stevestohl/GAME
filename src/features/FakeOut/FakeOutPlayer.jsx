@@ -13,10 +13,20 @@ import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import { PencilIcon, SearchIcon, MaskIcon, CheckIcon, SendIcon, TrophyIcon } from './FakeOutIcons.jsx';
 import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
 import { toDeviceTime } from '../../serverClock.js';
+import { speak, stopVoice, unlockVoice } from '../../voice.js';
+import { playCelebration, stopCelebration } from '../../celebrationSounds.js';
+import { DrumrollOverlay, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 import {
     MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
     splitQuestion, letterFor, plural, namesList, WRITE_MUSIC,
 } from './fakeOutShared.js';
+import SpyScene, { ROUND_SCENE_MS } from './FakeOutScenes.jsx';
+import { AgentDossier, WinnerHero, ConfettiBurst } from './FakeOutWinners.jsx';
+import FakeOutFireworks from './FakeOutFireworks.jsx';
+import FakeOutCredits from './FakeOutCredits.jsx';
+import { preloadFakeOutSounds } from './fakeOutSounds.js';
+import { useRevealMoments, preloadTruthLines, revealSceneParams, roundWinnersOf, WINNER_MS } from './fakeOutMoments.js';
+import { finalLine } from './FakeOutTV.jsx';
 
 /**
  * 📱 Fake Out on a player's phone: write a fake answer (the real answer is sent back: write a fake one), pick the
@@ -100,10 +110,40 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
 
     const countdown = useCountdown(['write', 'vote', 'rules'].includes(gameState) && !room?.isPaused ? room.endTime : null);
 
-    // 🕵️ On just phones, the leader's phone plays the spy music while everyone writes
+    // 🕵️ On just phones, the leader's phone plays the spy music while everyone writes, and makes the rest of the
+    // game's noises: the spies' sound effects, the reveal's bells and waa-waas and lines, the finale
     const playsMusic = onPhones && isLeader;
     useEffect(() => { if (playsMusic) preloadTimerTrack(WRITE_MUSIC); }, [playsMusic]);
     useTimerMusic(playsMusic && gameState === 'write' && !room?.isPaused, { endTime: toDeviceTime(room?.endTime), key: round, trackId: WRITE_MUSIC });
+    useEffect(() => { if (playsMusic) preloadFakeOutSounds(); }, [playsMusic]);
+    useRevealMoments(room, playsMusic);
+    useEffect(() => { if (playsMusic && gameState === 'vote') preloadTruthLines(room); }, [playsMusic, gameState, round]);
+    useEffect(() => { if (room?.isPaused) stopVoice(); }, [room?.isPaused]);
+
+    // 🏆 The end on just phones: a drum roll, the winner with fireworks, then the credits roll on every phone
+    const isFinal = gameState === 'final';
+    const [finale, setFinale] = useState('done');   // 'drumroll' -> 'reveal' -> 'credits' -> 'done'
+    // Straight to the drum roll the moment the game ends (not a render later, which would flash the winner first)
+    const finaleOn = isFinal && onPhones;
+    const [wasFinaleOn, setWasFinaleOn] = useState(finaleOn);
+    if (finaleOn !== wasFinaleOn) {
+        setWasFinaleOn(finaleOn);
+        setFinale(finaleOn ? 'drumroll' : 'done');
+    }
+    useEffect(() => {
+        if (!isFinal || !onPhones) { setFinale('done'); return undefined; }
+        setFinale('drumroll');
+        if (playsMusic) playCelebration(FINALE_DRUMROLL_MS / 1000);
+        const timers = [setTimeout(() => {
+            setFinale('reveal');
+            if (playsMusic) speak(finalLine(room), roomCode);
+        }, FINALE_DRUMROLL_MS)];
+        timers.push(setTimeout(() => setFinale('credits'), FINALE_DRUMROLL_MS + 10000));
+        return () => {
+            timers.forEach(clearTimeout);
+            if (playsMusic) { stopCelebration(); stopVoice(); }
+        };
+    }, [isFinal, onPhones]);
 
     if (error && !room) {
         return (
@@ -151,7 +191,11 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
 
     // ===================== LOBBY =====================
     if (gameState === 'lobby') {
-        const start = () => { setError(''); socket.emit('startGame', { roomCode }); };
+        const start = () => {
+            setError('');
+            if (onPhones) unlockVoice();   // so the leader's phone can do the narrator's lines later
+            socket.emit('startGame', { roomCode });
+        };
         const needMore = `Need ${room.minPlayers} players`;
         if (onPhones) {
             return (
@@ -189,19 +233,23 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
     if (gameState === 'rules') {
         return (
             <Frame title="How to Play">
+                {/* 🚁 The spies drop in */}
+                <div className="fo-phone-scene is-rules"><SpyScene scene="rules" sound={playsMusic} /></div>
                 <div className="fo-rules-phone">
                     <p><PencilIcon className="fo-inline-icon" /> <strong>Write a fake.</strong> You'll get a strange but true question. Make up an answer that sounds real.</p>
                     <p><SearchIcon className="fo-inline-icon" /> <strong>Find the truth.</strong> The real answer hides among everyone's fakes. Pick the one you think is true.</p>
                     <p className="mb-1"><MaskIcon className="fo-inline-icon" /> <strong>Score.</strong> +100 for everyone who falls for your fake, +50 for finding the truth.</p>
                 </div>
                 {onPhones && isLeader
-                    ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 fo-icon-btn" onClick={() => socket.emit('startRounds', { roomCode })}><PencilIcon /> Let's go!</Button>
+                    ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 fo-icon-btn" onClick={() => { unlockVoice(); socket.emit('startRounds', { roomCode }); }}><PencilIcon /> Let's go!</Button>
                     : <p className="text-muted small mt-3 mb-0">{onPhones ? `${leaderName} will start the first round${countdown ? ` (or it starts in ${countdown}s)` : ''}.` : 'Listen to the TV!'}</p>}
             </Frame>
         );
     }
 
     const title = `Round ${round} of ${room.rounds}`;
+    // 🎬 On just phones, the spies bring on each round above the question (it stays put when you send your fake)
+    const roundIntro = onPhones ? <PhoneRoundIntro key={round} room={room} sound={playsMusic} /> : null;
 
     // ===================== ✍️ WRITE A FAKE =====================
     if (gameState === 'write') {
@@ -214,6 +262,7 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
             };
             return (
                 <Frame title={title} right={headerRight}>
+                    {roundIntro}
                     <PhoneQuestion text={room.question?.text} />
                     <div className="fo-my-fake">
                         <div className="fo-my-fake-label">Your fake</div>
@@ -234,6 +283,7 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
         const isTruth = notice?.round === round && notice.reason === 'truth';
         return (
             <Frame title={title} right={headerRight}>
+                {roundIntro}
                 <PhoneQuestion text={room.question?.text} />
                 <Form onSubmit={send}>
                     <Form.Control
@@ -313,34 +363,45 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
         const iWon = !!me && winners.some((p) => p.key === me.key);
         const myRank = standings(room).findIndex((p) => p.key === me?.key) + 1;
         const stats = gameStats(room);
+        if (onPhones && finale === 'drumroll') return <DrumrollOverlay />;
+        const isParty = onPhones && finale === 'reveal';
         return (
-            <Frame title="Game Over">
-                <TrophyIcon className={`fo-icon-big mb-1 ${iWon ? 'is-gold' : ''}`} />
-                <p className="fw-bold fs-5 mb-1">{winners.length ? `${namesList(winners.map((p) => p.name))} ${winners.length > 1 ? 'win' : 'wins'}!` : 'Game over!'}</p>
-                {me && <p className="small text-muted">{iWon ? 'That\'s you!' : myRank ? `You came ${ordinal(myRank)} with ${me.score} points.` : ''}</p>}
-                <Standings room={room} meKey={me?.key} />
-                <div className="fo-stats mt-3">
-                    {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
-                    {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
-                </div>
-                {onPhones && isLeader ? (
-                    <>
-                        <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 mb-2 fo-icon-btn" onClick={() => socket.emit('playAgain', { roomCode })}>
-                            <AgainIcon /> Play Again
-                        </Button>
-                        <Button
-                            variant="outline-secondary"
-                            className="gt-btn-clear w-100 fw-bold fo-icon-btn"
-                            onClick={() => {
-                                socket.emit('endGame', { roomCode });
-                                navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
-                            }}
-                        >
-                            <HomeIcon /> End the game
-                        </Button>
-                    </>
-                ) : <p className="small text-muted mt-3 mb-0">{onPhones ? `${leaderName} can start another game.` : 'Look at the TV!'}</p>}
-            </Frame>
+            <>
+                <Frame title="Game Over">
+                    {winners.length > 0 ? <WinnerHero winners={winners} compact isMe={iWon && winners.length === 1} /> : (
+                        <>
+                            <TrophyIcon className="fo-icon-big mb-1" />
+                            <p className="fw-bold fs-5 mb-1">Game over!</p>
+                        </>
+                    )}
+                    {me && !iWon && myRank > 0 && <p className="small text-muted mt-2">You came {ordinal(myRank)} with {me.score} points.</p>}
+                    <Standings room={room} meKey={me?.key} />
+                    <div className="fo-stats mt-3">
+                        {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
+                        {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
+                    </div>
+                    {onPhones && isLeader ? (
+                        <>
+                            <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 mb-2 fo-icon-btn" onClick={() => socket.emit('playAgain', { roomCode })}>
+                                <AgainIcon /> Play Again
+                            </Button>
+                            <Button
+                                variant="outline-secondary"
+                                className="gt-btn-clear w-100 fw-bold fo-icon-btn"
+                                onClick={() => {
+                                    socket.emit('endGame', { roomCode });
+                                    navigate('/home', { state: { toastMessage: 'Thanks for playing!' } });
+                                }}
+                            >
+                                <HomeIcon /> End the game
+                            </Button>
+                        </>
+                    ) : <p className="small text-muted mt-3 mb-0">{onPhones ? `${leaderName} can start another game.` : 'Look at the TV!'}</p>}
+                </Frame>
+                {isParty && <><FakeOutFireworks durationMs={10000} sound={playsMusic} /><ConfettiBurst pieces={260} from={0.25} /></>}
+                {!onPhones && iWon && <ConfettiBurst pieces={200} from={0.25} />}
+                {onPhones && finale === 'credits' && <FakeOutCredits room={room} sound={playsMusic} compact onDone={() => setFinale('done')} />}
+            </>
         );
     }
 
@@ -376,15 +437,24 @@ function PhoneReveal({ room, me, onPhones, isLeader, title, headerRight }) {
     }
 
     const shown = step.beats.slice(0, step.index + 1);
+    const current = !step.scores && step.index >= 0 ? step.beats[step.index] : null;
+    const winners = step.scores ? roundWinnersOf(room) : [];
+    const showWinner = step.scores && winners.length > 0 && step.beatMs < WINNER_MS;
     return (
         <Frame title={title} right={headerRight}>
             <PhoneQuestion text={reveal.question} answer={step.scores || shown.some((r) => r.kind === 'truth') ? reveal.truth : null} small />
-            {onPhones && !step.scores && (
-                <div className="fo-reveal-list">
-                    {shown.map((r, i) => <RevealRow key={r.id} room={room} result={r} isNew={!step.scores && i === step.index} />)}
+            {onPhones && current && (
+                <div className="fo-phone-scene is-reveal">
+                    <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound={isLeader} />
                 </div>
             )}
-            {step.scores && (
+            {onPhones && !step.scores && (
+                <div className="fo-reveal-list">
+                    {[...shown].reverse().map((r) => <RevealRow key={r.id} room={room} result={r} isNew={r === current} />)}
+                </div>
+            )}
+            {showWinner && <AgentDossier room={room} winners={winners} compact />}
+            {step.scores && !showWinner && (
                 <>
                     <MyRound room={room} me={me} />
                     <Standings room={room} meKey={me?.key} />
@@ -458,6 +528,20 @@ function Standings({ room, meKey }) {
                     <span className="fo-standing-score">{p.score}</span>
                 </div>
             ))}
+        </div>
+    );
+}
+
+/** 🎬 The spies' bit for a new round, above the question on just phones; it folds away when it's done */
+function PhoneRoundIntro({ room, sound }) {
+    const [isOpen, setIsOpen] = useState(true);
+    useEffect(() => {
+        const timer = setTimeout(() => setIsOpen(false), ROUND_SCENE_MS);
+        return () => clearTimeout(timer);
+    }, []);
+    return (
+        <div className={`fo-phone-scene is-round ${isOpen ? '' : 'is-closed'}`}>
+            {isOpen && <SpyScene scene="round" params={{ round: room.round, isFinal: room.round >= room.rounds && room.rounds > 1, seed: room.lineSeed || 0 }} sound={sound} />}
         </div>
     );
 }

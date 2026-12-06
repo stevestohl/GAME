@@ -18,12 +18,12 @@ export const FOOL_POINTS = 100;
 export const TRUTH_POINTS = 50;
 
 // The TV's reveal, beat by beat (the same numbers as REVEAL_TIMING in sockets/fakeoutRules.js, which sets how long
-// the server waits)
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 7000 };
+// the server waits). The scores start with the round's top agent (WINNER_MS in fakeOutMoments.js).
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 10500 };
 
 /**
  * Where the reveal is up to, from when it started: which result is showing (`index`, into the ones that get a beat),
- * how far into its beat (`beatMs`), or `scores` once every answer has had its turn.
+ * how far into its beat (`beatMs`), or `scores` once every answer has had its turn (and `beatMs` how far into those).
  */
 export function revealStep(reveal, elapsedMs) {
     const beats = (reveal?.results || []).filter((r) => !r.quiet);
@@ -34,20 +34,20 @@ export function revealStep(reveal, elapsedMs) {
         if (t < length) return { index: i, beatMs: t, scores: false, beats };
         t -= length;
     }
-    return { index: beats.length, beatMs: 0, scores: true, beats };
+    return { index: beats.length, beatMs: t, scores: true, beats };
 }
 
-/** Milliseconds since the reveal started, on the server's clock, ticking along (frozen while paused) */
-export function useRevealClock(reveal, isPaused) {
+/** Milliseconds since the reveal started, on the server's clock, ticking along every `tick` ms (frozen while paused) */
+export function useRevealClock(reveal, isPaused, tick = 200) {
     const [elapsed, setElapsed] = useState(0);
     const startedAt = reveal?.startedAt;
     useEffect(() => {
         if (!startedAt || isPaused) return undefined;
         const update = () => setElapsed(Math.max(0, serverNow() - startedAt));
         update();
-        const timer = setInterval(update, 200);
+        const timer = setInterval(update, tick);
         return () => clearInterval(timer);
-    }, [startedAt, isPaused]);
+    }, [startedAt, isPaused, tick]);
     return elapsed;
 }
 

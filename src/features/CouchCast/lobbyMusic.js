@@ -204,7 +204,38 @@ export function preloadLobbyMusic(track = 'default') {
     audio.load();
 }
 
+// A fade-out on its way (fadeOutLobbyMusic): starting a song again calls it off
+let fading = null;
+const cancelFade = () => {
+    if (!fading) return;
+    clearTimeout(fading);
+    fading = null;
+    if (output) {
+        const now = output.context.currentTime;
+        output.gain.cancelScheduledValues(now);
+        output.gain.setValueAtTime(isMusicMuted() ? 0 : VOLUME, now);
+    }
+};
+
+/** Fade the song out over `seconds`, then stop it (the volume's back up for the next one). Fake Out's credits. */
+export function fadeOutLobbyMusic(seconds = 2) {
+    cancelFade();
+    if (!output) { stopLobbyMusic(); return; }
+    const now = output.context.currentTime;
+    output.gain.cancelScheduledValues(now);
+    output.gain.setValueAtTime(output.gain.value, now);
+    output.gain.linearRampToValueAtTime(0.0001, now + seconds);
+    fading = setTimeout(() => {
+        fading = null;
+        stopLobbyMusic();
+        const later = output.context.currentTime;
+        output.gain.cancelScheduledValues(later);
+        output.gain.setValueAtTime(isMusicMuted() ? 0 : VOLUME, later);
+    }, seconds * 1000 + 60);
+}
+
 export function startLobbyMusic(track = 'default') {
+    cancelFade();
     preferPlaybackAudio();   // so an iPhone's silent switch doesn't mute it (chime.js)
     const audio = TRACKS[track] || TRACKS.default;
     // Only one lobby song at a time

@@ -88,6 +88,7 @@ const getSafeRoom = (room) => {
         minPlayers: MIN_PLAYERS,
         maxPlayers: MAX_PLAYERS,
         breakout: room.breakout ? { scores: room.breakout.scores } : null,   // 🧱 the lobby game's scores
+        lineSeed: room.lineSeed || 0,   // 🎙️ where this game's reveal lines start (src/features/FakeOut/fakeOutMoments.js)
         question: inRound && room.question ? { text: room.question.q } : null,
         writtenKeys: state === 'write' ? Object.keys(room.fakes) : [],
         options: state === 'vote' ? room.options.map(({ id, text }) => ({ id, text })) : null,
@@ -290,6 +291,7 @@ export default function registerFakeOutNamespace(FNS) {
 
     const newGame = (room) => {
         clearTimer(room);
+        room.lineSeed = Math.floor(Math.random() * 1000);
         room.round = 0;
         room.question = null;
         room.fakes = {};
