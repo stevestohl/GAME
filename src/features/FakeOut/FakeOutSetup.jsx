@@ -8,7 +8,7 @@ import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
 import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { usePlayMode, PlayModeSlider, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
-import { ROUND_OPTIONS, DEFAULT_ROUNDS, WRITE_TIME_OPTIONS, DEFAULT_WRITE_TIME, FOOL_POINTS, TRUTH_POINTS } from './fakeOutShared.js';
+import { ROUND_OPTIONS, DEFAULT_ROUNDS, WRITE_TIME_OPTIONS, DEFAULT_WRITE_TIME, FOOL_POINTS, TRUTH_POINTS, FUNNY_POINTS, FUNNY_MIN_VOTES } from './fakeOutShared.js';
 
 /**
  * 🎭 Fake Out setup: what the game is; then on a TV or just phones (a sliding switch; two switches in /admin: fakeout
@@ -81,7 +81,8 @@ export default function FakeOutSetup() {
                     )}
 
                     <p className="small text-muted text-center mt-2 mb-3">
-                        +{FOOL_POINTS} for everyone who falls for your fake, +{TRUTH_POINTS} for finding the truth.
+                        +{FOOL_POINTS} for everyone who falls for your fake, +{TRUTH_POINTS} for finding the truth,
+                        +{FUNNY_POINTS} when {FUNNY_MIN_VOTES} or more pick yours as the funniest.
                     </p>
 
                     <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold" disabled={isCreatingRoom} onClick={start}>

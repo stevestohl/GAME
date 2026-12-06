@@ -38,6 +38,7 @@ const SCENE_SIZE = {
     reveal: { width: 400, height: 100, floor: 96 },
     winner: { width: 400, height: 100, floor: 96 },
     cheer: { width: 400, height: 100, floor: 96 },
+    laugh: { width: 400, height: 100, floor: 96 },
     finale: { width: 400, height: 190, floor: 184 },
 };
 
@@ -774,6 +775,31 @@ const revealScene = async (k, c, { kind, verdictMs, line, outcome, variant = 0, 
     }
 };
 
+// 😂 The funniest fakes: the agents crack up, bent double, Agent Short laughs his mustache off and the coat falls over
+const LAUGHS = [['HA HA HA!', 'Good one!'], ['BWA-HA-HA!', 'Stop, stop!'], ['HEE HEE HEE!', "I can't breathe!"], ['HO HO HO!', 'Classic!']];
+const laughScene = async (k, c, { variant = 0 }) => {
+    const { tall, short, kids } = c;
+    const [laugh, quip] = LAUGHS[variant % LAUGHS.length];
+    wear(tall.el, []);
+    wear(short.el, ['stache']);
+    wear(kids.el, ['peek']);
+    k.at(tall, 95, 1);
+    k.at(short, 215, -1);
+    k.at(kids, 330, -1);
+    await k.wait(500);
+    if (k.dead()) return;
+    // Doubled over, shaking
+    [tall, short].forEach((a) => a.el.classList.add('quiz-bowing'));
+    await Promise.all([k.hops(tall, 4, 4), k.hops(short, 4, 5), k.say(tall, laugh, 1700)]);
+    [tall, short].forEach((a) => a.el.classList.remove('quiz-bowing'));
+    if (k.dead()) return;
+    k.face(short, 1);
+    await Promise.all([k.dropStache(short), k.say(short, quip, 1300, { bubble: 1 })]);
+    if (k.dead()) return;
+    wear(kids.el, []);
+    await Promise.all([k.topple(kids, -1), k.pickUpStache(short)]);
+};
+
 // 🏆 A round's top agent (or the game's winner): the coat holds up the sign, everyone hops, flashbulbs go off
 const cheerScene = async (k, c, { label = 'TOP AGENT', flashes = true, loop = false }) => {
     const { tall, short, kids, sign, signText } = c;
@@ -907,7 +933,7 @@ const finaleScene = async (k, c, { seconds = 30, sound }) => {
     await roll(k.offRight + 190, 3400);
 };
 
-const SCRIPTS = { rules: rulesScene, round: roundScene, reveal: revealScene, winner: cheerScene, cheer: cheerScene, finale: finaleScene };
+const SCRIPTS = { rules: rulesScene, round: roundScene, reveal: revealScene, winner: cheerScene, cheer: cheerScene, laugh: laughScene, finale: finaleScene };
 
 // ---------------------------------------------------------------------------------------------
 

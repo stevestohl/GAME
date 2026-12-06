@@ -69,11 +69,12 @@ export default function FakeOutCredits({ room, onDone, sound = false, compact = 
                             ))}
                         </>
                     )}
-                    {(stats.fooled || stats.found) && (
+                    {(stats.fooled || stats.found || stats.laughs) && (
                         <>
                             <div className="tp-credits-heading">Special mentions</div>
                             {stats.fooled && <div className="tp-credits-line tp-credits-cast"><span className="tp-credits-name">{namesList(stats.fooled.names)}</span><span className="tp-credits-role">Best Faker (fooled {plural(stats.fooled.count, 'player')})</span></div>}
                             {stats.found && <div className="tp-credits-line tp-credits-cast"><span className="tp-credits-name">{namesList(stats.found.names)}</span><span className="tp-credits-role">Truth Finder (found it {plural(stats.found.count, 'time')})</span></div>}
+                            {stats.laughs && <div className="tp-credits-line tp-credits-cast"><span className="tp-credits-name">{namesList(stats.laughs.names)}</span><span className="tp-credits-role">Class Clown ({plural(stats.laughs.count, 'laugh')})</span></div>}
                         </>
                     )}
                     {breakers.length > 0 && (

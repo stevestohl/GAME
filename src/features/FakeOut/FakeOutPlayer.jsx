@@ -10,7 +10,7 @@ import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { PauseIcon, PlayIcon, AgainIcon, HomeIcon, ClockIcon } from '../Menu/LineIcons.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
-import { PencilIcon, SearchIcon, MaskIcon, CheckIcon, SendIcon, TrophyIcon } from './FakeOutIcons.jsx';
+import { PencilIcon, SearchIcon, MaskIcon, CheckIcon, SendIcon, TrophyIcon, LaughIcon } from './FakeOutIcons.jsx';
 import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
 import { toDeviceTime } from '../../serverClock.js';
 import { speak, stopVoice, unlockVoice } from '../../voice.js';
@@ -18,7 +18,7 @@ import { playCelebration, stopCelebration } from '../../celebrationSounds.js';
 import { DrumrollOverlay, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 import {
     MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
-    splitQuestion, letterFor, plural, namesList, WRITE_MUSIC,
+    splitQuestion, letterFor, plural, namesList, WRITE_MUSIC, hasFunnyPick, FUNNY_POINTS, FUNNY_MIN_VOTES, FOOL_POINTS, TRUTH_POINTS,
 } from './fakeOutShared.js';
 import SpyScene, { ROUND_SCENE_MS } from './FakeOutScenes.jsx';
 import { AgentDossier, WinnerHero, ConfettiBurst } from './FakeOutWinners.jsx';
@@ -30,7 +30,7 @@ import { finalLine } from './FakeOutTV.jsx';
 
 /**
  * 📱 Fake Out on a player's phone: write a fake answer (the real answer is sent back: write a fake one), pick the
- * answer you think is true, then see who fell for what. On just phones (room.mode 'phones') this is the whole game:
+ * answer you think is true, then (with 3 or more players) the one that made you laugh, then see who fell for what. On just phones (room.mode 'phones') this is the whole game:
  * the reveal plays out here too, and the leader runs it.
  */
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* not on this phone */ } };
@@ -40,6 +40,7 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
     const [room, setRoom] = useState(null);
     const [myFake, setMyFake] = useState(null);     // { round, text, optionId }
     const [myVote, setMyVote] = useState(null);     // { round, optionId }
+    const [myFunny, setMyFunny] = useState(null);   // { round, optionId }: the funniest (optionId null: none was)
     const [draft, setDraft] = useState('');
     const [notice, setNotice] = useState(null);     // { round, reason, message }: why the last fake was sent back
     const [error, setError] = useState('');
@@ -55,7 +56,10 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
         const joinMyRoom = () => socket.emit('joinRoom', { roomCode, playerName, playerId, avatar: getMyAvatar() });
         const handleRoom = (update) => { if (update?.roomCode === roomCode) setRoom(update); };
         const handleYourFake = (update) => setMyFake(update);
-        const handleYourVote = (update) => setMyVote(update);
+        const handleYourVote = (update) => {
+            setMyVote({ round: update.round, optionId: update.optionId });
+            if (update.funnyDone) setMyFunny({ round: update.round, optionId: update.funnyId ?? null });
+        };
         const handleFakeResult = (result) => {
             setIsSending(false);
             if (result.ok) {
@@ -238,7 +242,10 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
                 <div className="fo-rules-phone">
                     <p><PencilIcon className="fo-inline-icon" /> <strong>Write a fake.</strong> You'll get a strange but true question. Make up an answer that sounds real.</p>
                     <p><SearchIcon className="fo-inline-icon" /> <strong>Find the truth.</strong> The real answer hides among everyone's fakes. Pick the one you think is true.</p>
-                    <p className="mb-1"><MaskIcon className="fo-inline-icon" /> <strong>Score.</strong> +100 for everyone who falls for your fake, +50 for finding the truth.</p>
+                    <p className={hasFunnyPick(people.length) ? '' : 'mb-1'}><MaskIcon className="fo-inline-icon" /> <strong>Score.</strong> +{FOOL_POINTS} for everyone who falls for your fake, +{TRUTH_POINTS} for finding the truth.</p>
+                    {hasFunnyPick(people.length) && (
+                        <p className="mb-1"><LaughIcon className="fo-inline-icon" /> <strong>Make them laugh.</strong> Then vote for the funniest fake. +{FUNNY_POINTS} if {FUNNY_MIN_VOTES} or more players pick yours.</p>
+                    )}
                 </div>
                 {onPhones && isLeader
                     ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 fo-icon-btn" onClick={() => { unlockVoice(); socket.emit('startRounds', { roomCode }); }}><PencilIcon /> Let's go!</Button>
@@ -312,42 +319,69 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
         );
     }
 
-    // ===================== 🔎 FIND THE TRUTH =====================
+    // ===================== 🔎 FIND THE TRUTH (then 😂 the funniest) =====================
     if (gameState === 'vote') {
         const mine = myFake?.round === round ? myFake.optionId : null;
         const picked = myVote?.round === round ? myVote.optionId : null;
-        const waiting = people.filter((p) => !room.votedKeys.includes(p.key)).length;
+        const funnyOn = !!room.funnyOn;
+        const funny = myFunny?.round === round ? myFunny : null;    // { optionId }: done (optionId null: none was)
+        const onFunny = !!picked && funnyOn && !funny;
+        const isDone = !!picked && (!funnyOn || !!funny);
+        const waiting = people.filter((p) => !(room.doneKeys || room.votedKeys).includes(p.key)).length;
         const pick = (optionId) => {
             if (picked || optionId === mine) return;
             setMyVote({ round, optionId });
             buzz(20);
             socket.emit('submit_vote', { roomCode, round, optionId });
         };
+        const pickFunny = (optionId) => {
+            if (!onFunny || (optionId && optionId === mine)) return;
+            setMyFunny({ round, optionId });
+            buzz(20);
+            socket.emit('submit_funny', { roomCode, round, optionId });
+        };
+        let heading = 'Which one is true?';
+        if (onFunny) heading = <><LaughIcon className="fo-inline-icon" /> Which one made you laugh?</>;
+        else if (isDone) heading = 'Locked in!';
         return (
             <Frame title={title} right={headerRight}>
                 <PhoneQuestion text={room.question?.text} small />
-                <p className="fw-bold mb-2">{picked ? 'Locked in!' : 'Which one is true?'}</p>
+                <p className={`fw-bold ${onFunny ? 'mb-1' : 'mb-2'}`}>{heading}</p>
+                {onFunny && <p className="small text-muted mb-2">Vote for the funniest fake: +{FUNNY_POINTS} to its writer if {FUNNY_MIN_VOTES} or more of you pick it.</p>}
                 <div className="fo-options">
                     {(room.options || []).map((o, i) => {
                         const isMine = o.id === mine;
                         const isPicked = o.id === picked;
+                        const isFunny = !!funny && o.id === funny.optionId;
+                        let state = '';
+                        if (onFunny) state = isPicked ? 'is-truth-pick' : '';
+                        else if (isPicked) state = 'is-picked';
+                        else if (isFunny) state = 'is-funny';
+                        else if (picked) state = 'is-dim';
                         return (
                             <button
                                 key={o.id}
                                 type="button"
-                                className={`fo-option ${isMine ? 'is-mine' : ''} ${isPicked ? 'is-picked' : ''} ${picked && !isPicked ? 'is-dim' : ''}`}
-                                disabled={isMine || !!picked}
-                                onClick={() => pick(o.id)}
+                                className={`fo-option ${isMine ? 'is-mine' : ''} ${state}`}
+                                disabled={isMine || (onFunny ? false : !!picked)}
+                                onClick={() => (onFunny ? pickFunny(o.id) : pick(o.id))}
                             >
                                 <span className="fo-letter">{letterFor(i)}</span>
                                 <span className="fo-option-text">{o.text}</span>
                                 {isMine && <span className="fo-option-tag">Your fake</span>}
-                                {isPicked && <CheckIcon className="fo-option-check" />}
+                                {onFunny && isPicked && <span className="fo-option-tag">Your pick</span>}
+                                {!onFunny && isPicked && <CheckIcon className="fo-option-check" />}
+                                {isFunny && <LaughIcon className="fo-option-check is-funny" />}
                             </button>
                         );
                     })}
                 </div>
-                {picked && <p className="small text-muted mt-2 mb-0">{waiting ? `Waiting for ${plural(waiting, 'more player')}...` : 'Everyone has picked!'}</p>}
+                {onFunny && (
+                    <Button variant="outline-secondary" size="sm" className="gt-btn-clear fw-bold mt-2" onClick={() => pickFunny(null)}>
+                        None of them
+                    </Button>
+                )}
+                {isDone && <p className="small text-muted mt-2 mb-0">{waiting ? `Waiting for ${plural(waiting, 'more player')}...` : 'Everyone has picked!'}</p>}
             </Frame>
         );
     }
@@ -379,6 +413,7 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
                     <div className="fo-stats mt-3">
                         {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
                         {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
+                        {stats.laughs && <div>Class clown: <strong>{namesList(stats.laughs.names)}</strong> ({plural(stats.laughs.count, 'laugh')})</div>}
                     </div>
                     {onPhones && isLeader ? (
                         <>
@@ -445,7 +480,9 @@ function PhoneReveal({ room, me, onPhones, isLeader, title, headerRight }) {
             <PhoneQuestion text={reveal.question} answer={step.scores || shown.some((r) => r.kind === 'truth') ? reveal.truth : null} small />
             {onPhones && current && (
                 <div className="fo-phone-scene is-reveal">
-                    <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound={isLeader} />
+                    {current.kind === 'funny'
+                        ? <SpyScene key="funny" scene="laugh" params={{ variant: (reveal.round || 0) + (room.lineSeed || 0) }} sound={isLeader} />
+                        : <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound={isLeader} />}
                 </div>
             )}
             {onPhones && !step.scores && (
@@ -472,6 +509,7 @@ function PhoneReveal({ room, me, onPhones, isLeader, title, headerRight }) {
 }
 
 function RevealRow({ room, result, isNew }) {
+    if (result.kind === 'funny') return <FunnyRow room={room} funny={result.funny} isNew={isNew} />;
     const isTruth = result.kind === 'truth';
     const author = result.authorKey ? byKey(room, result.authorKey) : null;
     const voters = result.voterKeys.map((k) => byKey(room, k)).filter(Boolean);
@@ -493,13 +531,37 @@ function RevealRow({ room, result, isNew }) {
     );
 }
 
-/** How you did this round: what you picked, and who fell for your fake */
+/** 😂 The funniest fakes, in the list on just phones */
+function FunnyRow({ room, funny, isNew }) {
+    return (
+        <div className={`fo-reveal-row is-funny ${isNew ? 'is-new' : ''}`}>
+            <div className="fo-reveal-row-who"><LaughIcon className="fo-inline-icon" /> {funny.length > 1 ? 'The funniest fakes' : 'The funniest fake'}</div>
+            {funny.map((f) => {
+                const laughers = f.laughKeys.map((k) => byKey(room, k)).filter(Boolean);
+                return (
+                    <div key={f.id} className="fo-funny-row">
+                        <div className="fo-reveal-row-text">{f.text}</div>
+                        <div className="fo-reveal-row-who">{byKey(room, f.authorKey)?.name || 'Someone'}'s fake <strong> +{f.points}</strong></div>
+                        <div className="fo-reveal-row-voters">
+                            {laughers.map((p) => <Avatar key={p.key} id={p.avatar} name={p.name} size={22} />)}
+                            <span>laughed</span>
+                        </div>
+                    </div>
+                );
+            })}
+        </div>
+    );
+}
+
+/** How you did this round: what you picked, who fell for your fake, and who laughed at it */
 function MyRound({ room, me }) {
     if (!me) return null;
     const { results } = room.reveal;
     const pickedResult = results.find((r) => r.voterKeys.includes(me.key));
     const mineResult = results.find((r) => r.kind === 'fake' && r.authorKey === me.key);
     const fooledBy = pickedResult && pickedResult.kind !== 'truth' ? (pickedResult.kind === 'house' ? 'our fake' : `${byKey(room, pickedResult.authorKey)?.name || 'someone'}'s fake`) : null;
+    const myFunny = (room.reveal.funny || []).find((f) => f.authorKey === me.key);
+    const laughs = mineResult?.laughKeys?.length || 0;
     return (
         <div className="fo-my-round">
             <div className={pickedResult?.kind === 'truth' ? 'is-good' : 'is-bad'}>
@@ -512,6 +574,8 @@ function MyRound({ room, me }) {
                 {mineResult && !mineResult.voterKeys.length && <>Your fake didn't fool anyone this time.</>}
                 {!mineResult && <>You didn't write a fake this round.</>}
             </div>
+            {myFunny && <div className="is-good"><LaughIcon className="fo-inline-icon" /> {plural(myFunny.laughKeys.length, 'player')} picked yours as the funniest! <strong>+{myFunny.points}</strong></div>}
+            {!myFunny && laughs > 0 && <div><LaughIcon className="fo-inline-icon" /> {plural(laughs, 'player')} picked yours as the funniest ({FUNNY_MIN_VOTES} gets +{FUNNY_POINTS}).</div>}
         </div>
     );
 }

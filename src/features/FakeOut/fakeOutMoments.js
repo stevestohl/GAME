@@ -1,19 +1,23 @@
 import { useEffect, useRef } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { speak, preloadVoice } from '../../voice.js';
-import { REVEAL_TIMING, playersOf, standings } from './fakeOutShared.js';
+import { REVEAL_TIMING, playersOf, standings, byKey, namesList, fillBlank, revealBeats, beatLength } from './fakeOutShared.js';
 import { playFakeOutSound, playSpySound } from './fakeOutSounds.js';
 
 // 🔔 The reveal's big moments, kept in one place so the TV and (on just phones) the leader's phone do the same thing
-// at the same time: the verdict on each answer (a bell for the truth, a "waa waaa" for a fake), the narrator's line
-// when nobody, or everybody, found the truth, and the brass sting for the round's top agent.
+// at the same time: the verdict on each answer (a bell for the truth, a "waa waaa" for a fake), the narrator reading
+// out the truth (and a line when nobody, or everybody, found it), the rimshot and the narrator for the funniest fakes,
+// and the brass sting for the round's top agent.
 
 /** When the verdict lands in an answer's beat (FakeOutTV.jsx's RevealBeat stamps it then) */
 export const VERDICT_MS = { truth: 1200, fake: 2200 };
 /** The round's top agent gets this long at the start of the scores, before the board */
 export const WINNER_MS = 3500;
-/** The narrator's line comes this long after the truth's bell */
+/** The narrator reads out the truth this long after its bell (TRUTH_SPEECH.at in sockets/fakeoutRules.js counts on it) */
 const LINE_AFTER_MS = 750;
+/** The funniest fakes: the rimshot, then the narrator */
+const FUNNY_SOUND_MS = 700;
+const FUNNY_LINE_MS = 1500;
 
 // Nobody found the truth...
 export const NOBODY_LINES = [
@@ -45,8 +49,9 @@ const hash = (text = '') => [...String(text)].reduce((h, ch) => (h * 31 + ch.cha
  */
 const lineFor = (lines, room, round) => lines[((room?.lineSeed ?? hash(room?.roomCode)) + (round || 1)) % lines.length];
 
-/** 'nobody', 'everyone' or 'some': who found the truth this round */
+/** 'nobody', 'everyone' or 'some': who found the truth this round (the server says, with the reveal) */
 export const truthOutcome = (room, result) => {
+    if (room?.reveal?.outcome) return room.reveal.outcome;
     const found = result?.voterKeys?.length || 0;
     if (!found) return 'nobody';
     return found >= playersOf(room).length ? 'everyone' : 'some';
@@ -57,6 +62,28 @@ export const truthLine = (room, outcome, round = room?.round) => {
     if (outcome === 'nobody') return lineFor(NOBODY_LINES, room, round);
     if (outcome === 'everyone') return lineFor(EVERYONE_LINES, room, round);
     return null;
+};
+
+// 😂 The narrator on the funniest fakes (by whose they were: the fakes themselves are on the screen)
+const FUNNY_LINES = [
+    (who, many) => `The funniest ${many ? 'fakes go' : 'fake goes'} to ${who}!`,
+    (who) => `${who} got the biggest laughs!`,
+    (who) => `Comedy gold, from ${who}!`,
+    (who) => `${who} cracked you up!`,
+];
+/** What the narrator says for a round's funniest fakes, or null when there are none */
+export const funnyLine = (room, reveal = room?.reveal) => {
+    const authors = [...new Set((reveal?.funny || []).map((f) => f.authorKey))].map((key) => byKey(room, key)?.name).filter(Boolean);
+    if (!authors.length) return null;
+    return lineFor(FUNNY_LINES, room, reveal.round)(namesList(authors), authors.length > 1);
+};
+
+/** What the narrator says once the truth's bell has rung: the question with the answer in it, then (maybe) a line */
+export const truthSpeech = (room, reveal = room?.reveal) => {
+    if (!reveal) return [];
+    const truth = (reveal.results || []).find((r) => r.kind === 'truth');
+    const line = truthLine(room, truthOutcome(room, truth), reveal.round);
+    return [fillBlank(reveal.question, reveal.truth), line].filter(Boolean);
 };
 
 /** Fetch both of this round's possible lines while everyone's still picking */
@@ -87,18 +114,22 @@ export const revealSceneParams = (room, result, index) => {
 
 /** Every moment in a reveal, in milliseconds from its start: { key, at, run } */
 const momentsOf = (room, reveal) => {
-    const beats = (reveal.results || []).filter((r) => !r.quiet);
     const moments = [];
     let t = REVEAL_TIMING.start;
-    beats.forEach((beat) => {
-        const isTruth = beat.kind === 'truth';
-        const verdict = t + (isTruth ? VERDICT_MS.truth : VERDICT_MS.fake);
-        moments.push({ key: `${beat.id}:verdict`, at: verdict, run: () => playFakeOutSound(isTruth ? 'truth' : 'fake') });
-        if (isTruth) {
-            const line = truthLine(room, truthOutcome(room, beat), reveal.round);
-            if (line) moments.push({ key: `${beat.id}:line`, at: verdict + LINE_AFTER_MS, run: () => speak(line, room.roomCode) });
+    revealBeats(reveal).forEach((beat) => {
+        if (beat.kind === 'funny') {
+            // 🥁 Ba-dum-tss, and whose they were
+            const line = funnyLine(room, reveal);
+            moments.push({ key: 'funny:sound', at: t + FUNNY_SOUND_MS, run: () => playSpySound('rimshot') });
+            if (line) moments.push({ key: 'funny:line', at: t + FUNNY_LINE_MS, run: () => speak(line, room.roomCode) });
+        } else {
+            const isTruth = beat.kind === 'truth';
+            const verdict = t + (isTruth ? VERDICT_MS.truth : VERDICT_MS.fake);
+            moments.push({ key: `${beat.id}:verdict`, at: verdict, run: () => playFakeOutSound(isTruth ? 'truth' : 'fake') });
+            // 🎙️ The truth, read out in its sentence, then the line when nobody (or everybody) found it
+            if (isTruth) moments.push({ key: `${beat.id}:line`, at: verdict + LINE_AFTER_MS, run: () => speak(truthSpeech(room, reveal), room.roomCode) });
         }
-        t += isTruth ? REVEAL_TIMING.truth : REVEAL_TIMING.fake;
+        t += beatLength(reveal, beat);
     });
     // 🎷 The round's top agent
     moments.push({
@@ -124,6 +155,14 @@ export function useRevealMoments(room, enabled) {
     const done = useRef(new Set());
     const roomRef = useRef(room);
     roomRef.current = room;
+
+    // 🎙️ What the narrator will say in this reveal (nobody knew the truth before it started), fetched straight away
+    const revealKey = reveal ? `${reveal.round}:${reveal.question}` : null;
+    useEffect(() => {
+        const current = roomRef.current;
+        if (!enabled || !revealKey || !current?.reveal) return;
+        preloadVoice([...truthSpeech(current), funnyLine(current)].filter(Boolean), current.roomCode);
+    }, [enabled, revealKey]);
 
     useEffect(() => {
         if (!enabled || !startedAt || isPaused) return undefined;

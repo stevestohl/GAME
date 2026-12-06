@@ -228,9 +228,21 @@ const SOUNDS = {
             tone(ctx, out, t + at + 0.18, { freq: 2600, to: 1500, vol: 0.04, attack: 0.02, decay: 0.3 });
         });
     },
+    // 🥁 Ba-dum-tss: two toms and a crash, for the funniest fakes
+    rimshot(ctx, out, t) {
+        [[0, 210], [0.17, 150]].forEach(([at, freq]) => {
+            tone(ctx, out, t + at, { freq, to: freq * 0.55, vol: 0.45, attack: 0.003, decay: 0.22 });
+            noise(ctx, out, t + at, { vol: 0.16, decay: 0.07, type: 'bandpass', freq: 900, q: 0.9 });
+        });
+        const at = t + 0.42;
+        noise(ctx, out, at, { vol: 0.22, attack: 0.002, decay: 1.4, type: 'highpass', freq: 5200, q: 0.6 });
+        noise(ctx, out, at, { vol: 0.12, attack: 0.002, decay: 0.5, type: 'bandpass', freq: 3200, q: 0.7 });
+        [3150, 4410, 5370, 6890].forEach((f) => tone(ctx, out, at, { freq: f, type: 'square', vol: 0.006, attack: 0.002, decay: 0.9 }));
+        tone(ctx, out, at, { freq: 120, to: 70, vol: 0.3, attack: 0.003, decay: 0.18 });
+    },
 };
 
-/** A one-off sound made in the browser: 'whoosh', 'thud', 'boing', 'slide', 'slideUp', 'sparkle', 'pop', 'flash', 'gasp', 'horn', 'cheer' */
+/** A one-off sound made in the browser: 'whoosh', 'thud', 'boing', 'slide', 'slideUp', 'sparkle', 'pop', 'flash', 'gasp', 'horn', 'cheer', 'rimshot' */
 export function playSpySound(name, { delay = 0, pan = 0 } = {}) {
     const ctx = ready();
     if (!ctx || !SOUNDS[name]) return;

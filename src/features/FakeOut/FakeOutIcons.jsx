@@ -47,4 +47,13 @@ export const TrophyIcon = (props) => (
     </LineIcon>
 );
 
-export const RULE_ICONS = { pencil: PencilIcon, search: SearchIcon, mask: MaskIcon, check: CheckIcon };
+/** A face laughing, eyes screwed shut: the funniest fake */
+export const LaughIcon = (props) => (
+    <LineIcon {...props}>
+        <circle cx="12" cy="12" r="8.5" />
+        <path d="M7.5 9.5 L9.5 10.5 L7.5 11.5 M16.5 9.5 L14.5 10.5 L16.5 11.5" />
+        <path d="M7.5 13.5 H16.5 Q16 17.5 12 17.5 Q8 17.5 7.5 13.5 Z" />
+    </LineIcon>
+);
+
+export const RULE_ICONS = { pencil: PencilIcon, search: SearchIcon, mask: MaskIcon, check: CheckIcon, laugh: LaughIcon };

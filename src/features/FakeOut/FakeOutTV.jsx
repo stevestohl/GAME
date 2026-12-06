@@ -2,17 +2,18 @@ import React, { useEffect, useRef, useState } from 'react';
 import { fakeOutSocket as socket } from '../../socket.js';
 import { speak, stopVoice } from '../../voice.js';
 import { Avatar } from '../../avatars.jsx';
-import { RULE_ICONS, SkipIcon, TrophyIcon, CheckIcon, MaskIcon } from './FakeOutIcons.jsx';
+import { RULE_ICONS, SkipIcon, TrophyIcon, CheckIcon, MaskIcon, LaughIcon } from './FakeOutIcons.jsx';
 import {
-    rulesNarration, RULE_STEPS, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
-    splitQuestion, letterFor, plural, namesList,
+    rulesNarration, ruleSteps, hasFunnyPick, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock,
+    revealStep, splitQuestion, letterFor, plural, namesList,
 } from './fakeOutShared.js';
 import { VERDICT_MS, WINNER_MS, roundWinnersOf, revealSceneParams } from './fakeOutMoments.js';
 import SpyScene from './FakeOutScenes.jsx';
 import { AgentDossier, WinnerHero } from './FakeOutWinners.jsx';
 
-// 🎭 Fake Out on the TV: the question, who's still writing, the answers to pick from, then the reveal one answer at a
-// time (who fell for it, and whose fake it was) ending on the truth, the scores, and the winner.
+// 🎭 Fake Out on the TV: the question, who's still writing, the answers to pick from (and then the funniest), then the
+// reveal one answer at a time (who fell for it, and whose fake it was) ending on the truth, the funniest fakes, the
+// scores, and the winner.
 
 function TopBar({ room, right }) {
     return (
@@ -69,6 +70,9 @@ const NARRATION_GRACE_SECONDS = 15;
 
 export function RulesTV({ room }) {
     const { roomCode } = room;
+    // 😂 The funny pick needs 3 or more players
+    const [playerCount] = useState(() => playersOf(room).length);
+    const steps = ruleSteps(playerCount);
     const [timeLeft, setTimeLeft] = useState(RULES_SECONDS);
     const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
@@ -79,7 +83,7 @@ export function RulesTV({ room }) {
     };
     useEffect(() => {
         let isCurrent = true;
-        speak(rulesNarration(room.rounds), roomCode).then((wasSpoken) => {
+        speak(rulesNarration(room.rounds, hasFunnyPick(playerCount)), roomCode).then((wasSpoken) => {
             if (!isCurrent) return;
             setIsNarrating(false);
             if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
@@ -100,8 +104,8 @@ export function RulesTV({ room }) {
             <div className="d-flex flex-column h-100 w-100 align-items-center">
                 <div className="fo-tv-title">How to Play Fake Out</div>
                 <div className="fo-tv-sub">{room.rounds} rounds · {room.writeTime} seconds to write</div>
-                <div className="fo-tv-rules is-compact">
-                    {RULE_STEPS.map((rule, i) => {
+                <div className="fo-tv-rules is-compact" style={{ '--fo-rule-count': steps.length }}>
+                    {steps.map((rule, i) => {
                         const Icon = RULE_ICONS[rule.icon];
                         return (
                             <div key={rule.title} className="fo-tv-rule" style={{ animationDelay: `${i * 0.15}s` }}>
@@ -153,11 +157,16 @@ export function WriteTV({ room }) {
 export function VoteTV({ room }) {
     const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
     const options = room.options || [];
+    // 😂 Then the funniest (a tick once someone's done both); the clock runs down once everyone has picked the truth
+    const funnyOn = !!room.funnyOn;
+    const truthIsIn = funnyOn && playersOf(room).every((p) => room.votedKeys.includes(p.key));
+    let hint = 'Which one is true? Pick it on your phone.';
+    if (funnyOn) hint = truthIsIn ? 'Last call: which one made you laugh?' : 'Which one is true? Pick it on your phone, then vote for the funniest.';
     return (
         <div className="fullscreen-gameplay-container fo-tv">
             <TopBar room={room} right={<Clock seconds={timeLeft} />} />
             <Question text={room.question?.text} size="small" />
-            <div className="fo-tv-hint mb-2">Which one is true? Pick it on your phone.</div>
+            <div className="fo-tv-hint mb-2">{funnyOn && <LaughIcon className="fo-inline-icon me-1" />}{hint}</div>
             <div className={`fo-tv-options ${options.length > 6 ? 'is-many' : ''}`}>
                 {options.map((o, i) => (
                     <div key={o.id} className="fo-tv-option" style={{ animationDelay: `${i * 0.08}s` }}>
@@ -167,7 +176,7 @@ export function VoteTV({ room }) {
                 ))}
             </div>
             <div className="fo-tv-foot">
-                <Players room={room} doneKeys={room.votedKeys} />
+                <Players room={room} doneKeys={room.doneKeys || room.votedKeys} />
             </div>
         </div>
     );
@@ -180,7 +189,9 @@ export function RevealTV({ room }) {
     if (!reveal) return null;
     const step = revealStep(reveal, elapsed);
     const current = step.index >= 0 && !step.scores ? step.beats[step.index] : null;
-    const truthShown = step.scores || (current?.kind === 'truth' && step.beatMs > VERDICT_MS.truth);
+    // The answer goes in the blank at the truth's bell, and stays (the funniest fakes come after it)
+    const truthShown = step.scores || step.beats.slice(0, Math.max(0, step.index)).some((b) => b.kind === 'truth')
+        || (current?.kind === 'truth' && step.beatMs > VERDICT_MS.truth);
     const winners = step.scores ? roundWinnersOf(room) : [];
     const showWinner = step.scores && winners.length > 0 && step.beatMs < WINNER_MS;
 
@@ -189,10 +200,13 @@ export function RevealTV({ room }) {
             <TopBar room={room} />
             <Question text={reveal.question} answer={truthShown ? reveal.truth : null} size="small" />
             {step.index < 0 && <div className="fo-tv-center"><div className="fo-tv-hint">Let's see who fell for what...</div></div>}
-            {current && <RevealBeat key={current.id} room={room} result={current} beatMs={step.beatMs} />}
+            {current && current.kind !== 'funny' && <RevealBeat key={current.id} room={room} result={current} beatMs={step.beatMs} />}
+            {current?.kind === 'funny' && <FunnyBeat room={room} funny={current.funny} beatMs={step.beatMs} />}
             {current && (
                 <div className="fo-tv-scene is-reveal">
-                    <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound />
+                    {current.kind === 'funny'
+                        ? <SpyScene key="funny" scene="laugh" params={{ variant: (reveal.round || 0) + (room.lineSeed || 0) }} sound />
+                        : <SpyScene key={current.id} scene="reveal" params={revealSceneParams(room, current, step.index)} sound />}
                 </div>
             )}
             {showWinner && <AgentDossier key="winner" room={room} winners={winners} />}
@@ -239,6 +253,34 @@ function RevealBeat({ room, result, beatMs }) {
                     {result.kind === 'house' && <span>Nobody wrote that one. We did! <MaskIcon className="fo-inline-icon" /></span>}
                 </div>
             )}
+        </div>
+    );
+}
+
+/** 😂 The fakes 2 or more players picked as the funniest: whose they were, who laughed, and the bonus */
+function FunnyBeat({ room, funny, beatMs }) {
+    const showWho = beatMs > 900;
+    return (
+        <div className="fo-tv-center">
+            <div className="fo-funny-title"><LaughIcon className="fo-inline-icon" /> {funny.length > 1 ? 'The funniest fakes' : 'The funniest fake'}</div>
+            <div className={`fo-funny-cards ${funny.length > 1 ? 'is-many' : ''}`}>
+                {funny.map((f, i) => {
+                    const author = byKey(room, f.authorKey);
+                    const laughers = f.laughKeys.map((key) => byKey(room, key)).filter(Boolean);
+                    return (
+                        <div key={f.id} className="fo-beat-card is-funny" style={{ animationDelay: `${i * 0.2}s` }}>
+                            <div className="fo-beat-text">{f.text}</div>
+                            {showWho && <div className="fo-stamp is-funny">LOL!</div>}
+                            {showWho && (
+                                <div className="fo-funny-by">
+                                    {author && <Avatar id={author.avatar} name={author.name} size={40} />}
+                                    <span>{author?.name || 'Someone'}'s fake made {plural(laughers.length, 'player')} laugh: <strong>+{f.points}</strong></span>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
         </div>
     );
 }
@@ -302,6 +344,7 @@ export function FinalTV({ room, isRevealed, endActions, spies = isRevealed }) {
                         <div className="fo-final-stats">
                             {stats.fooled && <div>Best faker: <strong>{namesList(stats.fooled.names)}</strong> (fooled {plural(stats.fooled.count, 'player')})</div>}
                             {stats.found && <div>Truth finder: <strong>{namesList(stats.found.names)}</strong> (found it {plural(stats.found.count, 'time')})</div>}
+                            {stats.laughs && <div>Class clown: <strong>{namesList(stats.laughs.names)}</strong> ({plural(stats.laughs.count, 'laugh')})</div>}
                         </div>
                     </div>
                     {endActions && <div className="mt-2">{endActions}</div>}

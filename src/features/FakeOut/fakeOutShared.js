@@ -16,21 +16,38 @@ export const DEFAULT_WRITE_TIME = 60;
 export const MAX_FAKE_LENGTH = 40;
 export const FOOL_POINTS = 100;
 export const TRUTH_POINTS = 50;
+export const FUNNY_POINTS = 50;      // 😂 for a fake FUNNY_MIN_VOTES or more players pick as the funniest
+export const FUNNY_MIN_VOTES = 2;
+/** There's a funny pick when a fake could get FUNNY_MIN_VOTES picks (the server decides each round: room.funnyOn) */
+export const hasFunnyPick = (playerCount) => playerCount > FUNNY_MIN_VOTES;
 
 // The TV's reveal, beat by beat (the same numbers as REVEAL_TIMING in sockets/fakeoutRules.js, which sets how long
-// the server waits). The scores start with the round's top agent (WINNER_MS in fakeOutMoments.js).
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 10500 };
+// the server waits). The truth's beat is as long as the reveal's `truthMs` says (the narrator reads it out: the server
+// works out how long that takes), and the funniest fakes get a beat when there are any. The scores start with the
+// round's top agent (WINNER_MS in fakeOutMoments.js).
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 10500 };
+
+/** The reveal's beats in order: the fakes somebody fell for, the truth, then the funniest fakes (one beat for them all) */
+export const revealBeats = (reveal) => {
+    const beats = (reveal?.results || []).filter((r) => !r.quiet);
+    if (reveal?.funny?.length) beats.push({ id: 'funny', kind: 'funny', funny: reveal.funny });
+    return beats;
+};
+export const beatLength = (reveal, beat) => {
+    if (beat.kind === 'truth') return reveal?.truthMs || REVEAL_TIMING.truth;
+    return beat.kind === 'funny' ? REVEAL_TIMING.funny : REVEAL_TIMING.fake;
+};
 
 /**
- * Where the reveal is up to, from when it started: which result is showing (`index`, into the ones that get a beat),
- * how far into its beat (`beatMs`), or `scores` once every answer has had its turn (and `beatMs` how far into those).
+ * Where the reveal is up to, from when it started: which beat is showing (`index`, into `beats`), how far into it
+ * (`beatMs`), or `scores` once every beat has had its turn (and `beatMs` how far into those).
  */
 export function revealStep(reveal, elapsedMs) {
-    const beats = (reveal?.results || []).filter((r) => !r.quiet);
+    const beats = revealBeats(reveal);
     let t = elapsedMs - REVEAL_TIMING.start;
     if (t < 0) return { index: -1, beatMs: 0, scores: false, beats };
     for (let i = 0; i < beats.length; i++) {
-        const length = beats[i].kind === 'truth' ? REVEAL_TIMING.truth : REVEAL_TIMING.fake;
+        const length = beatLength(reveal, beats[i]);
         if (t < length) return { index: i, beatMs: t, scores: false, beats };
         t -= length;
     }
@@ -84,15 +101,19 @@ export const leadersOf = (room) => {
     return top > 0 ? list.filter((p) => (p.score || 0) === top) : [];
 };
 
-/** The best faker and the best truth-finder, for the end */
+/** The best faker, the best truth-finder and the class clown (the most funny picks), for the end */
 export const gameStats = (room) => {
     const list = playersOf(room, true);
     const most = (field) => {
         const top = Math.max(0, ...list.map((p) => p[field] || 0));
         return top > 0 ? { count: top, names: list.filter((p) => (p[field] || 0) === top).map((p) => p.name) } : null;
     };
-    return { fooled: most('fooled'), found: most('found') };
+    return { fooled: most('fooled'), found: most('found'), laughs: most('laughs') };
 };
+
+/** The question with the real answer in its blank, as the narrator reads it out: 'The dot over an "i" is called a tittle.' */
+export const fillBlank = (question = '', answer = '') => String(question).replace(/_{2,}/, answer)
+    .replace(/(^|[^.])\.\.(?!\.)/g, '$1.');   // "ring at 4 a.m.." -> "ring at 4 a.m."
 
 /** The question with its blank split out, so it can be drawn as a gap: ['The dot over an "i" is called a ', '.'] */
 export const splitQuestion = (text = '') => {
@@ -103,12 +124,17 @@ export const splitQuestion = (text = '') => {
 /** Option letters: A, B, C... */
 export const letterFor = (i) => String.fromCharCode(65 + i);
 
-/** The narrator's welcome on the TV (the same words for each number of rounds, so they're saved and reused) */
-export const rulesNarration = (rounds) => [
+/**
+ * The narrator's welcome on the TV (the same words for each number of rounds, so they're saved and reused). The funny
+ * pick's line is left out when there aren't enough players for one (`funny`: hasFunnyPick).
+ */
+export const FUNNY_RULE_LINE = `Then vote for the funniest fake. If ${FUNNY_MIN_VOTES} or more of you pick yours, that's ${FUNNY_POINTS} more.`;
+export const rulesNarration = (rounds, funny = true) => [
     'Welcome to Fake Out!',
     'Every round, you get a strange, but true, question. Make up a fake answer that sounds real, and send it from your phone.',
     'Then the real answer is hidden among all your fakes. Pick the one you think is true.',
     `Every friend who falls for your fake gets you ${FOOL_POINTS} points. Find the truth for ${TRUTH_POINTS} more.`,
+    ...(funny ? [FUNNY_RULE_LINE] : []),
     `After ${rounds} rounds, the most points wins. Good luck!`,
 ];
 export const VOTE_LINE = 'Now, find the truth!';
@@ -119,4 +145,7 @@ export const RULE_STEPS = [
     { icon: 'search', title: 'Find the truth', text: 'The real answer hides among the fakes. Pick the one you think is true.' },
     { icon: 'mask', title: 'Fool your friends', text: `+${FOOL_POINTS} for everyone who falls for your fake.` },
     { icon: 'check', title: 'Spot it', text: `+${TRUTH_POINTS} for picking the real answer.` },
+    { icon: 'laugh', title: 'Make them laugh', text: `Then vote for the funniest fake. +${FUNNY_POINTS} if ${FUNNY_MIN_VOTES} or more pick yours.`, funny: true },
 ];
+/** The rules cards for this many players (the funny pick needs enough of them) */
+export const ruleSteps = (playerCount) => RULE_STEPS.filter((rule) => !rule.funny || hasFunnyPick(playerCount));

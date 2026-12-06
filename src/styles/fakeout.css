@@ -239,6 +239,24 @@
 .fo-beat-author { display: inline-flex; align-items: center; gap: 1vw; padding: 0.6vh 2vw 0.6vh 0.6vh; border-radius: 999px; background: rgba(10, 12, 30, 0.5); box-shadow: inset 0 0 0 3px var(--fo-fake); }
 .fo-tv .gt-line-icon.fo-inline-icon { color: #fff; }
 
+/* 😂 The funniest fakes: picked on the phones after the truth, then a beat of their own at the reveal */
+.fo-option.is-truth-pick { box-shadow: inset 0 0 0 2px #cfc6ff; }
+.fo-option.is-funny { background: #fff6dc; box-shadow: inset 0 0 0 3px var(--fo-gold); }
+.gt-line-icon.fo-option-check.is-funny { color: #b37800; }
+.fo-reveal-row.is-funny { background: #fff6dc; box-shadow: inset 0 0 0 2px var(--fo-gold); }
+.fo-reveal-row.is-funny .fo-reveal-row-who { color: #8a5a00; }
+.fo-funny-row + .fo-funny-row { margin-top: 0.4rem; padding-top: 0.4rem; border-top: 1px dashed #f0c25a; }
+.fo-funny-title { margin-bottom: 4vh; font-size: clamp(1.3rem, 4.8vh, 3.4rem); font-weight: 900; color: var(--fo-gold); text-shadow: 0 2px 8px rgba(0, 0, 0, 0.45); animation: fo-pop 0.45s ease-out both; }
+.fo-tv .fo-funny-title .gt-line-icon.fo-inline-icon { color: var(--fo-gold); }
+.fo-funny-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 5vh 3vw; width: 100%; }
+.fo-funny-cards .fo-beat-card { min-width: 0; animation-fill-mode: both; }
+.fo-funny-cards.is-many .fo-beat-card { max-width: 44%; padding: 2.5vh 2.5vw; }
+.fo-funny-cards.is-many .fo-beat-text { font-size: clamp(1.3rem, 5vh, 3.6rem); }
+.fo-beat-card.is-funny { background: #fff8e2; box-shadow: 0 0 0 0.8vh var(--fo-gold), 0 0 8vh rgba(255, 194, 61, 0.55); }
+.fo-stamp.is-funny { border-color: #e39b00; color: #e39b00; transform: rotate(-8deg); }
+.fo-funny-by { display: flex; align-items: center; justify-content: center; gap: 1vw; margin-top: 2vh; font-size: clamp(1rem, 3vh, 2.1rem); font-weight: 900; animation: fo-pop 0.45s ease-out both; }
+.fo-funny-by strong { color: #c98500; }
+
 /* The scores after each round */
 .fo-tv-scores { justify-content: flex-start; }
 .fo-tv-board { width: min(72vw, 900px); display: flex; flex-direction: column; gap: 0.8vh; }
@@ -263,7 +281,7 @@
 .fo-tv-foot-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 1vh 9rem 0 0; font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; }
 
 /* How to play */
-.fo-tv-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; width: 100%; margin: 3vh 0 2vh; }
+.fo-tv-rules { display: grid; grid-template-columns: repeat(var(--fo-rule-count, 4), 1fr); gap: 2vw; width: 100%; margin: 3vh 0 2vh; }
 .fo-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--fo-ink); text-align: center; animation: fo-pop 0.5s ease-out both; }
 .fo-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
 .fo-tv-rule-title { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; margin: 0.6vh 0; }

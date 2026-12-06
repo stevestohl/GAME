@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     isSameAnswer, isTruth, cleanFake, questionProblem, buildOptions, ownOption, scoreRound, revealOrder,
-    revealDuration, leadersOf, voteSeconds, isRounds, isWriteTime, MIN_OPTIONS, FOOL_POINTS, TRUTH_POINTS, MAX_FAKE_LENGTH,
+    revealDuration, leadersOf, voteSeconds, pickSeconds, hasFunnyPick, isRounds, isWriteTime, truthOutcome, fillBlank,
+    truthBeatMs, MIN_OPTIONS, FOOL_POINTS, TRUTH_POINTS, FUNNY_POINTS, FUNNY_MIN_VOTES, FUNNY_SECONDS, MAX_FAKE_LENGTH,
+    REVEAL_TIMING, TRUTH_SPEECH,
 } from './fakeoutRules.js';
 
 const Q = (a, accept = [], fakes = ['one fake', 'two fake', 'three fake']) => ({ q: 'Something is _____.', a, accept, fakes });
@@ -97,6 +99,11 @@ test('settings are checked', () => {
     assert.ok(isWriteTime(60) && !isWriteTime(10));
     assert.equal(voteSeconds(4), 28);
     assert.equal(voteSeconds(30), 45);
+    // 😂 The funniest pick adds its own time, and only comes with enough players for a fake to get 2 picks
+    assert.equal(FUNNY_SECONDS, 15);
+    assert.equal(pickSeconds(4, true), 28 + 15);
+    assert.equal(pickSeconds(4, false), 28);
+    assert.ok(!hasFunnyPick(2) && hasFunnyPick(3) && hasFunnyPick(10));
 });
 
 test('the answer list: the truth, every fake, and ours to make at least four', () => {
@@ -144,6 +151,71 @@ test('points: 100 for each person you fool, 50 for finding the truth, nothing fo
     assert.equal(revealDuration(round.results), 1500 + 3 * 4500 + 5500 + 10500);
     // Votes for options that don't exist are ignored
     assert.deepEqual(scoreRound(options, { ann: 'o99' }).points, {});
+    // No funny picks: no funny fakes, nobody laughed
+    assert.deepEqual(round.funny, []);
+    assert.deepEqual(round.laughs, {});
+});
+
+test('the funniest fake: +50 to its writer, once, when 2 or more pick it; the truth, ours and your own score nothing', () => {
+    const options = [
+        { id: 'o1', text: 'truth', kind: 'truth', authorKey: null },
+        { id: 'o2', text: 'ann fake', kind: 'fake', authorKey: 'ann' },
+        { id: 'o3', text: 'ben fake', kind: 'fake', authorKey: 'ben' },
+        { id: 'o4', text: 'ours', kind: 'house', authorKey: null },
+        { id: 'o5', text: 'cal fake', kind: 'fake', authorKey: 'cal' },
+    ];
+    const votes = { ann: 'o1', ben: 'o1', cal: 'o2', dee: 'o3', eve: 'o1' };
+    const funnyVotes = { ann: 'o3', ben: 'o2', cal: 'o3', dee: 'o3', eve: 'o5', fay: 'o1', gus: 'o1', hal: 'o4', ivy: 'o4', jo: null };
+    const round = scoreRound(options, votes, funnyVotes);
+    assert.equal(FUNNY_POINTS, 50);
+    assert.equal(FUNNY_MIN_VOTES, 2);
+    // ben: 3 picked his as the funniest (+50 once) and dee fell for it (+100)
+    assert.equal(round.points.ben, FOOL_POINTS + FUNNY_POINTS + TRUTH_POINTS);
+    // ann: one funny pick isn't enough; cal fell for hers
+    assert.equal(round.points.ann, FOOL_POINTS + TRUTH_POINTS);
+    // cal: one funny pick, nobody fooled
+    assert.equal(round.points.cal, undefined);
+    assert.deepEqual(round.laughs, { ben: 3, ann: 1, cal: 1 });
+    assert.deepEqual(round.funny, [{ id: 'o3', text: 'ben fake', authorKey: 'ben', laughKeys: ['ann', 'cal', 'dee'], points: FUNNY_POINTS }]);
+    // The truth and our fake were picked twice each, but nobody wrote them
+    assert.deepEqual(round.results.find((r) => r.id === 'o1').laughKeys, ['fay', 'gus']);
+    assert.deepEqual(round.results.find((r) => r.id === 'o4').laughKeys, ['hal', 'ivy']);
+    assert.equal(round.points.fay, undefined);
+
+    // Your own fake doesn't count, even twice over
+    const own = scoreRound(options, {}, { ann: 'o2', ben: 'o5' });
+    assert.deepEqual(own.funny, []);
+    assert.deepEqual(own.laughs, { cal: 1 });
+
+    // Two funny fakes in one round: both score, the most picks first
+    const two = scoreRound(options, {}, { ann: 'o5', ben: 'o5', cal: 'o3', dee: 'o3', eve: 'o3' });
+    assert.deepEqual(two.funny.map((f) => f.authorKey), ['ben', 'cal']);
+    assert.deepEqual(two.points, { ben: FUNNY_POINTS, cal: FUNNY_POINTS });
+});
+
+test('the truth is read out, and its beat stretches to fit; the funniest fakes get a beat of their own', () => {
+    assert.equal(fillBlank('A group of ferrets is called a _____.', 'business'), 'A group of ferrets is called a business.');
+    assert.equal(fillBlank('The first alarm clock could only ring at _____.', '4 a.m.'), 'The first alarm clock could only ring at 4 a.m.');
+    assert.equal(fillBlank('Wait for it... _____.', 'now'), 'Wait for it... now.');
+    assert.equal(truthOutcome(0, 4), 'nobody');
+    assert.equal(truthOutcome(4, 4), 'everyone');
+    assert.equal(truthOutcome(2, 4), 'some');
+    // Never shorter than it was
+    assert.equal(truthBeatMs('Starfish have no brain.'), REVEAL_TIMING.truth);
+    // Ten words, then the line when nobody (or everybody) found it
+    const sentence = 'Wombats are famous for pooping in the shape of cubes.';
+    const words = TRUTH_SPEECH.at + 10 * TRUTH_SPEECH.perWord + TRUTH_SPEECH.after;
+    assert.equal(truthBeatMs(sentence), words);
+    assert.equal(truthBeatMs(sentence, true), words + TRUTH_SPEECH.line);
+    // The reveal: the start, two fakes, the truth, the funniest, the scores
+    const results = [
+        { id: 'a', kind: 'fake', voterKeys: ['x'] },
+        { id: 'b', kind: 'house', voterKeys: ['y'] },
+        { id: 't', kind: 'truth', voterKeys: [] },
+        { id: 'c', kind: 'fake', voterKeys: [], quiet: true },
+    ];
+    assert.equal(revealDuration(results, { truthMs: 8000, funny: [{ id: 'c' }] }), 1500 + 2 * 4500 + 8000 + REVEAL_TIMING.funny + 10500);
+    assert.equal(revealDuration(results, { truthMs: 8000 }), 1500 + 2 * 4500 + 8000 + 10500);
 });
 
 test('the reveal order puts the truth after every fake somebody fell for', () => {

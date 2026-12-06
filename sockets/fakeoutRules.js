@@ -8,6 +8,8 @@ export const MAX_FAKE_LENGTH = 40;
 export const MIN_OPTIONS = 4;          // with only a few fakes in, ours fill the list up to this
 export const FOOL_POINTS = 100;        // for each player who picks your fake
 export const TRUTH_POINTS = 50;        // for picking the real answer
+export const FUNNY_POINTS = 50;        // 😂 for your fake, when enough players pick it as the funniest...
+export const FUNNY_MIN_VOTES = 2;      // ...this many (so there's only a funny pick with 3 or more players)
 
 export const ROUND_OPTIONS = [3, 5, 7];
 export const DEFAULT_ROUNDS = 5;
@@ -18,6 +20,11 @@ export const isWriteTime = (n) => WRITE_TIME_OPTIONS.includes(Number(n));
 
 // Seconds to pick the real answer: a little longer when there's more to read
 export const voteSeconds = (optionCount) => Math.min(45, 20 + optionCount * 2);
+// 😂 Then, once you've picked, the funniest fake: this many seconds more on the clock, and once everyone has picked the
+// truth, no more than this many from then. Only with enough players for a fake to get FUNNY_MIN_VOTES picks.
+export const FUNNY_SECONDS = 15;
+export const hasFunnyPick = (playerCount) => playerCount > FUNNY_MIN_VOTES;
+export const pickSeconds = (optionCount, funny) => voteSeconds(optionCount) + (funny ? FUNNY_SECONDS : 0);
 
 // ---------- Is it the same answer? ----------
 
@@ -164,16 +171,21 @@ export const ownOption = (options, key) => options.find((o) => o.kind === 'fake'
 
 /**
  * The points for a round.
- *   votes: { [playerKey]: optionId }
+ *   votes:      { [playerKey]: optionId }          which answer they think is true
+ *   funnyVotes: { [playerKey]: optionId | null }   which one made them laugh (null: none did)
  * Returns {
  *   points:  { [key]: points this round },
  *   fooled:  { [key]: how many picked their fake },
  *   found:   [keys who picked the truth],
  *   fellFor: { [key]: the option they picked, when it wasn't the truth },
- *   results: [{ ...option, voterKeys, points }] in the order the reveal shows them
+ *   laughs:  { [key]: how many picked their fake as the funniest },
+ *   funny:   [{ id, text, authorKey, laughKeys, points }] the fakes FUNNY_MIN_VOTES or more picked as the funniest
+ *            (most picks first): each gets its author FUNNY_POINTS, once. The truth and our fakes can be picked
+ *            (nobody knows which they are yet) but score nothing, and nor does picking your own.
+ *   results: [{ ...option, voterKeys, laughKeys, points }] in the order the reveal shows them
  * }
  */
-export const scoreRound = (options, votes) => {
+export const scoreRound = (options, votes, funnyVotes = {}) => {
     const points = {};
     const fooled = {};
     const found = [];
@@ -195,13 +207,40 @@ export const scoreRound = (options, votes) => {
             }
         }
     });
+    // 😂 The funniest fakes
+    const laughs = {};
+    const laughers = {};
+    options.forEach((o) => { laughers[o.id] = []; });
+    Object.entries(funnyVotes || {}).forEach(([key, optionId]) => {
+        const option = options.find((o) => o.id === optionId);
+        if (!option || (option.kind === 'fake' && option.authorKey === key)) return;
+        laughers[option.id].push(key);
+        if (option.kind === 'fake') laughs[option.authorKey] = (laughs[option.authorKey] || 0) + 1;
+    });
+    const funny = options
+        .filter((o) => o.kind === 'fake' && laughers[o.id].length >= FUNNY_MIN_VOTES)
+        .map((o) => ({ id: o.id, text: o.text, authorKey: o.authorKey, laughKeys: laughers[o.id], points: FUNNY_POINTS }))
+        .sort((a, b) => b.laughKeys.length - a.laughKeys.length);
+    funny.forEach((f) => { points[f.authorKey] = (points[f.authorKey] || 0) + f.points; });
+
     const results = options.map((o) => ({
         ...o,
         voterKeys: voters[o.id],
+        laughKeys: laughers[o.id],
         points: o.kind === 'truth' ? TRUTH_POINTS : o.kind === 'fake' ? voters[o.id].length * FOOL_POINTS : 0,
     }));
-    return { points, fooled, found, fellFor, results: revealOrder(results) };
+    return { points, fooled, found, fellFor, laughs, funny, results: revealOrder(results) };
 };
+
+/** 'nobody', 'everyone' or 'some': who found the truth (the narrator has a line for the first two) */
+export const truthOutcome = (foundCount, playerCount) => {
+    if (!foundCount) return 'nobody';
+    return foundCount >= playerCount ? 'everyone' : 'some';
+};
+
+/** The question with the real answer in its blank, the way the narrator reads it out: "A group of ferrets is called a business." */
+export const fillBlank = (question = '', answer = '') => String(question).replace(/_{2,}/, answer)
+    .replace(/(^|[^.])\.\.(?!\.)/g, '$1.');   // "ring at 4 a.m.." -> "ring at 4 a.m."
 
 /**
  * The order of the reveal: the fakes somebody fell for, fewest votes first (ours among them), then the real answer.
@@ -216,12 +255,24 @@ export const revealOrder = (results) => {
 };
 
 // How long the TV's reveal takes (src/features/FakeOut/fakeOutShared.js uses the same numbers): a moment to start,
-// one beat for each fake somebody fell for, a longer one for the truth, then the scores (the round's top agent for
-// 3.5 s, then the board)
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, scores: 10500 };
-export const revealDuration = (results) => {
+// one beat for each fake somebody fell for, a longer one for the truth (at least `truth`: see truthBeatMs), one for
+// the funniest fakes when there are any, then the scores (the round's top agent for 3.5 s, then the board)
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 10500 };
+
+// 🎙️ After the truth's bell the narrator reads it out in its sentence ("A group of ferrets is called a business."),
+// then says the line when nobody, or everybody, found it. The truth's beat stretches to fit: the voice starts `at`
+// into it (VERDICT_MS.truth + LINE_AFTER_MS in src/features/FakeOut/fakeOutMoments.js), about `perWord` a word, `line`
+// for the line, and a breath `after`. The reveal sends the result as `truthMs`, so the screens don't work it out.
+export const TRUTH_SPEECH = { at: 1950, perWord: 380, line: 3200, after: 900 };
+const wordCount = (text = '') => String(text).trim().split(/\s+/).filter(Boolean).length;
+export const truthBeatMs = (sentence, hasLine = false) => Math.max(
+    REVEAL_TIMING.truth,
+    TRUTH_SPEECH.at + wordCount(sentence) * TRUTH_SPEECH.perWord + (hasLine ? TRUTH_SPEECH.line : 0) + TRUTH_SPEECH.after,
+);
+
+export const revealDuration = (results, { truthMs = REVEAL_TIMING.truth, funny = [] } = {}) => {
     const beats = results.filter((r) => !r.quiet && r.kind !== 'truth').length;
-    return REVEAL_TIMING.start + beats * REVEAL_TIMING.fake + REVEAL_TIMING.truth + REVEAL_TIMING.scores;
+    return REVEAL_TIMING.start + beats * REVEAL_TIMING.fake + truthMs + (funny.length ? REVEAL_TIMING.funny : 0) + REVEAL_TIMING.scores;
 };
 
 /** Who's ahead: the top score (everyone tied on it), or nobody when it's still 0 */
