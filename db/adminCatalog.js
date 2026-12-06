@@ -11,6 +11,7 @@ export const MANAGED_GAMES = [
     { id: 'triviacast', name: 'Trivia Cast', content: 'Trivia questions' },
     { id: 'listcast', name: 'List Cast', content: 'List topics' },
     { id: 'mixup', name: '3 Ring Circus', content: 'Memes and drawing prompts' },
+    { id: 'fakeout', name: 'Fake Out', content: 'Questions, real answers and fakes' },
 ];
 
 export const isManagedGame = (id) => MANAGED_GAMES.some((g) => g.id === id);

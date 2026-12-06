@@ -252,6 +252,8 @@ export const createContent = async (req, res) => {
         updatedBy: req.adminUser.username,
         updatedAt: now,
     });
+    const problem = source.check?.(doc);
+    if (problem) return res.status(400).json({ message: problem });
     // Anything the source works out for itself before saving (Couch Cast: a response's kind)
     if (source.beforeSave) Object.assign(doc, await source.beforeSave(doc, null));
     const result = await source.model.collection.insertOne(doc);
@@ -284,6 +286,12 @@ export const updateContent = async (req, res) => {
         const deckCheck = checkDeck(req.body.deck, decks);
         if (deckCheck.error) return res.status(400).json({ message: deckCheck.error });
         changes[source.deckField] = deckCheck.deck;
+    }
+    if (source.check) {
+        const after = { ...doc };
+        Object.entries(changes).forEach(([path, value]) => setPath(after, path, value));
+        const problem = source.check(after);
+        if (problem) return res.status(400).json({ message: problem });
     }
     changes.updatedBy = req.adminUser.username;
     changes.updatedAt = new Date();

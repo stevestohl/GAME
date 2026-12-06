@@ -10,6 +10,7 @@
     "seed:lists": "node db/seedListCategories.js",
     "reshuffled:alternates": "node db/addReshuffledAlternates.js",
     "pictionary:add": "node db/addPictionaryPrompts.js",
+    "fakeout:add": "node db/addFakeOutQuestions.js",
     "admin:owner": "node db/createOwner.js",
     "seed:jeffinitely": "node db/seedJeffinitely.js",
     "seed:holiday": "node db/seedHoliday.js",

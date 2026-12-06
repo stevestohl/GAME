@@ -1,6 +1,6 @@
-// 🎭 Fake Out's rules: the settings, checking a fake against the real answer, the answer list, and the points.
-// No sockets here, so it can be checked on its own: node --test sockets/fakeoutRules.test.js
-import { QUESTIONS } from './fakeoutQuestions.js';
+// 🎭 Fake Out's rules: the settings, checking a fake against the real answer, checking a question, the answer list,
+// and the points. The questions themselves are in MongoDB (models/FakeOutQuestion.js, dealt by db/drawFakeOut.js).
+// No sockets or database here, so it can be checked on its own: node --test sockets/fakeoutRules.test.js
 
 export const MIN_PLAYERS = 2;
 export const MAX_PLAYERS = 10;
@@ -110,6 +110,28 @@ export const cleanFake = (text) => String(text || '')
 
 // ---------- The questions ----------
 
+export const BLANK = '_____';
+export const MIN_HOUSE_FAKES = 3;    // enough to fill the list when nobody writes a fake in time
+
+/**
+ * What's wrong with a question, or null when it's ready to play. Used by the admin site and `npm run fakeout:add`.
+ *   { question, answer, accept: [], fakes: [] }
+ */
+export const questionProblem = ({ question, answer, accept = [], fakes = [] }) => {
+    if (!String(question || '').includes(BLANK)) return `The question needs a blank (${BLANK}) where the answer goes.`;
+    if (!String(answer || '').trim()) return 'The real answer is missing.';
+    if (String(answer).trim().length > MAX_FAKE_LENGTH) return `The real answer is limited to ${MAX_FAKE_LENGTH} characters, the same as a fake, so it doesn't stand out.`;
+    if (fakes.length < MIN_HOUSE_FAKES) return `It needs at least ${MIN_HOUSE_FAKES} fakes of our own.`;
+    const real = { a: answer, accept };
+    const tooTrue = fakes.find((fake) => isTruth(fake, real));
+    if (tooTrue) return `"${tooTrue}" counts as the real answer, so it can't be one of our fakes.`;
+    const long = fakes.find((fake) => fake.length > MAX_FAKE_LENGTH);
+    if (long) return `"${long}" is longer than a player's fake can be (${MAX_FAKE_LENGTH} characters).`;
+    const twice = fakes.find((fake, i) => fakes.some((other, j) => j < i && isSameAnswer(fake, other)));
+    if (twice) return `"${twice}" is in our fakes twice.`;
+    return null;
+};
+
 const shuffle = (list, rng = Math.random) => {
     const out = [...list];
     for (let i = out.length - 1; i > 0; i--) {
@@ -117,19 +139,6 @@ const shuffle = (list, rng = Math.random) => {
         [out[i], out[j]] = [out[j], out[i]];
     }
     return out;
-};
-
-export const newDeck = (rng) => shuffle(QUESTIONS.map((_, i) => i), rng);
-
-/** The next question off the deck (a new shuffled deck when it runs out); `used` keeps a game from repeating one */
-export const drawQuestion = (deck, used = [], rng) => {
-    let cards = deck?.length ? deck : newDeck(rng);
-    let index = cards.find((i) => !used.includes(i));
-    if (index === undefined) {
-        cards = newDeck(rng);
-        [index] = cards;
-    }
-    return { index, question: QUESTIONS[index], deck: cards.filter((i) => i !== index) };
 };
 
 // ---------- One round's answers ----------

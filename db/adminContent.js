@@ -3,6 +3,8 @@ import ListCategory from "../models/ListCategory.js";
 import Temple_Trivia from "../models/Temple_Trivia.js";
 import PictionaryPrompt from "../models/PictionaryPrompt.js";
 import MixupMeme from "../models/MixupMeme.js";
+import FakeOutQuestion from "../models/FakeOutQuestion.js";
+import { questionProblem, MAX_FAKE_LENGTH, MIN_HOUSE_FAKES } from "../sockets/fakeoutRules.js";
 import { TOPCAKE_SOURCES } from "./topcakeContent.js";
 import { loadVerbFixes, tagResponse } from './reshuffledForms.js';
 
@@ -19,6 +21,7 @@ import { loadVerbFixes, tagResponse } from './reshuffledForms.js';
 //             `read` / `write`: for fields that don't map one-to-one onto the document
 //   filters   which columns get a filter dropdown; sortable: which columns sort
 //   search    the fields the search box looks in
+//   check     (optional) looks at the whole item before it's saved: returns what's wrong with it, or null
 // Adding another game later = adding another entry here (the grid and the API are shared).
 // 🏷️ Works out a Couch Cast response's kind and forms (db/reshuffledForms.js) when it's added or its text changes.
 // Returns the fields to save with it (nothing for prompts, or for cards checked by hand on the tags screen).
@@ -166,6 +169,28 @@ export const CONTENT_SOURCES = {
         search: ['name'],
         defaults: { active: true, timesUsed: 0, source: 'admin' },
         titleField: 'name',
+    },
+    fakeout: {
+        game: 'fakeout',
+        label: 'Fake Out questions',
+        noun: 'question',
+        model: FakeOutQuestion,
+        deckField: 'expansion',   // Fake Out only deals core for now (db/drawFakeOut.js)
+        fields: {
+            question: { label: 'Question (with _____)', kind: 'text', long: true, required: true, max: 200 },
+            answer: { label: 'Real answer', kind: 'text', required: true, max: MAX_FAKE_LENGTH },
+            accept: { label: 'Also counts as real', kind: 'list', max: 60, maxItems: 20 },
+            fakes: { label: 'Our fakes', kind: 'list', required: true, min: MIN_HOUSE_FAKES, maxItems: 8, max: MAX_FAKE_LENGTH },
+            category: { label: 'Category', kind: 'text', max: 40 },
+            active: { label: 'In play', kind: 'bool' },
+        },
+        columns: ['question', 'answer', 'accept', 'fakes', 'category', 'deck', 'active', 'createdBy'],
+        filters: ['category', 'deck', 'active', 'createdBy'],
+        sortable: ['question', 'answer', 'category', 'deck', 'createdBy'],
+        search: ['question', 'answer', 'accept', 'fakes', 'category'],
+        defaults: { active: true, accept: [] },
+        check: questionProblem,   // a blank in the question, and none of our fakes counts as the real answer
+        titleField: 'question',
     },
     ...TOPCAKE_SOURCES,
 };

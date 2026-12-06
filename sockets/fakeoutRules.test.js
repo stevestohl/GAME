@@ -2,29 +2,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-    answerWords, isSameAnswer, isTruth, cleanFake, newDeck, drawQuestion, buildOptions, ownOption, scoreRound, revealOrder,
+    isSameAnswer, isTruth, cleanFake, questionProblem, buildOptions, ownOption, scoreRound, revealOrder,
     revealDuration, leadersOf, voteSeconds, isRounds, isWriteTime, MIN_OPTIONS, FOOL_POINTS, TRUTH_POINTS, MAX_FAKE_LENGTH,
 } from './fakeoutRules.js';
-import { QUESTIONS } from './fakeoutQuestions.js';
 
 const Q = (a, accept = [], fakes = ['one fake', 'two fake', 'three fake']) => ({ q: 'Something is _____.', a, accept, fakes });
 // A random number generator that always gives the same numbers, so the shuffles can be checked
 const seeded = (seed = 1) => () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-test('the questions: our own, all filled in, none twice, and our fakes are never the answer', () => {
-    assert.ok(QUESTIONS.length >= 120, `${QUESTIONS.length} questions`);
-    assert.equal(new Set(QUESTIONS.map((q) => q.q.toLowerCase())).size, QUESTIONS.length);
-    QUESTIONS.forEach((q) => {
-        assert.ok(q.q.includes('_____'), q.q);
-        assert.ok(q.a && q.a.length <= MAX_FAKE_LENGTH, q.q);
-        assert.ok(Array.isArray(q.accept), q.q);
-        assert.ok(q.fakes.length >= 3, q.q);
-        q.fakes.forEach((f) => {
-            assert.ok(!isTruth(f, q), `"${f}" counts as the answer to: ${q.q}`);
-            assert.ok(f.length <= MAX_FAKE_LENGTH, f);
-        });
-        assert.equal(new Set(q.fakes.map((f) => answerWords(f).join(' '))).size, q.fakes.length, q.q);
-    });
+// A few of the real questions (the rest are in MongoDB, edited on the admin site)
+const SAMPLES = [
+    { q: 'A group of ferrets is called a _____.', a: 'business', accept: ['busyness', 'fesnyng'], fakes: ['mischief', 'scramble', 'slink'] },
+    { q: 'Wombats are famous for pooping in the shape of _____.', a: 'cubes', accept: ['squares', 'little cubes', 'dice', 'boxes'], fakes: ['stars', 'spirals', 'perfect spheres'] },
+    { q: 'Under all that white fur, polar bears have _____ skin.', a: 'black', accept: ['dark', 'dark grey', 'blackish'], fakes: ['pink', 'blue', 'white'] },
+    { q: 'Häagen-Dazs ice cream was started in _____.', a: 'New York', accept: ['the Bronx', 'New York City', 'NYC', 'America', 'USA', 'the US', 'the United States'], fakes: ['Copenhagen', 'Amsterdam', 'Oslo'] },
+];
+const asSaved = (q) => ({ question: q.q, answer: q.a, accept: q.accept, fakes: q.fakes });
+
+test('a question is checked before it is saved: a blank, a short real answer, three fakes that are all false', () => {
+    SAMPLES.forEach((q) => assert.equal(questionProblem(asSaved(q)), null, q.q));
+    const good = asSaved(SAMPLES[0]);
+    assert.match(questionProblem({ ...good, question: 'A group of ferrets is called a business.' }), /blank/);
+    assert.match(questionProblem({ ...good, answer: '  ' }), /missing/);
+    assert.match(questionProblem({ ...good, answer: 'x'.repeat(MAX_FAKE_LENGTH + 1) }), /limited/);
+    assert.match(questionProblem({ ...good, fakes: ['mischief', 'scramble'] }), /at least 3/);
+    assert.match(questionProblem({ ...good, fakes: ['mischief', 'scramble', 'The Business'] }), /counts as the real answer/);
+    assert.match(questionProblem({ ...good, fakes: ['mischief', 'scramble', 'fesnyng'] }), /counts as the real answer/);
+    assert.match(questionProblem({ ...good, fakes: ['mischief', 'scramble', 'Mischiefs'] }), /twice/);
+    assert.match(questionProblem({ ...good, fakes: ['mischief', 'scramble', 'y'.repeat(MAX_FAKE_LENGTH + 1)] }), /longer/);
+    assert.equal(questionProblem({ question: 'Cats can\'t taste _____.', answer: 'sweetness', fakes: ['salt', 'sour things', 'bitterness'] }), null);
 });
 
 test('the real answer is spotted however it is typed', () => {
@@ -72,7 +78,7 @@ test('different answers stay different', () => {
 });
 
 test('every question knows its own answer and its other wordings', () => {
-    QUESTIONS.forEach((q) => {
+    SAMPLES.forEach((q) => {
         assert.ok(isTruth(q.a, q), q.q);
         assert.ok(isTruth(q.a.toUpperCase(), q), q.q);
         q.accept.forEach((a) => assert.ok(isTruth(a, q), a));
@@ -91,20 +97,6 @@ test('settings are checked', () => {
     assert.ok(isWriteTime(60) && !isWriteTime(10));
     assert.equal(voteSeconds(4), 28);
     assert.equal(voteSeconds(30), 45);
-});
-
-test('the deck deals every question once before it repeats', () => {
-    let deck = newDeck(seeded(3));
-    const seen = new Set();
-    for (let i = 0; i < QUESTIONS.length; i++) {
-        const draw = drawQuestion(deck, [...seen]);
-        assert.ok(!seen.has(draw.index));
-        seen.add(draw.index);
-        deck = draw.deck;
-    }
-    assert.equal(seen.size, QUESTIONS.length);
-    const next = drawQuestion(deck, [...seen], seeded(4));
-    assert.ok(next.question);
 });
 
 test('the answer list: the truth, every fake, and ours to make at least four', () => {

@@ -11,15 +11,17 @@
 //
 //   lobby -> rules -> write -> vote -> reveal -> write ... -> final
 //
-// Room codes start with "F". The checks and the points are in sockets/fakeoutRules.js, the questions in
-// sockets/fakeoutQuestions.js. Nobody sees the real answer, or who wrote which fake, until the reveal.
+// Room codes start with "F". The checks and the points are in sockets/fakeoutRules.js. The questions are in MongoDB
+// (models/FakeOutQuestion.js, edited on the admin site): a game's are picked when it starts (db/drawFakeOut.js).
+// Nobody sees the real answer, or who wrote which fake, until the reveal.
 import { newBreakout, breakoutBreak, breakoutPlayerGone } from "./breakoutGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
+import { pickFakeOutQuestions } from '../db/drawFakeOut.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
 import {
     MIN_PLAYERS, MAX_PLAYERS, isRounds, isWriteTime, DEFAULT_ROUNDS, DEFAULT_WRITE_TIME, voteSeconds,
-    isTruth, isSameAnswer, cleanFake, drawQuestion, buildOptions, ownOption, scoreRound, revealDuration,
+    isTruth, isSameAnswer, cleanFake, buildOptions, ownOption, scoreRound, revealDuration,
 } from "./fakeoutRules.js";
 
 const activeFakeOutRooms = {};
@@ -189,9 +191,15 @@ export default function registerFakeOutNamespace(FNS) {
         const room = activeFakeOutRooms[roomCode];
         if (!room) return;
         clearTimer(room);
-        const { index, question, deck } = drawQuestion(room.deck, room.used);
-        room.deck = deck;
-        room.used.push(index);
+        // This game's questions were picked when it started (one per round)
+        const question = room.questions.shift();
+        if (!question) {
+            room.gameState = 'final';
+            room.endTime = null;
+            broadcast(roomCode);
+            return;
+        }
+        if (!room.used.includes(question.id)) room.used.push(question.id);
         room.question = question;
         room.round += 1;
         room.fakes = {};
@@ -290,7 +298,8 @@ export default function registerFakeOutNamespace(FNS) {
         room.reveal = null;
         room.endTime = null;
         room.isPaused = false;
-        room.used = room.used || [];
+        room.questions = [];             // this game's, picked from the database when it starts
+        room.used = room.used || [];     // ids of every question this room has played, so playing again brings new ones
         people(room).forEach((p) => {
             p.score = 0;
             p.roundPoints = 0;
@@ -423,7 +432,6 @@ export default function registerFakeOutNamespace(FNS) {
                 timerId: null,
                 breakout: newBreakout(),
                 playerCount: 0,
-                deck: [],
                 used: [],
                 players: {},
             };
@@ -531,13 +539,30 @@ export default function registerFakeOutNamespace(FNS) {
         });
 
         // ---------- Event: The room leader starts the game (lobby -> rules) ----------
-        socket.on('startGame', ({ roomCode } = {}) => {
+        socket.on('startGame', async ({ roomCode } = {}) => {
             const room = activeFakeOutRooms[roomCode];
-            if (!room || room.gameState !== 'lobby' || !canControl(room, socket)) return;
+            if (!room || room.gameState !== 'lobby' || room.starting || !canControl(room, socket)) return;
             if (here(room).length < MIN_PLAYERS) {
                 return socket.emit('joinError', `Fake Out needs at least ${MIN_PLAYERS} players.`);
             }
+            // 🎲 This game's questions, one per round, from the database
+            room.starting = true;
+            let questions = [];
+            try {
+                questions = await pickFakeOutQuestions(room.rounds, room.used);
+            } catch (err) {
+                console.error(`[Fake Out] Room ${roomCode}: couldn't load the questions:`, err.message);
+            }
+            room.starting = false;
+            if (activeFakeOutRooms[roomCode] !== room || room.gameState !== 'lobby') return;
+            if (!questions.length) {
+                return socket.emit('joinError', "Couldn't load the questions just now. Try starting again in a moment.");
+            }
+            // Fewer questions in play than rounds (only if most have been switched off): go round them again
+            const inPlay = questions.length;
+            for (let i = 0; questions.length < room.rounds; i++) questions.push(questions[i % inPlay]);
             newGame(room);
+            room.questions = questions;
             room.gameState = 'rules';
             room.endTime = Date.now() + RULES_TIME[room.mode];
             broadcast(roomCode);
