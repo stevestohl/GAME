@@ -168,11 +168,17 @@ const TRACKS = {
     // (listed on the Credits page). The file is the 44-bar loop (the introduction, then the first strain twice; one
     // bar = 0.8 s) with a bar of lead-in and a bar of run-out around it, so it starts and goes round at 0.8 s and 36 s.
     mixup: makeTrack('/audio/EntryOfTheGladiators.m4a', { loop: { start: 0.8, end: 36 }, begin: 0.8 }),
+    // 🎺 Word Weave: "Wordplay", our own funk party groove, recorded with GarageBand's band: drums, bass, guitar, a funk
+    // horn section and its Vintage Clav, Electric Piano and B3 (listed on the Credits page; how it's made:
+    // audio-originals/word-weave-groove).
+    // 32 bars of 4/4 at 120 bpm (one bar = 2 s) with a bar of lead-in and a bar of run-out around it, so it starts and
+    // goes round at 2 s and 66 s. It was recorded going round, so the room and the ringing cymbals carry across the join.
+    wordWeave: makeTrack('/audio/WordWeaveWordplay.m4a', { loop: { start: 2, end: 66 }, begin: 2 }),
 };
 
 // Which track a game's lobby plays: Halloween decks always get the Halloween song, the Holiday deck its carols,
-// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast and Couch Cast have their own, and everything else
-// plays the usual lobby music
+// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast, Couch Cast, Temple Mix Up and Word Weave have
+// their own, and everything else plays the usual lobby music
 export function lobbyTrackFor(game, expansion) {
     if (expansion === 'halloween') return 'halloween';
     if (expansion === 'holiday') return 'holiday';
@@ -181,6 +187,7 @@ export function lobbyTrackFor(game, expansion) {
     if (game === 'listCast') return 'listCast';
     if (game === 'triviaCast') return 'triviaCast';
     if (game === 'mixup') return 'mixup';
+    if (game === 'wordweave') return 'wordWeave';
     return 'default';
 }
 

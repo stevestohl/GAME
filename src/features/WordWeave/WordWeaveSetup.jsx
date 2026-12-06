@@ -5,7 +5,7 @@ import { useGameVisibility } from '../../gameVisibility.js';
 import WordWeaveTile from './WordWeaveTile.jsx';
 import { createWordWeaveRoom } from './wordWeaveCreate.js';
 import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
-import { preloadLobbyMusic } from '../CouchCast/lobbyMusic.js';
+import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import { usePlayMode, PlayModeSwitch, playModeHint, useHostName, HostNameField, SetupDivider } from '../Menu/PlayMode.jsx';
 import { ROUND_OPTIONS, DEFAULT_ROUNDS, SIZE_OPTIONS, SECONDS_OPTIONS, DEFAULT_SECONDS, secondsLabel } from './wordWeaveShared.js';
@@ -34,7 +34,7 @@ export default function WordWeaveSetup() {
         document.body.classList.remove('modal-open');
         document.body.style.paddingRight = '';
     }, []);
-    useEffect(() => { preloadLobbyMusic('default'); }, []);
+    useEffect(() => { preloadLobbyMusic(lobbyTrackFor('wordweave')); }, []);
 
     // A bigger grid gets a longer clock, unless the clock's been picked
     const pickSize = (next) => {

@@ -85,6 +85,10 @@ export default function Credits() {
                             <a href="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md" target="_blank" rel="noopener noreferrer">MuseScore General</a>
                             {' '}sounds by S. Christian Collins, based on FluidR3 by Frank Wen (MIT License).
                         </li>
+                        <li>
+                            “Wordplay” (Word Weave lobby): our own tune and recording, played with the drums, bass,
+                            guitar, brass and vintage keyboards of Apple’s GarageBand.
+                        </li>
                     </ul>
 
                     <h2>Voices</h2>
