@@ -7,8 +7,9 @@ import { startLobbyMusic, stopLobbyMusic, lobbyTrackFor } from "../CouchCast/lob
  * Creates a Hot Mic room, then opens it.
  *   mode 'tv'     -> this device becomes the TV
  *   mode 'phones' -> this device joins as the first player (the room leader)
+ * gameType: 'teams', 'solo' (no teams) or 'points' (no teams, for points)
  */
-export function createHotMicRoom(navigate, setIsCreatingRoom, { mode, target, roundLength, category, playerName = 'Host' }) {
+export function createHotMicRoom(navigate, setIsCreatingRoom, { mode, gameType, target, roundLength, category, playerName = 'Host' }) {
     const onTv = mode === 'tv';
     if (onTv) {
         enterFullscreen();
@@ -25,7 +26,7 @@ export function createHotMicRoom(navigate, setIsCreatingRoom, { mode, target, ro
     }, 60000);
 
     const emitCreate = () => hotMicSocket.emit('createRoom', {
-        mode, target, roundLength, category, playerName: onTv ? 'Caster' : playerName,
+        mode, gameType, target, roundLength, category, playerName: onTv ? 'Caster' : playerName,
     });
 
     hotMicSocket.off('roomCreated');

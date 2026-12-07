@@ -11,13 +11,18 @@ import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx
 import { PauseIcon, PlayIcon, AgainIcon, HomeIcon } from '../Menu/LineIcons.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import { MicIcon, CheckIcon, SkipIcon, BuzzIcon, TrophyIcon } from './HotMicIcons.jsx';
-import { startTicking, playBuzzer, playPass } from './hotMicSound.js';
-import { TEAM_INFO, otherTeam, holderOf, playersOn, gameStats, useCountdown, plural, namesList } from './hotMicShared.js';
+import { startTicking, playBuzzer, playPass, playRegister } from './hotMicSound.js';
+import { BuzzResult } from './HotMicTV.jsx';
+import {
+    TEAM_INFO, otherTeam, holderOf, playersOn, gameStats, useCountdown, plural, namesList, isTeamGame, standingsOf,
+    soloScore, winnerNames, signed, POINTS, ordinal, roundsLeftLine,
+} from './hotMicShared.js';
 
 /**
- * 📱 Hot Mic on a player's phone. Holding the mic: the phrase, Got it! and Skip. Everyone else: who has it, and whether
- * to shout (it's your team) or get ready (it's coming to you). On just phones (room.mode 'phones') this is the whole
- * game: the scores, the ticking (from whoever's holding the mic) and the buzzer; the leader runs it.
+ * 📱 Hot Mic on a player's phone. Holding the mic: a "your turn" box, the phrase, Got it! (in the points game, a button
+ * for each player: who got it?) and Skip. Everyone else: who has it, and whether to shout or get ready (it's coming
+ * to you). On just phones (room.mode 'phones') this is the whole game: the scores, the ticking (from whoever's holding
+ * the mic), the register's ka-ching (from the phone that passed it) and the buzzer; the leader runs it.
  */
 const buzz = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* not on this phone */ } };
 
@@ -119,7 +124,9 @@ export default function HotMicPlayer({ roomCode, playerName }) {
         );
     }
 
-    const myTeam = me?.team;
+    const teams = isTeamGame(room);
+    const isPoints = room.gameType === 'points';
+    const myTeam = teams ? me?.team : null;
     const team = myTeam ? TEAM_INFO[myTeam] : null;
     const leaderName = room.players[room.hostId]?.name || 'the leader';
     const errorBox = error && <Alert variant="warning" className="py-2 small mt-2 mb-0" onClose={() => setError('')} dismissible>{error}</Alert>;
@@ -150,7 +157,19 @@ export default function HotMicPlayer({ roomCode, playerName }) {
     // ===================== LOBBY =====================
     if (gameState === 'lobby') {
         const start = () => { setError(''); socket.emit('startGame', { roomCode }); };
-        const teamTools = (
+        const needLabel = teams ? 'Need 2 on each team' : 'Need 3 players';
+        const soloTools = (
+            <div className="mt-3">
+                <div className="hm-myteam">{isPoints ? 'Points game: no teams' : 'No teams: everyone for themselves'}</div>
+                <p className="small text-muted mt-2 mb-0">
+                    {isPoints
+                        ? `Guess it: ${signed(POINTS.guess)}. Describe it: ${signed(POINTS.describe)}. Caught with the mic: ${signed(POINTS.caught)}. ${plural(room.target, 'round')}.`
+                        : `Don't get caught holding the mic. Fewest catches after ${plural(room.target, 'round')} wins.`}
+                </p>
+                {errorBox}
+            </div>
+        );
+        const teamTools = !teams ? soloTools : (
             <div className="mt-3">
                 {myTeamLine}
                 <div className="d-flex justify-content-center gap-2 mt-2">
@@ -177,8 +196,10 @@ export default function HotMicPlayer({ roomCode, playerName }) {
                     onStart={isLeader ? start : undefined}
                     canStart={room.canStart}
                     startLabel="All in!"
-                    startDisabledLabel="Need 2 on each team"
-                    status={team ? `You're on ${team.name}. ${isLeader ? 'Start when everyone is in.' : `Waiting for ${leaderName} to start...`}` : null}
+                    startDisabledLabel={needLabel}
+                    status={teams
+                        ? (team ? `You're on ${team.name}. ${isLeader ? 'Start when everyone is in.' : `Waiting for ${leaderName} to start...`}` : null)
+                        : (isLeader ? 'Start when everyone is in.' : `Waiting for ${leaderName} to start...`)}
                 >
                     {teamTools}
                 </TempleWaitingRoom>
@@ -189,7 +210,7 @@ export default function HotMicPlayer({ roomCode, playerName }) {
                 isLeader={isLeader}
                 onStart={start}
                 canStart={room.canStart}
-                startDisabledLabel="Need 2 on each team"
+                startDisabledLabel={needLabel}
                 waitingFor={leaderName}
                 game={<HotPotatoMic socket={socket} roomCode={roomCode} room={room} />}
             >
@@ -204,9 +225,27 @@ export default function HotMicPlayer({ roomCode, playerName }) {
             <Frame title="How to Play">
                 {myTeamLine}
                 <div className="hm-rules-phone mt-3">
-                    <p><strong>Got the mic?</strong> A phrase shows on your phone. Get your team to say it, without saying any part of it.</p>
-                    <p><strong>They got it?</strong> Tap <strong>Got it!</strong> and the mic goes to the other team.</p>
-                    <p className="mb-1"><strong>It's ticking.</strong> When the mic goes live, whoever's holding it gets caught, and the other team scores. First to {room.target} wins.</p>
+                    {teams && (
+                        <>
+                            <p><strong>Got the mic?</strong> A phrase shows on your phone. Get your team to say it, without saying any part of it.</p>
+                            <p><strong>They got it?</strong> Tap <strong>Got it!</strong> and the mic goes to the other team.</p>
+                            <p className="mb-1"><strong>It's ticking.</strong> When the mic goes live, whoever's holding it gets caught, and the other team scores. First to {room.target} wins.</p>
+                        </>
+                    )}
+                    {room.gameType === 'solo' && (
+                        <>
+                            <p><strong>No teams.</strong> Got the mic? A phrase shows on your phone. Get anyone to say it, without saying any part of it.</p>
+                            <p><strong>Somebody got it?</strong> Tap <strong>Got it!</strong> and the mic goes to the next player.</p>
+                            <p className="mb-1"><strong>It's ticking.</strong> When the mic goes live, whoever's holding it gets caught. Fewest catches after {plural(room.target, 'round')} wins.</p>
+                        </>
+                    )}
+                    {isPoints && (
+                        <>
+                            <p><strong>No teams.</strong> Got the mic? A phrase shows on your phone. Get anyone to say it, without saying any part of it.</p>
+                            <p><strong>Somebody got it?</strong> Tap their name: they get <strong>{POINTS.guess}</strong>, you get <strong>{POINTS.describe}</strong>, and the mic goes to the next player.</p>
+                            <p className="mb-1"><strong>It's ticking.</strong> Holding the mic when it goes live? You lose <strong>{Math.abs(POINTS.caught)}</strong>. Most points after {plural(room.target, 'round')} wins.</p>
+                        </>
+                    )}
                 </div>
                 {onPhones && isLeader
                     ? <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold mt-3 hm-icon-btn" onClick={() => socket.emit('startRounds', { roomCode })}><MicIcon /> Let's go!</Button>
@@ -216,14 +255,15 @@ export default function HotMicPlayer({ roomCode, playerName }) {
     }
 
     const holder = holderOf(room);
-    const holderTeam = holder ? TEAM_INFO[holder.team] : null;
+    const holderTeam = holder && teams ? TEAM_INFO[holder.team] : null;
+    const scores = teams ? <Scores room={room} /> : <Standings room={room} meKey={me?.key} />;
 
     // ===================== ROUND N, 3-2-1 =====================
     if (gameState === 'intro') {
         const mineFirst = holder?.key === me?.key;
         return (
-            <Frame title={`Round ${room.round}`}>
-                <Scores room={room} />
+            <Frame title={teams ? `Round ${room.round}` : `Round ${room.round} of ${room.target}`}>
+                {scores}
                 <p className="fw-bold mt-3 mb-1">{mineFirst ? 'You start with the mic!' : `${holder?.name || 'Someone'} starts with the mic`}</p>
                 {countdown !== null && <div key={countdown} className="hm-countdown">{countdown > 0 ? countdown : 'Go!'}</div>}
                 {myTeamLine}
@@ -234,12 +274,19 @@ export default function HotMicPlayer({ roomCode, playerName }) {
     // ===================== THE MIC IS ON =====================
     if (gameState === 'live') {
         if (isHolding) {
-            const send = (event) => {
+            const send = (event, guesserKey) => {
                 if (!myWord || isSending) return;
                 setIsSending(true);
-                if (event === 'got_it') { playPass(); buzz(25); }
-                socket.emit(event, { roomCode, passId: room.passId });
+                // 💰 On just phones this phone rings the register (the TV does on a TV game)
+                if (event === 'got_it') {
+                    if (onPhones) playRegister(); else playPass();
+                    buzz(25);
+                }
+                socket.emit(event, { roomCode, passId: room.passId, guesserKey });
+                // If the server turned it down (say the guesser had just dropped out), the buttons wake up again
+                setTimeout(() => setIsSending(false), 2500);
             };
+            const others = people.filter((p) => p.key !== me?.key);
             return (
                 <div className="page-container hm-root">
                     <Card className="main-card hm-holding" style={{ '--hm-team': holderTeam?.color }}>
@@ -248,15 +295,35 @@ export default function HotMicPlayer({ roomCode, playerName }) {
                             {onPhones && isLeader && <PauseButton roomCode={roomCode} />}
                         </Card.Header>
                         <Card.Body className="text-center p-3">
-                            <div className={`hm-tempo is-${room.tempo}`} aria-hidden="true"><MicIcon /></div>
+                            {/* Whose turn it is, as words in a glossy box (a mic picture here looked like "talk into the phone") */}
+                            <div className={`hm-turn-box is-${room.tempo}`} role="status">
+                                <span className="hm-turn-box-title">Your turn!</span>
+                                <span className="hm-turn-box-text">
+                                    Describe the phrase to {teams ? (team?.name || 'your team') : 'everyone'}
+                                </span>
+                            </div>
                             <div className="hm-word-card" aria-live="polite">
                                 <div className="hm-word-category">{myWord?.category || room.categoryName}</div>
                                 <div className="hm-word">{myWord ? myWord.word : '...'}</div>
                             </div>
-                            <p className="small text-muted mb-3">Get {team?.name || 'your team'} to say it. Don't say any part of it!</p>
-                            <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold hm-gotit hm-icon-btn" disabled={!myWord || isSending} onClick={() => send('got_it')}>
-                                <CheckIcon /> Got it!
-                            </Button>
+                            <p className="small text-muted mb-3">Don't say any part of it!</p>
+                            {isPoints ? (
+                                <div className="hm-who">
+                                    <div className="hm-who-title">Who got it? <span>{signed(POINTS.guess)} them · {signed(POINTS.describe)} you</span></div>
+                                    <div className={`hm-who-grid ${others.length > 6 ? 'is-many' : ''}`}>
+                                        {others.map((p) => (
+                                            <Button key={p.key} variant="primary" className="gt-btn-glossy fw-bold hm-who-btn" disabled={!myWord || isSending} onClick={() => send('got_it', p.key)}>
+                                                <Avatar id={p.avatar} name={p.name} size={26} />
+                                                <span>{p.name}</span>
+                                            </Button>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <Button variant="primary" size="lg" className="gt-btn-glossy w-100 fw-bold hm-gotit hm-icon-btn" disabled={!myWord || isSending} onClick={() => send('got_it')}>
+                                    <CheckIcon /> Got it!
+                                </Button>
+                            )}
                             <Button variant="outline-secondary" className="gt-btn-clear w-100 fw-bold mt-2 hm-icon-btn" disabled={!myWord || isSending} onClick={() => send('skip')}>
                                 <SkipIcon /> Skip this one
                             </Button>
@@ -266,20 +333,30 @@ export default function HotMicPlayer({ roomCode, playerName }) {
             );
         }
         const isMyTeam = holder?.team === myTeam;
+        const isNext = !teams && room.nextKey && room.nextKey === me?.key;
+        const pass = room.lastPass?.kind === 'got' ? room.lastPass : null;
+        let callout;
+        if (teams) callout = isMyTeam ? 'Your team! Shout out your guesses!' : 'Their turn. Get ready: it comes to your team next!';
+        else if (isPoints) callout = `Shout it out! Get it right for ${signed(POINTS.guess)}.${isNext ? ' Careful: the mic comes to you next!' : ''}`;
+        else callout = isNext ? 'Shout out your guesses! Careful: the mic comes to you next.' : 'Shout out your guesses!';
         return (
-            <Frame title={`Round ${room.round}`} right={onPhones && isLeader && <PauseButton roomCode={roomCode} />}>
+            <Frame title={teams ? `Round ${room.round}` : `Round ${room.round} of ${room.target}`} right={onPhones && isLeader && <PauseButton roomCode={roomCode} />}>
                 <div className="hm-holder" style={{ '--hm-team': holderTeam?.color, '--hm-team-soft': holderTeam?.soft }}>
                     <Avatar id={holder?.avatar} name={holder?.name} size={44} />
                     <div className="text-start">
                         <div className="hm-holder-name">{holder?.name || 'Someone'} has the mic</div>
-                        <div className="hm-holder-team">{holderTeam?.name}</div>
+                        {holderTeam && <div className="hm-holder-team">{holderTeam.name}</div>}
                     </div>
                     <span className={`hm-tempo is-${room.tempo} is-small`} aria-hidden="true"><MicIcon /></span>
                 </div>
-                <div className={`hm-callout ${isMyTeam ? 'is-guess' : 'is-wait'}`}>
-                    {isMyTeam ? 'Your team! Shout out your guesses!' : 'Their turn. Get ready: it comes to your team next!'}
+                {/* 💰 You just guessed it (the points game) */}
+                {isPoints && pass?.guesserKey && pass.guesserKey === me?.key && (
+                    <div className="hm-gain" key={pass.id}>You got it! {signed(POINTS.guess)}</div>
+                )}
+                <div className={`hm-callout ${teams ? (isMyTeam ? 'is-guess' : 'is-wait') : (isNext ? 'is-next' : 'is-guess')}`}>
+                    {callout}
                 </div>
-                <Scores room={room} />
+                {scores}
                 {room.passes > 0 && <p className="small text-muted mt-2 mb-0">{plural(room.passes, 'pass', 'passes')} this round</p>}
             </Frame>
         );
@@ -289,18 +366,21 @@ export default function HotMicPlayer({ roomCode, playerName }) {
     if (gameState === 'buzz' && room.lastBuzz) {
         const lb = room.lastBuzz;
         const wasMe = lb.holderKey === me?.key;
-        const scored = lb.scorer === myTeam;
+        const scored = !!lb.scorer && lb.scorer === myTeam;
+        let overLine = null;
+        if (room.isOver) {
+            overLine = room.winner ? `${TEAM_INFO[room.winner].name} has ${room.target}!` : 'That was the last round!';
+        }
         return (
             <Frame title="Buzz!">
                 <BuzzIcon className="hm-icon-big hm-buzz-icon mb-1" />
                 <p className="fw-bold fs-5 mb-1">{wasMe ? 'You got caught holding the mic!' : `${lb.holderName} got caught holding the mic!`}</p>
                 <p className="mb-2">The phrase was <strong>{lb.word}</strong></p>
-                <div className="hm-point" style={{ '--hm-team': TEAM_INFO[lb.scorer].color }}>
-                    +1 {TEAM_INFO[lb.scorer].name}{scored ? ' (your team!)' : ''}
-                </div>
-                <Scores room={room} />
-                {room.winner ? (
-                    <p className="small text-muted mt-3 mb-0">{TEAM_INFO[room.winner].name} has {room.target}! {countdown ? `The winners in ${countdown}s.` : ''}</p>
+                <BuzzResult room={room} className="hm-point" mine={scored} />
+                {scores}
+                {!teams && !room.isOver && <p className="small text-muted mt-2 mb-0">{roundsLeftLine(room)}</p>}
+                {room.isOver ? (
+                    <p className="small text-muted mt-3 mb-0">{overLine} {countdown ? `The winners in ${countdown}s.` : ''}</p>
                 ) : isLeader ? (
                     <Button variant="primary" className="gt-btn-glossy w-100 fw-bold mt-3" onClick={() => socket.emit('next_round', { roomCode })}>
                         Next round{countdown !== null ? ` (${countdown}s)` : ''}
@@ -314,15 +394,32 @@ export default function HotMicPlayer({ roomCode, playerName }) {
 
     // ===================== FINAL =====================
     if (gameState === 'final') {
-        const won = room.winner === myTeam;
         const stats = gameStats(room);
+        const names = winnerNames(room);
+        const myPlace = standingsOf(room).find((row) => row.player.key === me?.key)?.place;
+        let won;
+        let headline;
+        let subline = null;
+        if (teams) {
+            won = !!room.winner && room.winner === myTeam;
+            headline = room.winner ? `${TEAM_INFO[room.winner].name} wins!` : 'Game over!';
+            if (myTeam) subline = won ? 'That\'s your team!' : 'Better luck next time.';
+        } else {
+            won = (room.winners || []).includes(me?.key);
+            headline = names.length > 1 ? "It's a tie!" : names.length ? `${names[0]} wins!` : 'Game over!';
+            if (names.length > 1) subline = `${namesList(names)} share the win${won ? ', and that includes you!' : '.'}`;
+            else if (won) subline = 'That\'s you!';
+            else if (myPlace) subline = `You came ${ordinal(myPlace)}.`;
+        }
         return (
             <Frame title="Game Over">
                 <TrophyIcon className={`hm-icon-big mb-1 ${won ? 'is-gold' : ''}`} />
-                <p className="fw-bold fs-5 mb-1">{room.winner ? `${TEAM_INFO[room.winner].name} wins!` : 'Game over!'}</p>
-                {myTeam && <p className="small text-muted">{won ? 'That\'s your team!' : 'Better luck next time.'}</p>}
-                <Scores room={room} />
+                <p className="fw-bold fs-5 mb-1">{headline}</p>
+                {subline && <p className="small text-muted">{subline}</p>}
+                {teams ? <Scores room={room} /> : <Standings room={room} meKey={me?.key} all />}
+                {room.gameType === 'solo' && <p className="small text-muted mt-2 mb-0">Level on catches? More phrases described goes higher.</p>}
                 <div className="hm-stats mt-3">
+                    {stats.guessed && <div>Best guesser: <strong>{namesList(stats.guessed.names)}</strong> ({stats.guessed.count})</div>}
                     {stats.described && <div>Most described: <strong>{namesList(stats.described.names)}</strong> ({stats.described.count})</div>}
                     {stats.caught && <div>Caught most: <strong>{namesList(stats.caught.names)}</strong> ({stats.caught.count})</div>}
                 </div>
@@ -370,6 +467,31 @@ function Scores({ room }) {
                 <div key={t} className={`hm-score ${room.winner === t ? 'is-winner' : ''}`} style={{ '--hm-team': TEAM_INFO[t].color, '--hm-team-soft': TEAM_INFO[t].soft }}>
                     <span className="hm-score-name">{TEAM_INFO[t].short}</span>
                     <span className="hm-score-points">{room.scores?.[t] || 0}</span>
+                </div>
+            ))}
+        </div>
+    );
+}
+
+/**
+ * Without teams: everyone's place and score (points, or catches). Mid-game it's cut to the top few, plus you if
+ * you're further down; at the end (`all`) it's everyone.
+ */
+const SHORT_LIST = 5;
+function Standings({ room, meKey, all = false }) {
+    const rows = standingsOf(room);
+    const showPlace = rows.some((row) => row.place > 1);   // not while everyone's level
+    const mine = rows.findIndex((row) => row.player.key === meKey);
+    const shown = all || rows.length <= SHORT_LIST + 1 ? rows : [...rows.slice(0, SHORT_LIST), ...(mine >= SHORT_LIST ? [rows[mine]] : [])];
+    return (
+        <div className="hm-standings">
+            {shown.map(({ player: p, place }) => (
+                <div key={p.key} className={`hm-standing ${p.key === meKey ? 'is-me' : ''} ${room.gameState === 'final' && (room.winners || []).includes(p.key) ? 'is-winner' : ''}`}>
+                    {showPlace && <span className="hm-standing-place">{place}</span>}
+                    <Avatar id={p.avatar} name={p.name} size={22} />
+                    <span className="hm-standing-name">{p.name}</span>
+                    {p.key === room.holderKey && <span className="hm-standing-tag">has the mic</span>}
+                    <span className="hm-standing-score">{soloScore(room, p, all)}</span>
                 </div>
             ))}
         </div>

@@ -1,8 +1,15 @@
-// 🎤 Hot Mic: the pass-the-mic word game for two teams, on a TV or on just phones.
+// 🎤 Hot Mic: the pass-the-mic word game, on a TV or on just phones, with teams or without.
 //
-// Whoever holds the mic sees a phrase on their phone and describes it without saying it; their team shouts guesses.
-// Got it passes the mic to the next player on the other team, with a new phrase. A hidden timer ticks faster and
-// faster, and when it runs out the mic goes live: the team that ISN'T holding it scores. First to the target wins.
+// Whoever holds the mic sees a phrase on their phone and describes it without saying it; the others shout guesses.
+// Got it passes the mic on, with a new phrase. A hidden timer ticks faster and faster, and when it runs out the mic
+// goes live: whoever is holding it is caught.
+//
+// The room's `gameType` says how it's scored (the details are in sockets/hotmicRules.js):
+//   'teams'  -> Coral v Teal; the mic goes to the other team each pass; caught, and the other team scores. First to
+//               the target wins.
+//   'solo'   -> no teams; the mic goes round everyone; caught counts against you. Fewest catches after the rounds wins.
+//   'points' -> no teams, round everyone: the holder taps who guessed it (+200 them, +100 the holder); caught is -100.
+//               Most points after the rounds wins.
 //
 // The room's `mode` says how it's played:
 //   'tv'     -> one device casts to the TV (the mic, the ticking, the scores); phones show the phrase to the holder
@@ -19,6 +26,7 @@ import { startRoomJanitor } from "./roomJanitor.js";
 import {
     TEAMS, otherTeam, isTarget, isRoundLength, isCategory, DEFAULT_TARGET, DEFAULT_ROUND_LENGTH, DEFAULT_CATEGORY,
     roundDuration, tempoTimes, teamForNewPlayer, shuffleTeams, canStart, nextHolder, scoreBuzz, winnerOf, drawWord,
+    isGameType, isTeamGame, DEFAULT_GAME_TYPE, POINTS, MIN_SOLO_PLAYERS, nextInCircle, isGameOver, soloWinners,
 } from "./hotmicRules.js";
 import { CATEGORIES } from "./hotmicWords.js";
 
@@ -69,12 +77,16 @@ const getSafeRoom = (room) => {
             joinOrder: p.joinOrder,
             described: p.described || 0,
             caught: p.caught || 0,
+            guessed: p.guessed || 0,
+            points: p.points || 0,
         };
     });
     const holder = byKey(room, room.holderKey);
+    const holding = ['intro', 'live'].includes(room.gameState);
     return {
         roomCode: room.roomCode,
         mode: room.mode,
+        gameType: room.gameType,
         gameState: room.gameState,
         hostId: room.hostId,
         target: room.target,
@@ -86,16 +98,23 @@ const getSafeRoom = (room) => {
         endTime: room.endTime,
         serverTime: Date.now(),
         isPaused: !!room.isPaused,
-        canStart: canStart(people(room)),
+        canStart: canStart(people(room), room.gameType),
         maxPlayers: MAX_PLAYERS,
         potato: potatoView(room.potato),   // 🎤 the lobby game: scores and who has the mic
-        holderKey: ['intro', 'live'].includes(room.gameState) ? room.holderKey : null,
-        holderTeam: ['intro', 'live'].includes(room.gameState) ? holder?.team || null : null,
+        holderKey: holding ? room.holderKey : null,
+        holderTeam: holding ? holder?.team || null : null,
+        // Without teams, who it goes to next (round everyone in turn)
+        nextKey: holding && !isTeamGame(room.gameType) ? nextInCircle(people(room), room.holderKey)?.key || null : null,
         passId: room.passId,
         passes: room.passes,
+        // The last time the mic changed hands: 'got' (a right answer: the TV's register rings), or 'away' (the holder
+        // dropped out). In the points game, who guessed it.
+        lastPass: room.gameState === 'live' ? room.lastPass : null,
         tempo: room.gameState === 'live' ? room.tempo : 0,
         lastBuzz: ['buzz', 'final'].includes(room.gameState) ? room.lastBuzz : null,
         winner: room.winner,
+        winners: room.winners,        // without teams: everyone in first place at the end (more than one is a tie)
+        isOver: !!room.isOver,        // that buzz was the last one
         players,
     };
 };
@@ -204,13 +223,20 @@ export default function registerHotMicNamespace(HNS) {
         const room = activeHotMicRooms[roomCode];
         if (!room) return;
         clearTimer(room);
-        // Round one starts with Coral; after that, with the team after the one that just got caught
-        const startTeam = room.lastBuzz ? otherTeam(room.lastBuzz.team) : TEAMS[0];
-        const next = nextHolder(people(room), startTeam, room.pointers);
+        let next;
+        if (isTeamGame(room.gameType)) {
+            // Round one starts with Coral; after that, with the team after the one that just got caught
+            const startTeam = room.lastBuzz ? otherTeam(room.lastBuzz.team) : TEAMS[0];
+            next = nextHolder(people(room), startTeam, room.pointers);
+            if (next) room.pointers = next.pointers;
+        } else {
+            // Without teams: round one starts with the first player in; after that, with whoever's after the one caught
+            next = nextInCircle(people(room), room.lastBuzz?.holderKey || null);
+        }
         if (!next) return;
         room.round += 1;
-        room.pointers = next.pointers;
         room.holderKey = next.key;
+        room.lastPass = null;
         room.passes = 0;
         room.tempo = 1;
         room.gameState = 'intro';
@@ -245,15 +271,23 @@ export default function registerHotMicNamespace(HNS) {
         });
     };
 
-    // Got it: the mic goes to the next player on the other team, with a new phrase
-    const passMic = (roomCode, room) => {
+    // Got it: the mic goes to the next player on the other team (round everyone, without teams), with a new phrase.
+    // `kind` is 'got' for a right answer, 'away' when the holder dropped out; `guesserKey` is who got it (points game).
+    const passMic = (roomCode, room, kind = 'got', guesserKey = null) => {
         const holder = byKey(room, room.holderKey);
-        const next = nextHolder(people(room), otherTeam(holder?.team || TEAMS[0]), room.pointers);
+        let next;
+        if (isTeamGame(room.gameType)) {
+            next = nextHolder(people(room), otherTeam(holder?.team || TEAMS[0]), room.pointers);
+            if (next) room.pointers = next.pointers;
+        } else {
+            next = nextInCircle(people(room), room.holderKey);
+        }
         if (!next) return;
-        room.pointers = next.pointers;
+        const fromKey = room.holderKey;
         room.holderKey = next.key;
         room.passes += 1;
         room.passId += 1;
+        room.lastPass = { id: room.passId, kind, fromKey, toKey: next.key, guesserKey };
         newWord(room);
         broadcast(roomCode);
         sendWord(room);
@@ -265,19 +299,27 @@ export default function registerHotMicNamespace(HNS) {
         if (!room || room.gameState !== 'live') return;
         clearTimer(room);
         const holder = byKey(room, room.holderKey);
-        const team = holder?.team || TEAMS[0];
-        const { scores, scorer } = scoreBuzz(room.scores, team);
-        room.scores = scores;
-        if (holder) holder.caught = (holder.caught || 0) + 1;
+        const teams = isTeamGame(room.gameType);
+        const team = teams ? holder?.team || TEAMS[0] : null;
+        let scorer = null;
+        if (teams) ({ scores: room.scores, scorer } = scoreBuzz(room.scores, team));
+        if (holder) {
+            holder.caught = (holder.caught || 0) + 1;
+            if (room.gameType === 'points') holder.points = (holder.points || 0) + POINTS.caught;
+        }
         room.lastBuzz = {
             round: room.round, holderKey: room.holderKey, holderName: holder?.name || 'Someone', holderAvatar: holder?.avatar || null,
             team, scorer, word: room.word, passes: room.passes,
+            points: room.gameType === 'points' ? POINTS.caught : 0,
         };
-        room.winner = winnerOf(room.scores, room.target);
+        room.isOver = isGameOver(room.gameType, room);
+        room.winner = teams ? winnerOf(room.scores, room.target) : null;
+        room.winners = !teams && room.isOver ? soloWinners(people(room), room.gameType) : [];
         room.gameState = 'buzz';
         room.tempo = 0;
         room.endTime = Date.now() + BUZZ_TIME;
-        console.log(`[Hot Mic] Room ${roomCode}: buzz! ${holder?.name} (${team}) was holding "${room.word}". ${scorer} scores: ${room.scores.coral}-${room.scores.teal}.`);
+        const result = teams ? `${scorer} scores: ${room.scores.coral}-${room.scores.teal}` : `${holder?.name} is caught (${holder?.caught}x, ${holder?.points || 0} pts)`;
+        console.log(`[Hot Mic] Room ${roomCode}: buzz! ${holder?.name}${team ? ` (${team})` : ''} was holding "${room.word}". ${result}.`);
         broadcast(roomCode);
         schedule(roomCode, room, inState(room, 'buzz'), BUZZ_TIME, () => afterBuzz(roomCode));
     };
@@ -286,10 +328,11 @@ export default function registerHotMicNamespace(HNS) {
         const room = activeHotMicRooms[roomCode];
         if (!room || room.gameState !== 'buzz') return;
         clearTimer(room);
-        if (room.winner) {
+        if (room.isOver) {
             room.gameState = 'final';
             room.endTime = null;
-            console.log(`[Hot Mic] Room ${roomCode}: ${room.winner} wins ${room.scores.coral}-${room.scores.teal}.`);
+            const names = (room.winners || []).map((key) => byKey(room, key)?.name).join(' & ');
+            console.log(`[Hot Mic] Room ${roomCode}: ${room.winner ? `${room.winner} wins ${room.scores.coral}-${room.scores.teal}` : `${names} win${room.winners?.length > 1 ? ' (a tie)' : 's'}`}.`);
             broadcast(roomCode);
             return;
         }
@@ -310,13 +353,18 @@ export default function registerHotMicNamespace(HNS) {
         room.word = null;
         room.deck = [];
         room.lastBuzz = null;
+        room.lastPass = null;
         room.winner = null;
+        room.winners = [];
+        room.isOver = false;
         room.endTime = null;
         room.isPaused = false;
         people(room).forEach((p) => {
             p.described = 0;
             p.skipped = 0;
             p.caught = 0;
+            p.guessed = 0;
+            p.points = 0;
         });
     };
 
@@ -350,7 +398,7 @@ export default function registerHotMicNamespace(HNS) {
 
         // The holder dropped out mid-round: the mic moves on (no point for anyone), so the round keeps going
         if (!player.isCaster && room.gameState === 'live' && room.holderKey === player.key && !room.isPaused) {
-            passMic(roomCode, room);
+            passMic(roomCode, room, 'away');
             return;
         }
         broadcast(roomCode);
@@ -431,6 +479,7 @@ export default function registerHotMicNamespace(HNS) {
             const room = {
                 roomCode,
                 mode,
+                gameType: isGameType(data.gameType) ? data.gameType : DEFAULT_GAME_TYPE,
                 gameId: randomUUID(),
                 gameState: 'lobby',
                 target: isTarget(data.target) ? Number(data.target) : DEFAULT_TARGET,
@@ -450,7 +499,7 @@ export default function registerHotMicNamespace(HNS) {
             }
             newGame(room);
             activeHotMicRooms[roomCode] = room;
-            console.log(`[Hot Mic] Room ${roomCode} made (${mode === 'tv' ? 'on a TV' : 'just phones'}, to ${room.target}, ${room.roundLength}, ${room.category}).`);
+            console.log(`[Hot Mic] Room ${roomCode} made (${mode === 'tv' ? 'on a TV' : 'just phones'}, ${room.gameType}, ${isTeamGame(room.gameType) ? 'to' : 'rounds:'} ${room.target}, ${room.roundLength}, ${room.category}).`);
             socket.emit('roomCreated', { roomCode });
         }));
 
@@ -513,7 +562,7 @@ export default function registerHotMicNamespace(HNS) {
                     avatar: cleanAvatar,
                     id: socket.id,
                     name: requestedName,
-                    team: teamForNewPlayer(people(room)),
+                    team: isTeamGame(room.gameType) ? teamForNewPlayer(people(room)) : null,
                     isCaster: false,
                     isPlayerHost: false,
                     isConnected: true,
@@ -536,13 +585,13 @@ export default function registerHotMicNamespace(HNS) {
         socket.on('switch_team', ({ roomCode } = {}) => {
             const room = activeHotMicRooms[roomCode];
             const player = room?.players[socket.id];
-            if (!room || room.gameState !== 'lobby' || !player || player.isCaster) return;
+            if (!room || room.gameState !== 'lobby' || !player || player.isCaster || !isTeamGame(room.gameType)) return;
             player.team = otherTeam(player.team);
             broadcast(roomCode);
         });
         socket.on('shuffle_teams', ({ roomCode } = {}) => {
             const room = activeHotMicRooms[roomCode];
-            if (!room || room.gameState !== 'lobby' || !canControl(room, socket)) return;
+            if (!room || room.gameState !== 'lobby' || !canControl(room, socket) || !isTeamGame(room.gameType)) return;
             const teams = shuffleTeams(people(room));
             people(room).forEach((p) => { if (teams[p.key]) p.team = teams[p.key]; });
             broadcast(roomCode);
@@ -552,8 +601,8 @@ export default function registerHotMicNamespace(HNS) {
         socket.on('startGame', ({ roomCode } = {}) => {
             const room = activeHotMicRooms[roomCode];
             if (!room || room.gameState !== 'lobby' || !canControl(room, socket)) return;
-            if (!canStart(people(room))) {
-                return socket.emit('joinError', 'Each team needs at least 2 players.');
+            if (!canStart(people(room), room.gameType)) {
+                return socket.emit('joinError', isTeamGame(room.gameType) ? 'Each team needs at least 2 players.' : `Hot Mic needs at least ${MIN_SOLO_PLAYERS} players.`);
             }
             newGame(room);
             room.gameState = 'rules';
@@ -569,13 +618,22 @@ export default function registerHotMicNamespace(HNS) {
             startRound(roomCode);
         });
 
-        // ---------- 🎤 The holder's team guessed it: pass the mic ----------
-        socket.on('got_it', ({ roomCode, passId } = {}) => {
+        // ---------- 🎤 Somebody guessed it: pass the mic ----------
+        // In the points game the holder says who guessed it (`guesserKey`): +200 to them, +100 to the holder.
+        socket.on('got_it', ({ roomCode, passId, guesserKey } = {}) => {
             const room = activeHotMicRooms[roomCode];
             const player = holderOf(room, socket, passId);
             if (!player) return;
+            let guesser = null;
+            if (room.gameType === 'points') {
+                guesser = byKey(room, guesserKey);
+                if (!guesser || !guesser.isConnected || guesser.key === player.key) return;
+                guesser.points = (guesser.points || 0) + POINTS.guess;
+                guesser.guessed = (guesser.guessed || 0) + 1;
+                player.points = (player.points || 0) + POINTS.describe;
+            }
             player.described = (player.described || 0) + 1;
-            passMic(roomCode, room);
+            passMic(roomCode, room, 'got', guesser?.key || null);
         });
 
         // ---------- A phrase the holder can't do: another one (the clock keeps running) ----------
@@ -606,7 +664,7 @@ export default function registerHotMicNamespace(HNS) {
             console.log(`[Hot Mic] Room ${roomCode}: ${room.isPaused ? 'paused' : 'back on'}.`);
             broadcast(roomCode);
             // The holder dropped out during the break: the mic moves on now
-            if (!room.isPaused && room.gameState === 'live' && !byKey(room, room.holderKey)?.isConnected) passMic(roomCode, room);
+            if (!room.isPaused && room.gameState === 'live' && !byKey(room, room.holderKey)?.isConnected) passMic(roomCode, room, 'away');
         });
 
         // ---------- Event: Another game with the same players ----------

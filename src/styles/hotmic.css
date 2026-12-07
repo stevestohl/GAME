@@ -17,6 +17,10 @@
 @keyframes hm-shake { 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
 .hm-pause-btn { display: inline-flex; border: 0; border-radius: 999px; padding: 0.2rem 0.45rem; background: rgba(255, 255, 255, 0.2); color: #fff; }
 
+/* ---------- ⚙️ Setup: how to play (teams, no teams, points), three buttons in a row ---------- */
+.hm-gametype { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
+.hm-gametype .btn { min-height: 48px; padding: 0.35rem 0.3rem; font-size: clamp(0.85rem, 3.8vw, 1rem); }
+
 /* ---------- 📱 The phone ---------- */
 .hm-myteam {
     display: inline-block;
@@ -63,6 +67,57 @@
 .hm-tempo.is-3 { animation: hm-pulse 0.21s ease-in-out infinite; color: var(--hm-live); }
 @keyframes hm-pulse { 50% { transform: scale(1.18); } }
 
+/* 🟧 Your turn: words in a glossy, square-cornered box (it replaced a mic picture, which looked like "talk into the
+   phone"). The same still gloss as the glossy buttons, in your team's colour (coral without teams); its glow beats
+   faster at each tempo, like the ticking. */
+.hm-turn-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    margin: 0 0 0.6rem;
+    padding: 0.65rem 0.9rem 0.7rem;
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    border-radius: 0.35rem;
+    color: #fff;
+    background-color: var(--hm-team, var(--hm-coral));
+    background-image:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.12) 48%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(0, 0, 0, 0.12));
+    text-shadow: 0 1px 2px rgba(20, 24, 56, 0.45);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.12), 0 4px 12px rgba(20, 24, 56, 0.25);
+    animation: hm-arrive 0.35s cubic-bezier(.2, 1.3, .5, 1);
+}
+.hm-turn-box-title { font-size: 1.55rem; font-weight: 900; line-height: 1.05; letter-spacing: 0.02em; text-transform: uppercase; }
+.hm-turn-box-text { font-size: 0.92rem; font-weight: 700; opacity: 0.95; }
+.hm-turn-box::after { content: ''; position: absolute; inset: -3px; border-radius: 0.5rem; box-shadow: 0 0 0 3px var(--hm-team, var(--hm-coral)); opacity: 0; pointer-events: none; }
+.hm-turn-box.is-1::after { animation: hm-glow 0.64s ease-out infinite; }
+.hm-turn-box.is-2::after { animation: hm-glow 0.4s ease-out infinite; }
+.hm-turn-box.is-3::after { animation: hm-glow 0.21s ease-out infinite; box-shadow: 0 0 0 3px var(--hm-live); }
+@keyframes hm-glow { from { opacity: 0.7; transform: scale(1); } to { opacity: 0; transform: scale(1.04, 1.12); } }
+
+/* 💰 The points game: a button for each player, "who got it?" */
+.hm-who { text-align: center; }
+.hm-who-title { font-weight: 900; color: var(--hm-ink); margin-bottom: 0.4rem; }
+.hm-who-title span { display: block; font-size: 0.78rem; font-weight: 700; color: #6a7194; }
+.hm-who-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+.hm-who-grid.is-many { grid-template-columns: 1fr 1fr 1fr; }
+.btn.hm-who-btn { display: flex; align-items: center; gap: 0.4rem; min-height: 52px; padding: 0.35rem 0.5rem; font-size: 1rem; text-align: start; }
+.btn.hm-who-btn span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hm-who-grid.is-many .btn.hm-who-btn { font-size: 0.85rem; gap: 0.25rem; padding: 0.3rem; }
+.hm-gain { display: inline-block; margin-top: 0.6rem; padding: 0.2rem 0.9rem; border-radius: 999px; background: #1f9d55; color: #fff; font-weight: 900; animation: hm-arrive 0.35s ease-out; }
+
+/* Without teams: everyone's place and score */
+.hm-standings { display: flex; flex-direction: column; gap: 0.25rem; text-align: start; }
+.hm-standing { display: flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.6rem; border-radius: 0.6rem; background: #f4f6fc; font-weight: 800; color: var(--hm-ink); }
+.hm-standing.is-me { box-shadow: inset 0 0 0 2px #3550c8; }
+.hm-standing.is-winner { background: #fff4d1; box-shadow: inset 0 0 0 2px var(--hm-gold); }
+.hm-standing-place { width: 1.2rem; color: #8a90b0; font-variant-numeric: tabular-nums; }
+.hm-standing-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hm-standing-tag { font-size: 0.68rem; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: #fff; background: var(--hm-coral); border-radius: 999px; padding: 0.05rem 0.45rem; }
+.hm-standing-score { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
 /* Someone else has it */
 .hm-holder {
     display: flex;
@@ -70,16 +125,17 @@
     gap: 0.6rem;
     padding: 0.5rem 0.7rem;
     border-radius: 0.9rem;
-    background: var(--hm-team-soft);
-    box-shadow: inset 0 0 0 2px var(--hm-team);
+    background: var(--hm-team-soft, #ffe3dd);
+    box-shadow: inset 0 0 0 2px var(--hm-team, var(--hm-coral));
     animation: hm-arrive 0.3s ease-out;
 }
-.hm-holder .hm-tempo { margin-left: auto; color: var(--hm-team); }
+.hm-holder .hm-tempo { margin-left: auto; color: var(--hm-team, var(--hm-coral)); }
 .hm-holder-name { font-weight: 900; color: var(--hm-ink); line-height: 1.15; }
 .hm-holder-team { font-size: 0.8rem; font-weight: 800; color: var(--hm-team); }
 .hm-callout { margin: 0.75rem 0; padding: 0.7rem; border-radius: 0.8rem; font-weight: 800; font-size: 1.05rem; }
 .hm-callout.is-guess { background: #fff1c2; color: #6b4a00; box-shadow: inset 0 0 0 2px var(--hm-gold); }
 .hm-callout.is-wait { background: #f1f3f9; color: #4b5480; }
+.hm-callout.is-next { background: #ffe3dd; color: #8a2414; box-shadow: inset 0 0 0 2px var(--hm-coral); }
 
 .hm-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .hm-score { display: flex; align-items: center; justify-content: space-between; padding: 0.45rem 0.8rem; border-radius: 0.8rem; background: var(--hm-team-soft); border-left: 6px solid var(--hm-team); font-weight: 900; }
@@ -87,6 +143,7 @@
 .hm-score-points { font-size: 1.5rem; color: var(--hm-ink); font-variant-numeric: tabular-nums; }
 .hm-score.is-winner { box-shadow: 0 0 0 3px var(--hm-gold); }
 .hm-point { display: inline-block; margin: 0.2rem 0 0.75rem; padding: 0.25rem 1rem; border-radius: 999px; background: var(--hm-team); color: #fff; font-weight: 900; font-size: 1.1rem; animation: hm-arrive 0.4s ease-out; }
+.hm-point.is-minus, .hm-tv-point.is-minus { background: var(--hm-live); }
 .hm-stats { font-size: 0.9rem; color: #4b5480; }
 
 /* ---------- 📺 The TV ---------- */
@@ -118,6 +175,51 @@
 .hm-tv-member.is-holder { background: var(--hm-team); color: #fff; box-shadow: 0 0 2vh color-mix(in srgb, var(--hm-team) 70%, transparent); }
 .hm-tv-member.is-away { opacity: 0.45; }
 
+/* Without teams: everyone along the bottom, best first */
+/* (the bottom margin keeps the last card clear of the room code in the corner) */
+.hm-tv-board { width: 100%; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(22vw, 300px), 1fr)); gap: 1.6vh 1.2vw; margin-top: 2vh; margin-bottom: max(2.4rem, 5vh); }
+.hm-tv-board.is-compact { margin-top: 2vh; }
+.hm-tv-board.is-many { grid-template-columns: repeat(auto-fill, minmax(min(18vw, 240px), 1fr)); }
+/* At the end: a list, best first (two columns for a big group) */
+.hm-tv-board.is-final { grid-template-columns: 1fr; max-width: 640px; margin-left: auto; margin-right: auto; gap: 0.8vh; }
+.hm-tv-board.is-final.is-many { grid-template-columns: 1fr 1fr; max-width: 1100px; }
+.hm-tv-player {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.7vw;
+    padding: 0.6vh 1vw 0.6vh 0.6vw;
+    border-radius: 1.6vh;
+    background: rgba(10, 12, 30, 0.5);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.12);
+    font-size: clamp(0.85rem, 2.3vh, 1.5rem);
+    font-weight: 800;
+    transition: box-shadow 0.3s, transform 0.3s;
+}
+.hm-tv-player.is-holder { background: var(--hm-coral); box-shadow: 0 0 3vh rgba(255, 107, 87, 0.6); transform: translateY(-0.5vh); }
+.hm-tv-player.is-next { box-shadow: inset 0 0 0 2px var(--hm-gold); }
+.hm-tv-player.is-winner { box-shadow: inset 0 0 0 3px var(--hm-gold), 0 0 3vh rgba(255, 194, 61, 0.5); }
+.hm-tv-player.is-away { opacity: 0.45; }
+.hm-tv-player-place { min-width: 1.4em; text-align: center; opacity: 0.7; font-variant-numeric: tabular-nums; }
+.hm-tv-player-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hm-tv-player-tag { position: absolute; left: 0.8vw; top: -1.1vh; font-size: 0.62em; font-weight: 900; text-transform: uppercase; letter-spacing: 0.05em; color: var(--hm-ink); background: var(--hm-gold); border-radius: 999px; padding: 0 0.55em; }
+.hm-tv-player-score { white-space: nowrap; font-variant-numeric: tabular-nums; animation: hm-tick 0.5s ease-out; }
+.hm-tv-player-gain {
+    position: absolute;
+    right: 0.6vw;
+    top: -1.2vh;
+    padding: 0 0.6em;
+    border-radius: 999px;
+    background: #1f9d55;
+    color: #fff;
+    font-size: 0.95em;
+    font-weight: 900;
+    animation: hm-gain 2.4s ease-out both;
+}
+@keyframes hm-gain { 0% { transform: translateY(1vh) scale(0.6); opacity: 0; } 12% { transform: none; opacity: 1; } 75% { opacity: 1; } 100% { transform: translateY(-1.5vh); opacity: 0; } }
+.hm-tv-gotit { padding: 0.5vh 2vw; border-radius: 999px; background: #1f9d55; font-size: clamp(1.1rem, 3.6vh, 2.6rem); font-weight: 900; box-shadow: 0 1vh 3vh rgba(0, 0, 0, 0.35); animation: hm-arrive 0.4s ease-out, hm-fade 0.6s ease-in 3s forwards; }
+@keyframes hm-fade { to { opacity: 0; transform: translateY(-1vh); } }
+
 /* The mic in the middle: it leans to whichever team has it, and its ring pulses faster at each tempo */
 .hm-tv-live { flex: 1 1 auto; min-height: 0; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; }
 .hm-tv-mic {
@@ -135,7 +237,8 @@
 .hm-tv-mic-pop { display: flex; width: 55%; height: 55%; animation: hm-arrive 0.35s ease-out; }
 .hm-tv-mic.lean-coral { transform: translateX(-10vw) rotate(-8deg); }
 .hm-tv-mic.lean-teal { transform: translateX(10vw) rotate(8deg); }
-.hm-tv-mic-icon { width: 100%; height: 100%; color: #fff; stroke-width: 1.6; }
+/* (.gt-line-icon too: its own 1.2em size, later in the bundle, used to win and left the mic tiny) */
+.gt-line-icon.hm-tv-mic-icon { width: 100%; height: 100%; color: #fff; stroke-width: 1.6; }
 .hm-tv-mic-ring { position: absolute; inset: -1vh; border-radius: 50%; box-shadow: 0 0 0 0.5vh var(--hm-team, var(--hm-coral)); opacity: 0; }
 .hm-tv-mic.is-1 .hm-tv-mic-ring { animation: hm-ring 0.64s ease-out infinite; }
 .hm-tv-mic.is-2 .hm-tv-mic-ring { animation: hm-ring 0.4s ease-out infinite; }
@@ -149,7 +252,7 @@
     padding: 0.8vh 2vw 0.8vh 0.8vh;
     border-radius: 999px;
     background: rgba(10, 12, 30, 0.5);
-    box-shadow: inset 0 0 0 3px var(--hm-team);
+    box-shadow: inset 0 0 0 3px var(--hm-team, var(--hm-coral));
     font-size: clamp(1.3rem, 4.4vh, 3.2rem);
     font-weight: 900;
     animation: hm-arrive 0.35s ease-out;
@@ -178,7 +281,7 @@
 /* How to play */
 .hm-tv-rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2vw; width: 100%; margin: 3vh 0 1vh; }
 .hm-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--hm-ink); text-align: center; animation: hm-arrive 0.5s ease-out both; }
-.hm-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
+.gt-line-icon.hm-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
 .hm-tv-rule-title { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; margin: 0.6vh 0; }
 .hm-tv-rule-text { font-size: clamp(0.85rem, 2.3vh, 1.5rem); font-weight: 600; line-height: 1.3; }
 .hm-tv-skip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 1.2rem; border: 0; border-radius: 0.5rem; background: #f8f9fa; color: var(--hm-ink); font-weight: 800; font-size: 0.9rem; }
@@ -187,9 +290,11 @@
 /* The winners */
 .hm-final { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1200px; margin: 0 auto; overflow: auto; }
 .hm-final-label { display: flex; align-items: center; gap: 1.5vw; font-size: clamp(1.8rem, 7vh, 4.5rem); font-weight: 900; color: var(--hm-team); text-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); animation: hm-arrive 0.5s ease-out; }
-.hm-final-trophy { width: 1em; height: 1em; color: var(--hm-gold); stroke-width: 1.8; }
+.gt-line-icon.hm-final-trophy { width: 1em; height: 1em; color: var(--hm-gold); stroke-width: 1.8; }
+.hm-final-label.is-solo { color: var(--hm-gold); }
 .hm-final-score { font-size: clamp(1.4rem, 5vh, 3.4rem); font-weight: 900; margin-top: 0.5vh; }
 .hm-final-names { display: flex; flex-wrap: wrap; justify-content: center; gap: 2vw; margin: 1.5vh 0; font-size: clamp(1.1rem, 3.4vh, 2.2rem); font-weight: 900; }
+.hm-final-note { margin-top: 0.5vh; font-size: clamp(0.85rem, 2vh, 1.3rem); font-weight: 700; opacity: 0.8; }
 .hm-final-stats { margin-top: 2vh; font-size: clamp(0.95rem, 2.4vh, 1.5rem); font-weight: 700; text-align: center; }
 .hm-final-stats strong { color: var(--hm-gold); }
 
@@ -200,5 +305,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .hm-tempo, .hm-tv-mic-ring, .hm-tv-buzz-word, .hm-buzz-icon, .hm-tv-buzzing::before { animation: none !important; }
+    .hm-tempo, .hm-tv-mic-ring, .hm-tv-buzz-word, .hm-buzz-icon, .hm-tv-buzzing::before, .hm-turn-box::after { animation: none !important; }
 }

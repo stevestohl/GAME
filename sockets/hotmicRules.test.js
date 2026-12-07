@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
     roundDuration, tempoTimes, teamForNewPlayer, shuffleTeams, canStart, nextHolder, scoreBuzz, winnerOf,
     newDeck, drawWord, otherTeam, ROUND_LENGTHS, TARGET_OPTIONS, CATEGORY_IDS, isTarget, isRoundLength, isCategory,
+    GAME_TYPES, isGameType, isTeamGame, POINTS, nextInCircle, isGameOver, standings, soloWinners,
 } from './hotmicRules.js';
 import { WORDS, CATEGORIES, wordsFor } from './hotmicWords.js';
 
@@ -25,6 +26,9 @@ test('settings are checked', () => {
     assert.ok(isRoundLength('short') && !isRoundLength('toString') && !isRoundLength('forever'));
     assert.ok(isCategory('food') && isCategory('everything') && !isCategory('rude'));
     assert.deepEqual(TARGET_OPTIONS, [3, 5, 7, 10]);
+    assert.deepEqual(GAME_TYPES, ['teams', 'solo', 'points']);
+    assert.ok(isGameType('points') && isGameType('solo') && !isGameType('constructor') && !isGameType(undefined));
+    assert.ok(isTeamGame('teams') && !isTeamGame('solo') && !isTeamGame('points'));
 });
 
 test('a round lasts somewhere in its range, and speeds up halfway and at 80%', () => {
@@ -114,4 +118,87 @@ test('phrases come off a shuffled deck with no repeats until it runs out', () =>
     const again = drawWord(deck, 'food');
     assert.ok(WORDS.food.includes(again.word));
     assert.equal(again.deck.length, WORDS.food.length - 1);
+});
+
+// ---------- Without teams ----------
+const S = (key, joinOrder, extra = {}) => ({ key, joinOrder, isConnected: true, team: null, ...extra });
+
+test('without teams it takes three players here to start', () => {
+    const two = [S('a', 0), S('b', 1)];
+    assert.ok(!canStart(two, 'solo') && !canStart(two, 'points'));
+    const three = [...two, S('c', 2)];
+    assert.ok(canStart(three, 'solo') && canStart(three, 'points'));
+    // ...and nobody needs a team (the teams game still does)
+    assert.ok(!canStart(three, 'teams'));
+    assert.ok(!canStart([...two, S('c', 2, { isConnected: false })], 'points'));
+});
+
+test('without teams the mic goes round everyone in join order, skipping anyone who has dropped out', () => {
+    const players = [S('c', 2), S('a', 0), S('d', 3, { isConnected: false }), S('b', 1)];
+    assert.equal(nextInCircle(players).key, 'a');
+    assert.equal(nextInCircle(players, null).key, 'a');
+    assert.equal(nextInCircle(players, 'a').key, 'b');
+    assert.equal(nextInCircle(players, 'b').key, 'c');
+    assert.equal(nextInCircle(players, 'c').key, 'a');   // d has dropped out
+    // The holder who just dropped out still has a place in the circle
+    assert.equal(nextInCircle(players, 'd').key, 'a');
+    // Somebody we don't know: start from the top
+    assert.equal(nextInCircle(players, 'zz').key, 'a');
+    // Alone in the room, you keep it; nobody here, nobody gets it
+    assert.equal(nextInCircle([S('a', 0), S('b', 1, { isConnected: false })], 'a').key, 'a');
+    assert.equal(nextInCircle([S('a', 0, { isConnected: false })], 'a'), null);
+    assert.equal(nextInCircle([], null), null);
+});
+
+test('the points game: +200 for guessing it, +100 for describing it, -100 for getting caught', () => {
+    assert.deepEqual(POINTS, { guess: 200, describe: 100, caught: -100 });
+});
+
+test('teams play to the target; without teams the target is the number of rounds', () => {
+    assert.ok(!isGameOver('teams', { scores: { coral: 4, teal: 2 }, target: 5, round: 9 }));
+    assert.ok(isGameOver('teams', { scores: { coral: 4, teal: 5 }, target: 5, round: 9 }));
+    assert.ok(!isGameOver('solo', { scores: { coral: 0, teal: 0 }, target: 5, round: 4 }));
+    assert.ok(isGameOver('solo', { target: 5, round: 5 }));
+    assert.ok(isGameOver('points', { target: 3, round: 3 }));
+    assert.ok(!isGameOver('points', { target: 3, round: 2 }));
+});
+
+test('points standings: most points first, level scores share a place (and a win)', () => {
+    const players = [
+        S('a', 0, { points: 300 }),
+        S('b', 1, { points: -100, caught: 1 }),
+        S('c', 2, { points: 500 }),
+        S('d', 3, { points: 300 }),
+        S('e', 4, { points: 0 }),
+        // dropped out without ever playing: not in the standings
+        S('gone', 5, { isConnected: false }),
+        // dropped out after scoring: still counts
+        S('left', 6, { isConnected: false, points: 100, guessed: 1 }),
+    ];
+    assert.deepEqual(standings(players, 'points'), [
+        { key: 'c', place: 1 }, { key: 'a', place: 2 }, { key: 'd', place: 2 },
+        { key: 'left', place: 4 }, { key: 'e', place: 5 }, { key: 'b', place: 6 },
+    ]);
+    assert.deepEqual(soloWinners(players, 'points'), ['c']);
+    // A tie at the top
+    const tied = [S('a', 0, { points: 400 }), S('b', 1, { points: 400 }), S('c', 2, { points: -100 })];
+    assert.deepEqual(soloWinners(tied, 'points'), ['a', 'b']);
+    // Nobody scored at all: everyone shares it
+    assert.deepEqual(soloWinners([S('a', 0), S('b', 1), S('c', 2)], 'points'), ['a', 'b', 'c']);
+});
+
+test('no-teams standings: fewest catches, then most phrases got across; still level is a shared place', () => {
+    const players = [
+        S('a', 0, { caught: 1, described: 9 }),
+        S('b', 1, { caught: 0, described: 2 }),
+        S('c', 2, { caught: 0, described: 5 }),
+        S('d', 3, { caught: 2, described: 1 }),
+        S('e', 4, { caught: 0, described: 5 }),
+    ];
+    assert.deepEqual(standings(players, 'solo'), [
+        { key: 'c', place: 1 }, { key: 'e', place: 1 }, { key: 'b', place: 3 }, { key: 'a', place: 4 }, { key: 'd', place: 5 },
+    ]);
+    assert.deepEqual(soloWinners(players, 'solo'), ['c', 'e']);
+    // Points don't count in this game
+    assert.deepEqual(soloWinners([S('a', 0, { points: 900, caught: 1 }), S('b', 1)], 'solo'), ['b']);
 });

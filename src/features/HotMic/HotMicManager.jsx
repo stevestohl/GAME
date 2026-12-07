@@ -18,13 +18,14 @@ import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/Co
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { RulesTV, IntroTV, LiveTV, BuzzTV, FinalTV, finalLine } from './HotMicTV.jsx';
 import HotMicPlayer from './HotMicPlayer.jsx';
-import { startTicking, playBuzzer, playPass } from './hotMicSound.js';
-import { rulesNarration, TEAM_INFO } from './hotMicShared.js';
+import { startTicking, playBuzzer, playPass, playRegister } from './hotMicSound.js';
+import { rulesNarration, TEAM_INFO, isTeamGame } from './hotMicShared.js';
 import '../../styles/hotmic.css';
 
 /**
  * 🎤 Hot Mic. One address, two jobs:
- *   role=caster -> the TV (this component): the mic ticking between the teams, the buzz, the scores
+ *   role=caster -> the TV (this component): the mic ticking between the teams (or round everyone), the register's
+ *                  ka-ching for each right answer, the buzz, the scores
  *   role=guest  -> a player's phone (HotMicPlayer), on a TV game or a just-phones one
  */
 export default function HotMicManager() {
@@ -49,6 +50,11 @@ export default function HotMicManager() {
 const lobbyTrack = lobbyTrackFor('hotmic');
 // The narrator's lines: the same words every game, so they're saved and reused
 const scoresLine = (team) => `${TEAM_INFO[team].name} scores!`;
+// Who got caught, without teams
+const caughtLine = (room) => {
+    const name = room.lastBuzz?.holderName || 'Someone';
+    return room.gameType === 'points' ? `${name} loses a hundred points!` : `${name} got caught!`;
+};
 
 function HotMicTV({ roomCode, casterName }) {
     const navigate = useNavigate();
@@ -94,13 +100,17 @@ function HotMicTV({ roomCode, casterName }) {
         return () => { ticking.current?.stop(); ticking.current = null; };
     }, [isLive]);
     useEffect(() => { ticking.current?.setTempo(room?.tempo || 1); }, [room?.tempo]);
-    // A swish each time it changes hands
-    const passId = room?.passId;
-    const lastPass = useRef(passId);
+    // 💰 Each right answer rings the register as the mic moves on (a swish if the holder dropped out instead). A new
+    // phrase from Skip doesn't change hands, so it makes no sound.
+    const passKey = room?.lastPass?.id || null;
+    const heardPass = useRef(passKey);
     useEffect(() => {
-        if (gameState === 'live' && lastPass.current && passId !== lastPass.current && room?.passes) playPass();
-        lastPass.current = passId;
-    }, [passId]);
+        if (gameState === 'live' && passKey && passKey !== heardPass.current) {
+            if (room.lastPass.kind === 'got') playRegister();
+            else playPass();
+        }
+        heardPass.current = passKey;
+    }, [passKey]);
 
     const finalePhase = useFinale(gameState === 'final');
 
@@ -115,7 +125,8 @@ function HotMicTV({ roomCode, casterName }) {
         if (voiceMoment.startsWith('buzz-')) {
             playBuzzer();
             if (isPaused) return undefined;
-            const timer = setTimeout(() => speak(scoresLine(room.lastBuzz.scorer), code), 1200);
+            const line = room.lastBuzz.scorer ? scoresLine(room.lastBuzz.scorer) : caughtLine(room);
+            const timer = setTimeout(() => speak(line, code), 1200);
             return () => clearTimeout(timer);
         }
         if (isPaused) return undefined;
@@ -132,11 +143,13 @@ function HotMicTV({ roomCode, casterName }) {
     // Fetch the rules and the lines that come up every game while everyone's still joining
     const lobbyRoomCode = room?.roomCode;
     const target = room?.target;
+    const gameType = room?.gameType;
     useEffect(() => {
         if (!lobbyRoomCode || !target) return;
         const rounds = Array.from({ length: 6 }, (_, i) => `Round ${i + 1}!`);
-        preloadVoice([...rulesNarration(target), scoresLine('coral'), scoresLine('teal'), ...rounds], lobbyRoomCode);
-    }, [lobbyRoomCode, target]);
+        const teamLines = isTeamGame(room) ? [scoresLine('coral'), scoresLine('teal')] : [];
+        preloadVoice([...rulesNarration(gameType, target), ...teamLines, ...rounds], lobbyRoomCode);
+    }, [lobbyRoomCode, target, gameType]);
 
     // 🔇 After a page refresh the browser mutes us until someone taps the screen
     const [isSoundLocked, setIsSoundLocked] = useState(false);
