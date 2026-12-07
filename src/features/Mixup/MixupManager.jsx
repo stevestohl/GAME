@@ -19,7 +19,7 @@ import CouchCastLobby from '../CouchCast/CouchCastLobby.jsx';
 import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import CouchCastScoreboardTV from '../CouchCast/CouchCastScoreboardTV.jsx';
 import GameOverActions from '../Menu/GameOverActions.jsx';
-import { MixupRulesTV, RoundIntroTV, MemeTV, DrawTV, MatchTV, NobodyTV, MIXUP_RULES_NARRATION, ROUND_LOOKS, roundKicker, nobodyLine } from './MixupScreensTV.jsx';
+import { MixupRulesTV, RoundIntroTV, MemeTV, DrawTV, MatchTV, TriviaTV, NobodyTV, MIXUP_RULES_NARRATION, ROUND_LOOKS, RINGS, roundKicker, nobodyLine } from './MixupScreensTV.jsx';
 import MixupPlayer from './MixupPlayer.jsx';
 import { DodgeballCredits } from './Dodgeball.jsx';
 import { usePlayerSounds, useTvChime } from '../../playerSounds.js';
@@ -59,10 +59,14 @@ const introLine = (room) => {
     const opening = kicker === 'Final round!' ? 'Final round!' : `${ring}Round ${room.currentRound}.`;
     if (round.type === 'meme') return `${opening} Meme time! Write the funniest caption you can.`;
     if (round.type === 'draw') return `${opening} Time to draw! ${round.drawerName}, you're drawing. Everyone else, get guessing!`;
+    if (round.type === 'trivia') return `${opening} Trivia time! Tap the right answer on your phone.`;
     return `${opening} Threefold! Match as many people as you can.${round.judgeName ? ` ${round.judgeName}, you're the judge.` : ''}`;
 };
 
 const VOICE_LIST_REVIEW = "Here's a review of the lists!";
+
+// "Ann", "Ann and Bo", "Ann, Bo and Cy"
+const joinNames = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);
 
 const lobbyTrack = lobbyTrackFor('mixup');
 
@@ -129,6 +133,8 @@ function MixupTV({ roomCode, casterName }) {
     else if (gameState === 'match_write' && room.round?.topic) voiceMoment = `match-${n}`;
     else if (gameState === 'match_review') voiceMoment = `match-judge-${n}`;
     else if (gameState === 'match_compare') voiceMoment = `list-review-${n}`;
+    else if (gameState === 'trivia_question' && room.round?.question) voiceMoment = `trivia-${n}`;
+    else if (gameState === 'trivia_reveal' && room.round?.correctAnswer) voiceMoment = `trivia-answer-${n}`;
     else if (gameState === 'scoreboard') voiceMoment = room.isGameOver ? 'game-over' : `scores-${n}`;
 
     // A round's title card and the scores are on screen only a few seconds, and their lines can run a little longer
@@ -153,7 +159,7 @@ function MixupTV({ roomCode, casterName }) {
             const winners = (round.captions || []).filter((c) => (round.winnerIds || []).includes(c.id));
             if (round.greatMinds) speak([`Great minds think alike! Double points for ${winners.map((w) => w.name).join(' and ')}!`, winners[0].text], code);
             else if (winners.length === 1) speak([`The funniest caption goes to ${winners[0].name}.`, winners[0].text], code);
-            else if (winners.length > 1) speak(`It's a tie! ${winners.map((w) => w.name).join(' and ')} both score.`, code);
+            else if (winners.length > 1) speak(`It's a tie! ${joinNames(winners.map((w) => w.name))} ${winners.length === 2 ? 'both' : 'all'} score.`, code);
             else speak((round.captions || []).length ? 'Nobody voted that time!' : 'Nobody wrote a caption that time!', code);
         } else if (voiceMoment.startsWith('draw-results')) {
             speak(round.guessedBy ? `${round.guessedBy} got it! It was ${round.word}.` : `Time's up! It was ${round.word}.`, code);
@@ -161,6 +167,15 @@ function MixupTV({ roomCode, casterName }) {
             speak(`${round.judgeName}, you're the judge! Check the matches on your phone.`, code);
         } else if (voiceMoment.startsWith('match')) {
             speak(`The list is: ${round.topic}.`, code);
+        } else if (voiceMoment.startsWith('trivia-answer')) {
+            // The answer, and who got it (everyone who did scores)
+            const right = Object.values(room.players).filter((p) => !p.isCaster && p.triviaCorrect).map((p) => p.name);
+            const who = !right.length ? 'Nobody got that one!'
+                : right.length === Object.values(room.players).filter((p) => !p.isCaster && p.isConnected).length ? 'Everybody got it!'
+                    : right.length <= 3 ? `${joinNames(right)} got it!` : `${right.length} of you got it!`;
+            speak([`The answer is: ${round.correctAnswer}.`, who], code);
+        } else if (voiceMoment.startsWith('trivia')) {
+            speak(round.question.text, code);
         } else if (voiceMoment.startsWith('list-review')) {
             speak(VOICE_LIST_REVIEW, code);
         } else if (voiceMoment === 'game-over') {
@@ -191,9 +206,10 @@ function MixupTV({ roomCode, casterName }) {
         if (gameState === 'meme_results' && (round?.winnerIds || []).length > 0) playClownWin();
         else if (gameState === 'draw_results' && round?.guessedBy) playClownWin();
         else if (gameState === 'match_results' && someoneScored) playClownWin();
+        else if (gameState === 'trivia_reveal' && someoneScored) playClownWin();
     }, [gameState, n]);
     // ...and a slide whistle when the clock runs out
-    const isClockRunning = ['meme_write', 'meme_vote', 'draw', 'match_write'].includes(gameState) && !!room?.endTime;
+    const isClockRunning = ['meme_write', 'meme_vote', 'draw', 'match_write', 'trivia_question'].includes(gameState) && !!room?.endTime;
     const clockEnds = room?.endTime;
     useEffect(() => {
         if (!isClockRunning) return undefined;
@@ -206,7 +222,7 @@ function MixupTV({ roomCode, casterName }) {
     // ⏳ Timer music while people are writing, voting, drawing or answering
     // 📋 Then the judging music under Threefold's review of the lists, one track from the judge's turn to the results (no hurry-up tick)
     const isListReview = ['match_review', 'match_compare', 'match_results'].includes(gameState);
-    const isTimerPhase = isListReview || ['meme_write', 'meme_vote', 'draw', 'match_write'].includes(gameState);
+    const isTimerPhase = isListReview || ['meme_write', 'meme_vote', 'draw', 'match_write', 'trivia_question'].includes(gameState);
     useTimerMusic(isTimerPhase && !room?.isPaused, {
         endTime: isListReview ? null : room?.endTime,
         key: isListReview ? `list-review-${n}` : `${gameState}-${n}`,
@@ -291,10 +307,13 @@ function MixupTV({ roomCode, casterName }) {
             case 'match_compare':
             case 'match_results':
                 return <MatchTV room={room} />;
+            case 'trivia_question':
+            case 'trivia_reveal':
+                return <TriviaTV room={room} />;
             case 'scoreboard': {
                 // Rounds come in blocks of each type: work out what's next from the round number
-                const each = room.totalRounds / 3;
-                const nextLook = ROUND_LOOKS[['meme', 'draw', 'match'][Math.floor(room.currentRound / each)]];
+                const each = room.totalRounds / RINGS.length;
+                const nextLook = ROUND_LOOKS[RINGS[Math.floor(room.currentRound / each)]];
                 return (
                     <CouchCastScoreboardTV
                         players={playersArray}

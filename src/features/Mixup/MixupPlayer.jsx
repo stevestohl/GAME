@@ -6,7 +6,7 @@ import { mixupSocket as socket } from '../../socket.js';
 import { playChime } from '../../chime.js';
 import { useSetBackgroundTheme, mixupTheme } from '../Menu/backgroundTheme.js';
 import { DrawingPad, DrawingView } from './DrawingCanvas.jsx';
-import { MemeImage, ROUND_LOOKS, useCountdown, roundKicker } from './MixupScreensTV.jsx';
+import { MemeImage, ROUND_LOOKS, RINGS, useCountdown, roundKicker } from './MixupScreensTV.jsx';
 import Dodgeball from './Dodgeball.jsx';
 import CouchCastScoreboard, { preloadBurglar } from '../CouchCast/CouchCastScoreboard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
@@ -17,8 +17,11 @@ import { getMyAvatar } from '../../avatars.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 
+const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
+
 /**
- * 📱 Temple Mix Up on a player's phone: write captions, vote, draw or guess, match the group's answers.
+ * 📱 Temple Mix Up on a player's phone: write captions, vote, draw or guess, answer the trivia
+ * (and match the group's answers, in Threefold, which is parked for now).
  * The TV shows everything big; the phone is the controller.
  */
 export default function MixupPlayer({ roomCode, playerName }) {
@@ -33,6 +36,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
     const [guessFeedback, setGuessFeedback] = useState(null);   // 'wrong' | 'right'
     const [myGuesses, setMyGuesses] = useState([]);
     const [isSwapping, setIsSwapping] = useState(false);   // 🔄 waiting for a new word to draw
+    const [triviaPick, setTriviaPick] = useState(null);    // ❓ the answer this phone tapped
     const lastRound = useRef(null);
 
     useSetBackgroundTheme(mixupTheme());
@@ -93,8 +97,13 @@ export default function MixupPlayer({ roomCode, playerName }) {
         setGuess('');
         setGuessFeedback(null);
         setMyGuesses([]);
+        setTriviaPick(null);
         setMine({});
     }, [roundKey]);
+
+    // ❓ The question's up: a chime, so nobody misses it (same as Trivia Cast's phones)
+    const isTriviaQuestion = room?.gameState === 'trivia_question';
+    useEffect(() => { if (isTriviaQuestion) playChime(); }, [isTriviaQuestion, room?.currentRound]);
 
     const timeLeft = useCountdown(room?.endTime);
 
@@ -160,7 +169,7 @@ export default function MixupPlayer({ roomCode, playerName }) {
             return (
                 <Frame title="How to Play">
                     <div className="mx-phone-rules text-start">
-                        {['meme', 'draw', 'match'].map((type) => (
+                        {RINGS.map((type) => (
                             <div key={type} className="mb-2"><span className="me-2">{ROUND_LOOKS[type].icon}</span><strong>{ROUND_LOOKS[type].title}</strong> {ROUND_LOOKS[type].blurb}</div>
                         ))}
                     </div>
@@ -376,6 +385,65 @@ export default function MixupPlayer({ roomCode, playerName }) {
                 </Frame>
             );
         }
+
+        // ===================== QUIZ IT (TRIVIA) =====================
+        case 'trivia_question': {
+            const pick = triviaPick || mine.triviaPick;
+            const question = round.question || {};
+            if (me.hasSubmitted || pick) {
+                return (
+                    <Frame title={roundTitle} right={clock}>
+                        <div className="mx-phone-intro-icon">🔒</div>
+                        <h3 className="fw-bold mb-2">Answer locked in!</h3>
+                        {pick && <p className="fs-5 fw-semibold text-primary mb-2">{pick}</p>}
+                        <p className="text-muted mb-0">Waiting for everyone else...</p>
+                    </Frame>
+                );
+            }
+            return (
+                <Frame title={roundTitle} right={clock}>
+                    <div className="fw-bold text-dark text-start mb-3">{question.text}</div>
+                    <div className="d-flex flex-column gap-2">
+                        {(question.options || []).map((option, i) => (
+                            <button
+                                key={option}
+                                type="button"
+                                className={`tc-answer-btn tc-answer-${i % 4}`}
+                                onClick={() => {
+                                    if (triviaPick) return;   // one answer per question
+                                    setTriviaPick(option);
+                                    socket.emit('submit_trivia', { roomCode, answer: option });
+                                }}
+                            >
+                                <span className="tc-answer-letter">{LETTERS[i]}</span>
+                                <span>{option}</span>
+                            </button>
+                        ))}
+                    </div>
+                </Frame>
+            );
+        }
+        case 'trivia_reveal':
+            return (
+                <Frame title={roundTitle}>
+                    {me.triviaCorrect ? (
+                        <>
+                            <div className="mx-phone-intro-icon">✅</div>
+                            <h3 className="fw-bold text-success mb-1">Correct!</h3>
+                            <p className="fs-4 fw-bold text-success mb-2">+{round.pointsPerAnswer} points</p>
+                        </>
+                    ) : (
+                        <>
+                            <div className="mx-phone-intro-icon">{me.triviaAnswer ? '❌' : <ClockIcon className="gt-icon-big" />}</div>
+                            <h3 className="fw-bold text-danger mb-2">{me.triviaAnswer ? 'Not quite!' : "Time's up!"}</h3>
+                        </>
+                    )}
+                    <div className="p-2 bg-light rounded border">
+                        <div className="small text-muted text-uppercase fw-bold">The answer</div>
+                        <div className="fw-bold text-dark fs-5">{round.correctAnswer}</div>
+                    </div>
+                </Frame>
+            );
 
         case 'nobody':
             return (

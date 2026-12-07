@@ -56,18 +56,18 @@ export default function MixupSetup() {
                                     </div>
                                     <div className="small text-secondary lh-sm">
                                         Three games under one big tent: caption a meme and vote for the funniest, draw something
-                                        for everyone to guess, then match your friends' answers in Threefold. Cast one extra device to the TV as the main screen.
+                                        for everyone to guess, then a round of trivia. Cast one extra device to the TV as the main screen.
                                     </div>
                                 </Col>
                             </Row>
                         </Card.Body>
                     </Card>
 
-                    {/* How many rounds and how hard to draw, side by side: each opens the phone's own picker */}
+                    {/* How many rounds and how hard (the drawings and the trivia), side by side: each opens the phone's own picker */}
                     <div className="gt-picker-row mt-3">
                         <PickerPill label="Rounds" value={totalRounds} options={numberOptions(MIXUP_ROUND_OPTIONS)} onChange={setTotalRounds} disabled={isCreatingRoom} />
                         <PickerPill
-                            label="Drawing level"
+                            label="Level"
                             value={level}
                             options={LEVEL_OPTIONS.map(({ id, label }) => ({ value: id, label }))}
                             onChange={setLevel}
@@ -76,7 +76,7 @@ export default function MixupSetup() {
                     </div>
 
                     <p className="small text-muted text-center mt-2 mb-3">
-                        • {each} meme rounds &nbsp;• {each} drawing &nbsp;• {each} Threefold
+                        • {each} meme rounds &nbsp;• {each} drawing &nbsp;• {each} trivia
                     </p>
 
                     {/* The decks: tap one to start */}

@@ -274,8 +274,9 @@ export function TriviaCastRulesTV({ roomCode }) {
  * ❔ Question screen (TV). Shows the question and four answers with a countdown.
  * When `correctAnswer` is given (the reveal), the right answer lights up green and
  * the screen lists who got it.
+ * `heading`: what the header says (3 Ring Circus's trivia act uses this screen too, with its own).
  */
-export function TriviaCastQuestionTV({ room }) {
+export function TriviaCastQuestionTV({ room, heading }) {
     const timeLeft = useCountdown(room.endTime);
     const { question, correctAnswer } = room;
     const isReveal = !!correctAnswer;
@@ -307,7 +308,7 @@ export function TriviaCastQuestionTV({ room }) {
             <div className="d-flex flex-column h-100 px-3 pb-4 w-100" style={{ maxWidth: '1100px' }}>
 
                 <h2 className="fullscreen-gameplay-header mb-0">
-                    Question {room.currentRound} of {room.totalRounds}
+                    {heading || `Question ${room.currentRound} of ${room.totalRounds}`}
                     {question.category && <span className="tc-category">{question.category}</span>}
                 </h2>
 

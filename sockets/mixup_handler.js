@@ -1,26 +1,28 @@
-// 🎪 Temple Mix Up: a TV game in three blocks of rounds.
+// 🎪 Temple Mix Up (3 Ring Circus): a TV game in three blocks of rounds, one ring each.
 //   1. Memes:      the TV shows a blank meme, everyone writes a caption on their phone,
 //                  then everyone votes for the funniest (not their own). Most votes wins; ties all win.
 //   2. Draw It: one player draws on their phone, the TV shows it live, everyone else
 //                  types guesses. The first right guess wins (and the drawer scores too).
-//   3. Threefold:  the list topics from List Cast. Everyone writes up to three answers, and scores for every
-//                  other player who wrote the same thing (Listography's Threefold card, with no vote).
-//                  The answers are matched up automatically, then one player (the judge, taking turns)
-//                  checks the matches on their phone: joining answers the computer missed, splitting ones it got wrong.
-//                  No clock on the judge: they take as long as they need (the room waits for them).
-// 9, 12 or 15 rounds: an equal number of each, played in blocks (all memes, then Draw It, then Threefold).
+//   3. Quiz It:    a trivia question from Trivia Cast's decks on the TV, four answers to tap on the phones.
+//                  Everyone who gets it right scores. One question a round.
+// 9, 12 or 15 rounds: an equal number of each, played in blocks (all memes, then Draw It, then trivia).
 // Memes are our own drawings (db/memeArt.js) and pictures admins add; drawing prompts are in MongoDB. Both cycle
 // (least-used first) so they don't repeat until every one has been played. Room codes start with "M".
+//
+// 🅿️ Threefold ('match': List Cast's topics, everyone writes three answers, a judge checks the matches) used to be
+// ring three. It isn't finished, so it's out of the line-up (ROUND_TYPES) but its code is all still here, keyed on
+// round.type 'match' and the match_* states: put 'match' back in ROUND_TYPES (and on the screens' RINGS) to bring it back.
 //
 // Round flow:  intro (the round's title card)
 //   meme:       meme_write -> meme_vote -> meme_results
 //   pictionary: draw -> draw_results
-//   threefold:  match_write -> match_review (the judge) -> match_compare -> match_results
+//   trivia:     trivia_question -> trivia_reveal
+//   threefold:  match_write -> match_review (the judge) -> match_compare -> match_results   (parked)
 // then scoreboard -> the next round's intro (or the final standings).
 import { newDodge, dodgeThrow, dodgeResult, dodgePlayerGone } from "./dodgeballGame.js";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
-import { normalizeLevel } from "../db/drawCards.js";
+import { normalizeLevel, drawTriviaQuestions } from "../db/drawCards.js";
 import { drawListCategories } from "../db/listCategories.js";
 import { findGame } from "../db/gameCatalog.js";
 import { pickMemes, pickPictionaryPrompts, markMemeUsed, markPromptUsed } from "../db/drawMixup.js";
@@ -36,7 +38,8 @@ export const getMixupRoom = (roomCode) => activeMixupRooms[roomCode] || null;
 // A multiple of 3 (the same number of each of the three games), 3 to 48. Content repeats if a deck runs short.
 export const ROUND_OPTIONS = Array.from({ length: 16 }, (_, i) => (i + 1) * 3);
 const MIN_PLAYERS = 3;
-const ROUND_TYPES = ['meme', 'draw', 'match'];
+// The three rings, in the order they're played. ('match', Threefold, is parked: see the top of the file.)
+const ROUND_TYPES = ['meme', 'draw', 'trivia'];
 
 const SECOND = 1000;
 const INTRO_TIME = 5 * SECOND;          // the round's title card
@@ -50,6 +53,8 @@ const MAX_WORD_SWAPS = 3;             // ...this many times a round
 const JUDGE_GONE_TIME = 30 * SECOND;    // the judge's phone dropped out (or locked): time to come back, then the matches stand
 const MATCH_COMPARE_TIME = 9 * SECOND;  // the answers light up one after another
 const MATCH_RESULTS_TIME = 8 * SECOND;
+const TRIVIA_QUESTION_TIME = 25 * SECOND;   // the same clock as Trivia Cast
+const TRIVIA_REVEAL_TIME = 8 * SECOND;      // the right answer on screen, and who got it
 const SCOREBOARD_TIME = 7 * SECOND;
 const NOBODY_TIME = 6 * SECOND;         // "Awww... is it just me here?"
 const GRACE = 1500;                     // a last-second tap still counts
@@ -58,6 +63,7 @@ const MEME_WIN_POINTS = 100;            // every caption tied for the most votes
 const DRAW_GUESS_POINTS = 100;          // the first right guess
 const DRAW_DRAWER_POINTS = 50;          // the drawer, when someone guesses it
 const MATCH_POINTS = 50;                // for every other player who wrote your answer
+const TRIVIA_POINTS = 100;              // every right answer (the same as Trivia Cast)
 
 const MAX_CAPTION = 120;
 const MAX_GUESS = 40;
@@ -158,6 +164,7 @@ const getSafeRoom = (room) => {
     if (!room) return null;
     const state = room.gameState;
     const round = room.round;
+    const isTriviaOut = round?.type === 'trivia' && (state === 'trivia_reveal' || state === 'scoreboard');
 
     const players = {};
     Object.values(room.players).forEach((p) => {
@@ -175,6 +182,8 @@ const getSafeRoom = (room) => {
             hasSubmitted: !!p.hasSubmitted,   // caption written / answers locked in
             itemCount: (p.matchList || []).filter(Boolean).length,
             hasVoted: !!p.hasVoted,
+            // ❓ Trivia: what each player picked, and whether it was right, only once the answer's out
+            ...(isTriviaOut ? { triviaAnswer: p.triviaAnswer || null, triviaCorrect: !!p.triviaCorrect } : {}),
         };
     });
 
@@ -212,6 +221,12 @@ const getSafeRoom = (room) => {
                 roundView.judgeAway = !!round.judgeAway;
             }
             if (state === 'match_compare' || state === 'match_results' || state === 'scoreboard') roundView.board = round.board;
+        }
+        // ❓ The question and its answers in one shuffled order for everyone; the right one only at the reveal
+        if (round.type === 'trivia' && state !== 'intro' && round.question) {
+            roundView.question = { text: round.question.question, category: round.question.category || null, options: round.options || [] };
+            roundView.pointsPerAnswer = TRIVIA_POINTS;
+            if (isTriviaOut) roundView.correctAnswer = round.correctAnswer;
         }
     }
 
@@ -313,7 +328,7 @@ export default function registerMixupNamespace(MNS) {
 
     // While paused, the phones can't answer, vote, draw or guess (they show "Paused" anyway)
     const HELD_WHILE_PAUSED = new Set(['submit_caption', 'submit_vote', 'draw_points', 'draw_clear', 'submit_guess', 'swap_word',
-        'update_answers', 'submit_answers', 'review_move', 'review_reset', 'review_done']);
+        'update_answers', 'submit_answers', 'review_move', 'review_reset', 'review_done', 'submit_trivia']);
 
     const activePlayers = (room) => Object.values(room.players).filter((p) => !p.isCaster && p.isConnected);
     const playerCount = (room) => activePlayers(room).length;
@@ -328,24 +343,30 @@ export default function registerMixupNamespace(MNS) {
             myCaptionId: round.type === 'meme' ? (round.captions || []).find((c) => c.playerId === player.id)?.id || null : null,
             vote: player.vote || null,
             matchList: player.matchList || [],
+            triviaPick: round.type === 'trivia' ? player.triviaAnswer || null : null,
             drawWord: round.type === 'draw' && round.drawerId === player.id && room.gameState === 'draw' ? round.prompt.text : null,
         });
     };
 
     // --- Plan the whole game: the right number of each round type, in blocks ---
     const planGame = async (room) => {
-        const each = room.totalRounds / 3;
-        const [memes, prompts, topics] = await Promise.all([
+        const each = room.totalRounds / ROUND_TYPES.length;
+        const has = (type) => ROUND_TYPES.includes(type);
+        const [memes, prompts, questions, topics] = await Promise.all([
             pickMemes(each, room.expansion),
             pickPictionaryPrompts(each, room.level, room.expansion),
-            drawListCategories(room.expansion, each),
+            // ❓ Trivia Cast's questions: the same level as the drawings (a deck it doesn't have, like Holiday, borrows from core)
+            has('trivia') ? drawTriviaQuestions(room.expansion, each, room.level) : [],
+            has('match') ? drawListCategories(room.expansion, each) : [],
         ]);
+        if (has('trivia') && !questions.length) throw new Error('No trivia questions to ask');
         const plan = [];
         ROUND_TYPES.forEach((type) => {
             for (let i = 0; i < each; i++) {
                 const base = { type, typeNumber: i + 1, typeCount: each };
                 if (type === 'meme') plan.push({ ...base, meme: memes[i % Math.max(1, memes.length)] });
                 if (type === 'draw') plan.push({ ...base, prompt: prompts[i % Math.max(1, prompts.length)] });
+                if (type === 'trivia') plan.push({ ...base, question: questions[i % questions.length] });
                 if (type === 'match') plan.push({ ...base, topic: topics[i % Math.max(1, topics.length)] });
             }
         });
@@ -366,6 +387,8 @@ export default function registerMixupNamespace(MNS) {
             p.vote = null;
             p.hasVoted = false;
             p.matchList = [];
+            p.triviaAnswer = null;
+            p.triviaCorrect = false;
         });
 
         // Pictionary: the next player in turn draws (everyone gets a go)
@@ -413,6 +436,17 @@ export default function registerMixupNamespace(MNS) {
             room.gameState = 'draw';
             room.endTime = Date.now() + DRAW_TIME;
             schedule(roomCode, room, 'draw', DRAW_TIME + GRACE, () => endDrawing(roomCode));
+        } else if (round.type === 'trivia') {
+            // Same shuffled order on the TV and on every phone
+            // (as text: the phones send back the one they tapped, and it's matched exactly)
+            round.correctAnswer = String(round.question.correct_answer ?? '').trim();
+            round.options = [...[].concat(round.question.incorrect_answers || []).flat(), round.correctAnswer]
+                .map((option) => String(option ?? '').trim())
+                .filter((option, i, all) => option && all.indexOf(option) === i)
+                .sort(() => Math.random() - 0.5);
+            room.gameState = 'trivia_question';
+            room.endTime = Date.now() + TRIVIA_QUESTION_TIME;
+            schedule(roomCode, room, 'trivia_question', TRIVIA_QUESTION_TIME + GRACE, () => revealTrivia(roomCode));
         } else {
             room.gameState = 'match_write';
             room.endTime = Date.now() + MATCH_WRITE_TIME;
@@ -594,6 +628,30 @@ export default function registerMixupNamespace(MNS) {
         broadcast(roomCode);
     };
 
+    // ===================== QUIZ IT (TRIVIA) =====================
+    // Time's up (or everyone's answered): every right answer scores, and the TV shows the answer and who got it.
+    // Nobody answering still gets the reveal: everyone wants to know what it was.
+    const revealTrivia = (roomCode) => {
+        const room = activeMixupRooms[roomCode];
+        if (!room || room.gameState !== 'trivia_question') return;
+        const round = room.round;
+        clearTimer(room);
+
+        Object.values(room.players).forEach((p) => {
+            if (p.isCaster) return;
+            p.triviaCorrect = !!p.triviaAnswer && p.triviaAnswer === round.correctAnswer;
+            if (p.triviaCorrect) {
+                p.score += TRIVIA_POINTS;
+                p.roundPoints += TRIVIA_POINTS;
+            }
+        });
+
+        room.gameState = 'trivia_reveal';
+        room.endTime = null;
+        schedule(roomCode, room, 'trivia_reveal', TRIVIA_REVEAL_TIME, () => showScoreboard(roomCode));
+        broadcast(roomCode);
+    };
+
     // --- Nobody played the round: a sad little moment, then on to the next round (or the final scores) ---
     const nobodyAnswered = (roomCode) => {
         const room = activeMixupRooms[roomCode];
@@ -640,6 +698,7 @@ export default function registerMixupNamespace(MNS) {
             const canVote = here.filter((p) => room.round.captions.some((c) => c.playerId !== p.id));
             if (canVote.every((p) => p.hasVoted)) showMemeResults(roomCode);
         } else if (room.gameState === 'match_write' && here.every((p) => p.hasSubmitted)) compareAnswers(roomCode);
+        else if (room.gameState === 'trivia_question' && here.every((p) => p.hasSubmitted)) revealTrivia(roomCode);
     };
 
     // --- A phone (or the TV) dropped out of a room ---
@@ -715,6 +774,8 @@ export default function registerMixupNamespace(MNS) {
             p.vote = null;
             p.hasVoted = false;
             p.matchList = [];
+            p.triviaAnswer = null;
+            p.triviaCorrect = false;
             p.lastCorrect = false;
         });
         const leader = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
@@ -1079,6 +1140,18 @@ export default function registerMixupNamespace(MNS) {
             if (round.guesses.length > 30) round.guesses.shift();
             socket.emit('guess_result', { correct: false });
             broadcast(roomCode);
+        });
+
+        // ---------- ❓ Quiz It: one tap, one answer (no changing it) ----------
+        socket.on('submit_trivia', ({ roomCode, answer } = {}) => {
+            const room = activeMixupRooms[roomCode];
+            const player = room?.players[socket.id];
+            if (!room || !player || player.isCaster || room.gameState !== 'trivia_question' || player.hasSubmitted) return;
+            if (typeof answer !== 'string' || !(room.round.options || []).includes(answer)) return;
+            player.triviaAnswer = answer;
+            player.hasSubmitted = true;
+            broadcast(roomCode);
+            checkEveryoneDone(roomCode);
         });
 
         // ---------- Threefold: answers, saved as they're typed, then locked in ----------

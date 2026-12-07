@@ -18,6 +18,11 @@ export default function CouchCastScoreboardTV({ players, isGameOver, nextLabel =
     // 🏆 The finale: everyone tied on the top score is a champion (nobody, if nobody scored)
     const topScore = leader?.score || 0;
     const champions = topScore > 0 ? rankedPlayers.filter((p) => (p.score || 0) === topScore) : [];
+    // 🤝 Same score, same place: a three-way tie at the top is #1, #1, #1, then #4
+    const rankOf = (player) => rankedPlayers.filter((p) => (p.score || 0) > (player.score || 0)).length + 1;
+    // "Ann", "Ann and Bo", "Ann, Bo and Cy"
+    const championNames = champions.length <= 1 ? champions.map((p) => p.name).join('')
+        : `${champions.slice(0, -1).map((p) => p.name).join(', ')} and ${champions[champions.length - 1].name}`;
     const isFinale = !!(celebrate && isGameOver && champions.length);
     const finalePhase = useFinale(isFinale);
     const isRevealed = isFinale && finalePhase === 'reveal';
@@ -93,7 +98,9 @@ export default function CouchCastScoreboardTV({ players, isGameOver, nextLabel =
                                     {/* Nobody on the board yet: don't crown a leader with zero points */}
                                     {(leader.score || 0) === 0
                                         ? (isGameOver ? "It's a tie... nobody scored!" : 'No points on the board yet!')
-                                        : `👑 ${isGameOver ? `${leader.name} Wins the Game!` : `${leader.name} is in the lead!`}`}
+                                        : champions.length > 1
+                                            ? (isGameOver ? `It's a tie! ${championNames} share the crown!` : `${championNames} are tied for the lead!`)
+                                            : `👑 ${isGameOver ? `${leader.name} Wins the Game!` : `${leader.name} is in the lead!`}`}
                                 </h1>
                             )}
                         </Card.Body>
@@ -115,11 +122,10 @@ export default function CouchCastScoreboardTV({ players, isGameOver, nextLabel =
                         gap: 'clamp(0.25rem, 1.2vh, 0.75rem) 0.75rem',
                     }}
                 >
-                    {rankedPlayers.map((player, index) => {
-                        const isLeader = index === 0;
+                    {rankedPlayers.map((player) => {
+                        // Everyone tied on the top score gets the top row's look (nobody, while nobody has any points)
                         const isChampion = isFinale && champions.includes(player);
-                        // Tied champions all get the top row's look
-                        const isTop = isLeader || isChampion;
+                        const isTop = champions.includes(player);
                         return (
                             <div 
                                 key={player.id} 
@@ -134,7 +140,7 @@ export default function CouchCastScoreboardTV({ players, isGameOver, nextLabel =
                             >
                                 <div className="d-flex align-items-center text-start" style={{ minWidth: 0 }}>
                                     <span className={`fw-bold me-2 me-md-3 flex-shrink-0 ${isTop ? 'text-primary' : 'text-white-50'}`} style={{ fontSize: 'clamp(0.9rem, 3.6vh, 1.8rem)' }}>
-                                        #{index + 1}
+                                        #{rankOf(player)}
                                     </span>
                                     <Avatar id={player.avatar} name={player.name} size={72} className="me-2 me-md-3" style={{ width: 'clamp(44px, 9vh, 88px)', height: 'clamp(44px, 9vh, 88px)' }} />
                                     <span className={`fw-bold text-truncate ${isTop ? 'text-dark' : 'text-white'}`} style={{ fontSize: 'clamp(0.9rem, 3.6vh, 1.8rem)', textShadow: isTop ? 'none' : '1px 1px 3px rgba(0,0,0,0.8)' }}>

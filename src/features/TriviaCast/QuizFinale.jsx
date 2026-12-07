@@ -78,7 +78,8 @@ export default function QuizFinale({ scores, onDone }) {
                             <>
                                 <div className="tp-credits-kicker">And in the lobby...</div>
                                 <h2>🔨 Whack-an-Avatar</h2>
-                                <div className="tp-credits-best">Fastest hammer: <strong>{whackers[0].name}</strong></div>
+                                {/* Everyone tied on the most whacks gets the title (nobody, if nobody whacked anyone) */}
+                                {whackers[0].whacks > 0 && <div className="tp-credits-best">Fastest hammer: <strong>{whackers.filter((s) => s.whacks === whackers[0].whacks).map((s) => s.name).join(' & ')}</strong></div>}
                                 <div className="tp-credits-heading">Final scores</div>
                                 {whackers.map((s) => (
                                     <div key={s.name} className="tp-credits-line">

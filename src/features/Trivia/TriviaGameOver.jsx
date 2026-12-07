@@ -4,9 +4,12 @@ import { triviaSocket as socket } from '../../socket.js';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 
 export default function GameOverScreen({ players, roomCode, isHost }) {
-    // Sort players to find the ultimate winner
+    // Highest score first. Everyone tied on the top score is a champion (nobody, if nobody scored),
+    // and tied players share a place.
     const standings = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
-    const winner = standings[0];
+    const topScore = standings[0]?.score || 0;
+    const champions = topScore > 0 ? standings.filter((p) => (p.score || 0) === topScore) : [];
+    const rankOf = (player) => standings.filter((p) => (p.score || 0) > (player.score || 0)).length + 1;
 
     const handleRestart = () => {
         socket.emit('nextRound', { roomCode }); 
@@ -20,26 +23,28 @@ export default function GameOverScreen({ players, roomCode, isHost }) {
                     <Card.Title className="fs-2 fw-bold text-dark mb-1">Game Over!</Card.Title>
                     <Card.Text className="text-muted mb-4">Final Standings</Card.Text>
 
-                    {winner && (
+                    {champions.length > 0 && (
                         <div className="p-3 mb-4 rounded-3 border bg-white shadow-sm" style={{ borderColor: '#ffd700' }}>
-                            <span className="text-muted small d-block uppercase fw-bold tracking-wider text-warning">Grand Champion</span>
-                            <span className="fs-3 fw-black text-dark">{winner.name}</span>
-                            <span className="d-block text-success fw-bold fs-5 mt-1">{winner.score || 0} Points</span>
+                            <span className="text-muted small d-block uppercase fw-bold tracking-wider text-warning">{champions.length > 1 ? "It's a tie! Grand Champions" : 'Grand Champion'}</span>
+                            {champions.map((p) => <span key={p.id} className="fs-3 fw-black text-dark d-block">{p.name}</span>)}
+                            <span className="d-block text-success fw-bold fs-5 mt-1">{topScore} Points{champions.length > 1 ? ' each' : ''}</span>
                         </div>
                     )}
 
                     {/* Fixed py-2.5 typo to standard Bootstrap py-2 */}
+                    {standings.length > champions.length && (
                     <ListGroup className="mb-4 text-start shadow-sm rounded border">
-                        {standings.slice(1).map((player, index) => (
+                        {standings.filter((p) => !champions.includes(p)).map((player) => (
                             <ListGroup.Item key={player.id} className="d-flex justify-content-between align-items-center py-2 bg-white">
                                 <div>
-                                    <span className="text-muted me-2 small">#{index + 2}</span>
+                                    <span className="text-muted me-2 small">#{rankOf(player)}</span>
                                     <span className="fw-semibold text-secondary">{player.name}</span>
                                 </div>
                                 <Badge bg="secondary" className="rounded-pill">{player.score || 0} pts</Badge>
                             </ListGroup.Item>
                         ))}
                     </ListGroup>
+                    )}
 
                     {/* Normalized Actions Stack Container */}
                     <div className="d-grid gap-2 mt-4">

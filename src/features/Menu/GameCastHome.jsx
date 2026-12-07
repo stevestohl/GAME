@@ -256,7 +256,7 @@ const GAME_ROWS = [
     },
     {
         id: 'mixup', title: '3 Ring Circus', players: '3+ players', to: '/mixup-setup', label: 'Set up a 3 Ring Circus game',
-        description: "Three games under one big tent: caption a meme and vote for the funniest, draw something for everyone to guess, then match your friends' answers.",
+        description: 'Three games under one big tent: caption a meme and vote for the funniest, draw something for everyone to guess, then a round of trivia.',
         tile: <MixupTile />,
     },
     {

@@ -12,6 +12,8 @@ export default function Prompt2Scoreboard({ players = [], isHost }) {
   const isFinale = champions.length > 0;
   const phase = useFinale(isFinale);
   const isRevealed = isFinale && phase === 'reveal';
+  // 🤝 Same score, same place: every champion is #1 with a trophy
+  const rankOf = (player) => sortedPlayers.filter((p) => p.score > player.score).length + 1;
 
   return (
     <div className="d-flex flex-column justify-content-center align-items-center p-3">
@@ -32,11 +34,11 @@ export default function Prompt2Scoreboard({ players = [], isHost }) {
               </tr>
             </thead>
             <tbody>
-              {sortedPlayers.map((player, index) => (
-                <tr key={player.id} className={index === 0 ? "table-warning fw-bold" : ""}>
-                  <td>{index + 1}</td>
+              {sortedPlayers.map((player) => (
+                <tr key={player.id} className={champions.includes(player) ? "table-warning fw-bold" : ""}>
+                  <td>{rankOf(player)}</td>
                   <td>
-                    {player.name} {index === 0 ? "🏆" : ""}
+                    {player.name} {champions.includes(player) ? "🏆" : ""}
                   </td>
                   <td className="text-end">{player.score}</td>
                 </tr>

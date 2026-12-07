@@ -33,6 +33,13 @@ export const playerByKey = (room, key) => townPlayers(room).find((p) => p.key ==
 
 /** Highest net worth first */
 export const rankPlayers = (room) => [...townPlayers(room)].sort((a, b) => b.worth - a.worth || a.seat - b.seat);
+/** 🤝 A player's place: the same net worth, the same place (a tie at the top is 1st, 1st, then 3rd) */
+export const placeOf = (room, player) => 1 + townPlayers(room).filter((p) => p.worth > player.worth).length;
+/** Everyone on the top net worth (more than one is a tie) */
+export const leadersOf = (room) => {
+    const ranked = rankPlayers(room);
+    return ranked.filter((p) => p.worth === ranked[0]?.worth);
+};
 
 /** What a visitor with `myKey` would pay in rent tonight in a neighborhood (the same sums as the server) */
 export const rentFor = (room, hoodId, myKey) => {
@@ -231,11 +238,11 @@ export function PlayersPanel({ room }) {
         <aside className="tt-side">
             <div className="tt-side-title">Net Worth</div>
             <div className="tt-side-list">
-                {ranked.map((p, i) => {
+                {ranked.map((p) => {
                     const r = payday?.results?.[p.key];
                     return (
                         <div key={p.key || p.id} className={`tt-player ${p.isConnected ? '' : 'is-away'}`} style={{ '--owner': playerColor(p.seat) }}>
-                            <span className="tt-player-rank">{i + 1}</span>
+                            <span className="tt-player-rank">{placeOf(room, p)}</span>
                             <Avatar id={p.avatar} name={p.name} size={40} className="tt-player-avatar" />
                             <div className="tt-player-text">
                                 <div className="tt-player-name">{p.name}</div>
@@ -348,7 +355,7 @@ export function StandingsCard({ room }) {
                     const change = p.worth - (p.worthAtStart ?? p.worth);
                     return (
                         <div key={p.key} className="tt-standing" style={{ '--owner': playerColor(p.seat), animationDelay: `${0.12 * i}s` }}>
-                            <span className="tt-standing-rank">{i + 1}</span>
+                            <span className="tt-standing-rank">{placeOf(room, p)}</span>
                             <Avatar id={p.avatar} name={p.name} size={44} />
                             <span className="tt-standing-name">{p.name}</span>
                             <span className={`tt-standing-change ${change >= 0 ? 'up' : 'down'}`}>{signedMoney(change)}</span>
@@ -441,7 +448,7 @@ export function TownRulesTV({ roomCode, totalRounds }) {
 export function TownFinalTV({ room, isRevealed, endActions }) {
     const ranked = rankPlayers(room);
     const top = ranked[0]?.worth ?? 0;
-    const champions = ranked.filter((p) => p.worth === top);
+    const champions = leadersOf(room);
     const breakdown = (p) => {
         const lots = room.town.lots.filter((l) => l.ownerKey === p.key);
         const property = lots.reduce((sum, l) => sum + l.value, 0);
@@ -470,11 +477,11 @@ export function TownFinalTV({ room, isRevealed, endActions }) {
                     <div className="tt-final-row tt-final-headrow">
                         <span /><span>Player</span><span>Cash</span><span>Property</span><span>Boss</span><span>Net worth</span>
                     </div>
-                    {ranked.map((p, i) => {
+                    {ranked.map((p) => {
                         const b = breakdown(p);
                         return (
                             <div key={p.key} className="tt-final-row" style={{ '--owner': playerColor(p.seat) }}>
-                                <span className="tt-standing-rank">{i + 1}</span>
+                                <span className="tt-standing-rank">{placeOf(room, p)}</span>
                                 <span className="d-flex align-items-center gap-2 text-truncate"><Avatar id={p.avatar} name={p.name} size={36} /> {p.name}</span>
                                 <span className={p.cash < 0 ? 'text-danger' : ''}>{money(p.cash)}</span>
                                 <span>{money(b.property)} <small>({b.lots} lot{b.lots === 1 ? '' : 's'})</small></span>

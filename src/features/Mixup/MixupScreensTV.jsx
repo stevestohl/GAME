@@ -7,6 +7,7 @@ import { DrawingView } from './DrawingCanvas.jsx';
 import ListBoard from '../Lists/ListBoard.jsx';
 import { ReviewGroups } from './MatchReview.jsx';
 import { CircusRulesShow, CircusSkit, skitFor } from './CircusShow.jsx';
+import { TriviaCastQuestionTV } from '../TriviaCast/TriviaCastScreensTV.jsx';
 import { Avatar } from '../../avatars.jsx';
 import '../../styles/mixup.css';
 
@@ -16,7 +17,7 @@ export const MIXUP_RULES_NARRATION = [
     "Welcome, one and all, to the Three Ring Circus! Three rings, three games.",
     "In ring one, memes. Write the funniest caption on your phone, then vote for your favorite.",
     "In ring two, Draw It. One player draws, and everyone else races to guess. The first right guess scores, and so does the artist.",
-    "And in ring three, Threefold. Write three answers on your phone, and score for every player who matches you. A judge checks the matches.",
+    "And in ring three, trivia! The question's on the TV. Tap the right answer on your phone before the clock runs out.",
     "On with the show!",
 ];
 
@@ -26,8 +27,12 @@ const NARRATION_GRACE_SECONDS = 20;
 export const ROUND_LOOKS = {
     meme: { icon: '🖼️', title: 'Meme It!', blurb: 'Write the funniest caption on your phone.' },
     draw: { icon: '✏️', title: 'Draw It!', blurb: 'One draws, everyone else guesses. First right guess wins!' },
-    match: { icon: '🤝', title: 'Match It!', blurb: 'Write three answers, and match as many people as you can.' },
+    trivia: { icon: '❓', title: 'Quiz It!', blurb: 'Tap the right answer on your phone. Every right answer scores!' },
+    match: { icon: '🤝', title: 'Match It!', blurb: 'Write three answers, and match as many people as you can.' },   // Threefold (parked)
 };
+
+// 🎪 The three rings, in the order they're played (the server's ROUND_TYPES). Threefold ('match') is parked for now.
+export const RINGS = ['meme', 'draw', 'trivia'];
 
 // 🎬 What a round's bumper says above the round number: a third of the way, two thirds, the last one
 export const roundKicker = (round, total) => {
@@ -86,7 +91,7 @@ export function MixupRulesTV({ roomCode, totalRounds }) {
     const [timeLeft, setTimeLeft] = useState(45);
     const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
-    const each = totalRounds / 3;
+    const each = totalRounds / RINGS.length;
 
     const handleNext = () => {
         if (hasStarted.current) return; // voice, countdown and Skip can all land here: only go once
@@ -119,7 +124,7 @@ export function MixupRulesTV({ roomCode, totalRounds }) {
             <div className="d-flex flex-column h-100 p-3 w-100 mx-rules-with-clowns">
                 <h2 className="fullscreen-gameplay-header text-center">How To Play 3 Ring Circus!</h2>
                 <div className="mx-rules-grid flex-grow-1" style={{ minHeight: 0 }}>
-                    {['meme', 'draw', 'match'].map((type, i) => (
+                    {RINGS.map((type, i) => (
                         // 🎪 Each ring is a spinning, striped hula-hoop
                         <div key={type} className="mx-hoop-cell">
                             <div className={`mx-hoop mx-hoop-${i + 1}`}>
@@ -131,6 +136,7 @@ export function MixupRulesTV({ roomCode, totalRounds }) {
                                     <div className="mx-rule-text">
                                         {type === 'meme' && <>Caption the meme on your phone, then vote for the funniest (not your own). <strong>Most votes: +100.</strong> Ties all score.</>}
                                         {type === 'draw' && <>One player draws on their phone, the rest type guesses. <strong>First right guess: +100</strong>, and the artist gets <strong>+50</strong>.</>}
+                                        {type === 'trivia' && <>A question on the TV, four answers on your phone: tap the right one before the clock runs out. <strong>Every right answer: +100.</strong></>}
                                         {type === 'match' && <>Write up to three answers on your phone. <strong>+50 for every player who wrote the same thing.</strong> A judge checks the matches.</>}
                                     </div>
                                 </div>
@@ -405,6 +411,33 @@ export function MatchTV({ room }) {
             </div>
         </div>
     );
+}
+
+// ======================================================================================
+// ❓ Quiz It: Trivia Cast's question screen (the same answer cards, and the same smash / walk-off / Chompy reveal)
+// ======================================================================================
+export function TriviaTV({ room }) {
+    const round = room.round;
+    const isReveal = room.gameState === 'trivia_reveal';
+    // The trivia screen's own names for things: who's answered, and at the reveal who got it and for how much
+    const players = {};
+    Object.values(room.players).forEach((p) => {
+        players[p.id] = {
+            ...p,
+            hasAnswered: !!p.hasSubmitted,
+            lastCorrect: isReveal ? !!p.triviaCorrect : null,
+            lastPoints: isReveal && p.triviaCorrect ? round.pointsPerAnswer : 0,
+        };
+    });
+    const triviaRoom = {
+        ...room,
+        players,
+        question: round.question || null,
+        correctAnswer: isReveal ? round.correctAnswer : null,
+        endTime: isReveal ? null : room.endTime,
+    };
+    const count = round.typeCount > 1 ? ` · Question ${round.typeNumber} of ${round.typeCount}` : '';
+    return <TriviaCastQuestionTV room={triviaRoom} heading={`${ROUND_LOOKS.trivia.icon} Quiz It!${count}`} />;
 }
 
 // ======================================================================================

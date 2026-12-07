@@ -355,7 +355,8 @@ export function DodgeballCredits({ dodge, onDone }) {
                     <>
                         <div className="tp-credits-kicker">And in the lobby...</div>
                         <h2>🏐 Dodgeball</h2>
-                        {players[0].hits > 0 && <div className="tp-credits-best">Best arm: <strong>{players[0].name}</strong></div>}
+                        {/* Everyone tied on the most hits gets the title */}
+                        {players[0].hits > 0 && <div className="tp-credits-best">Best arm: <strong>{players.filter((s) => s.hits === players[0].hits).map((s) => s.name).join(' & ')}</strong></div>}
                         {dodger.dodges > 0 && <div className="tp-credits-sub">Slipperiest: {dodger.name}, {dodger.dodges} {dodger.dodges === 1 ? 'dodge' : 'dodges'}</div>}
                         <div className="tp-credits-heading">Final scores</div>
                         {players.map((s) => (

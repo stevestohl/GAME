@@ -132,7 +132,8 @@ export default function CouchCastCredits({ players = [], attack, tower, onDone, 
                     <>
                         <div className="tp-credits-kicker tp-credits-gap">And in the lobby...</div>
                         <h2>👾 Avatar Attack</h2>
-                        <div className="tp-credits-best">Top shot: <strong>{shooters[0].name}</strong></div>
+                        {/* Everyone tied on the most hits gets the title (nobody, if nobody hit anyone) */}
+                        {shooters[0].hits > 0 && <div className="tp-credits-best">Top shot: <strong>{shooters.filter((s) => s.hits === shooters[0].hits).map((s) => s.name).join(' & ')}</strong></div>}
                         <div className="tp-credits-heading">Final scores</div>
                         {shooters.map((s) => (
                             <div key={s.name} className="tp-credits-line">

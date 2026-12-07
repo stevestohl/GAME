@@ -146,7 +146,7 @@ export const DEFAULT_QUESTIONS = 5;
 export const LIST_ROUND_OPTIONS = range(3, 50);        // List Cast (TV and phones): rounds
 export const DEFAULT_LIST_ROUNDS = 5;
 
-// 🎚️ How hard (Trivia Cast's questions, 3 Ring Circus's drawings)
+// 🎚️ How hard (Trivia Cast's questions, 3 Ring Circus's drawings and trivia)
 export const LEVEL_OPTIONS = [
     { id: 'easy', label: 'Easy' },
     { id: 'medium', label: 'Medium' },

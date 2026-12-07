@@ -9,7 +9,7 @@ import SnakeSnack from '../Mixup/SnakeSnack.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import {
-    Building, HOOD_LOOKS, PHASES, money, signedMoney, playerColor, playerByKey, rankPlayers, rentFor, useCountdown, townPlayers,
+    Building, HOOD_LOOKS, PHASES, money, signedMoney, playerColor, playerByKey, rankPlayers, placeOf, rentFor, useCountdown, townPlayers,
 } from './TownScreensTV.jsx';
 import '../../styles/town.css';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
@@ -366,7 +366,8 @@ export default function TownPlayer({ roomCode, playerName }) {
         case 'standings': {
             const r = round.payday?.results?.[me.key];
             const ranked = rankPlayers(room);
-            const rank = ranked.findIndex((p) => p.key === me.key) + 1;
+            const rank = placeOf(room, me);   // the same net worth, the same place
+            const isTied = ranked.filter((p) => p.worth === me.worth).length > 1;
             return (
                 <Frame title={room.gameState === 'payday' ? 'Payday' : 'Standings'}>
                     {status}
@@ -379,22 +380,23 @@ export default function TownPlayer({ roomCode, playerName }) {
                             <Row label="Tonight" value={signedMoney(r.net)} strong bad={r.net < 0} />
                         </div>
                     )}
-                    <p className="fw-bold fs-5 mt-2 mb-0">You're {ordinal(rank)} of {ranked.length}</p>
+                    <p className="fw-bold fs-5 mt-2 mb-0">You're {isTied ? 'tied for ' : ''}{ordinal(rank)} of {ranked.length}</p>
                     <p className="text-muted small mb-0">Net worth {money(me.worth)}</p>
                 </Frame>
             );
         }
         case 'final': {
             const ranked = rankPlayers(room);
-            const rank = ranked.findIndex((p) => p.key === me.key) + 1;
+            const rank = placeOf(room, me);   // a tie at the top: everyone on it won
+            const isTied = ranked.filter((p) => p.worth === me.worth).length > 1;
             return (
                 <Frame title="Final Standings">
                     <div className="tt-phone-big">{rank === 1 ? '👑' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : '🏙️'}</div>
-                    <p className="fw-bold fs-4 mb-1">{rank === 1 ? 'You won Temple Town!' : `You finished ${ordinal(rank)}`}</p>
+                    <p className="fw-bold fs-4 mb-1">{rank === 1 ? (isTied ? 'You tied for the win in Temple Town!' : 'You won Temple Town!') : `You finished ${isTied ? 'tied for ' : ''}${ordinal(rank)}`}</p>
                     <p className="mb-3">Net worth <strong>{money(me.worth)}</strong></p>
-                    {ranked.map((p, i) => (
+                    {ranked.map((p) => (
                         <div key={p.key} className="tt-phone-final-row" style={{ '--owner': playerColor(p.seat) }}>
-                            <span>{i + 1}</span>
+                            <span>{placeOf(room, p)}</span>
                             <Avatar id={p.avatar} name={p.name} size={28} />
                             <span className="flex-grow-1 text-start text-truncate">{p.name}</span>
                             <strong>{money(p.worth)}</strong>

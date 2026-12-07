@@ -20,7 +20,7 @@ import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/Co
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import {
     TownMap, PlayersPanel, PhaseBar, HeadlineCard, SalesReveal, StandingsCard, TownRulesTV, TownFinalTV,
-    TOWN_RULES_NARRATION, rankPlayers, playerByKey,
+    TOWN_RULES_NARRATION, rankPlayers, leadersOf, playerByKey,
 } from './TownScreensTV.jsx';
 import TownPlayer from './TownPlayer.jsx';
 import '../../styles/town.css';
@@ -140,13 +140,15 @@ function TownTV({ roomCode, casterName }) {
         else if (gameState === 'night') speak(LINES.night, code);
         else if (gameState === 'payday') {
             playCoins();
+            // The best night (everyone on it, if it's a tie)
             const results = Object.entries(round.payday?.results || {});
-            const best = results.sort((a, b) => b[1].net - a[1].net)[0];
-            const bestName = best && best[1].net > 0 ? playerByKey(room, best[0])?.name : null;
-            speak(bestName ? [LINES.payday, `${bestName} had the best night.`] : LINES.payday, code);
+            const bestNet = Math.max(0, ...results.map(([, r]) => r.net));
+            const bestNames = bestNet > 0 ? results.filter(([, r]) => r.net === bestNet).map(([key]) => playerByKey(room, key)?.name).filter(Boolean) : [];
+            speak(bestNames.length ? [LINES.payday, `${bestNames.join(' and ')} had the best night.`] : LINES.payday, code);
         } else if (gameState === 'standings') {
-            const leader = rankPlayers(room)[0];
-            if (leader) speak(`${leader.name} is in the lead!`, code);
+            const leaders = leadersOf(room);
+            if (leaders.length > 1) speak(`${leaders.map((p) => p.name).join(' and ')} are tied for the lead!`, code);
+            else if (leaders.length) speak(`${leaders[0].name} is in the lead!`, code);
         } else if (gameState === 'final') {
             stopVoice();
             const names = champions.map((p) => p.name);
