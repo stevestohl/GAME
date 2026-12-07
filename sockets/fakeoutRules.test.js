@@ -148,7 +148,7 @@ test('points: 100 for each person you fool, 50 for finding the truth, nothing fo
     assert.deepEqual(round.results.map((r) => r.id), ['o3', 'o4', 'o2', 'o1', 'o5']);
     assert.ok(round.results[4].quiet);
     assert.deepEqual(round.results.find((r) => r.id === 'o2').voterKeys, ['ben', 'fay', 'gus']);
-    assert.equal(revealDuration(round.results), 1500 + 3 * 4500 + 5500 + 10500);
+    assert.equal(revealDuration(round.results), 1500 + 3 * 4500 + 5500 + REVEAL_TIMING.scores);
     // Votes for options that don't exist are ignored
     assert.deepEqual(scoreRound(options, { ann: 'o99' }).points, {});
     // No funny picks: no funny fakes, nobody laughed
@@ -214,8 +214,8 @@ test('the truth is read out, and its beat stretches to fit; the funniest fakes g
         { id: 't', kind: 'truth', voterKeys: [] },
         { id: 'c', kind: 'fake', voterKeys: [], quiet: true },
     ];
-    assert.equal(revealDuration(results, { truthMs: 8000, funny: [{ id: 'c' }] }), 1500 + 2 * 4500 + 8000 + REVEAL_TIMING.funny + 10500);
-    assert.equal(revealDuration(results, { truthMs: 8000 }), 1500 + 2 * 4500 + 8000 + 10500);
+    assert.equal(revealDuration(results, { truthMs: 8000, funny: [{ id: 'c' }] }), 1500 + 2 * 4500 + 8000 + REVEAL_TIMING.funny + REVEAL_TIMING.scores);
+    assert.equal(revealDuration(results, { truthMs: 8000 }), 1500 + 2 * 4500 + 8000 + REVEAL_TIMING.scores);
 });
 
 test('the reveal order puts the truth after every fake somebody fell for', () => {

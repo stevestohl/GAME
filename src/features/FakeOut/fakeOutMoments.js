@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { speak, preloadVoice } from '../../voice.js';
-import { REVEAL_TIMING, playersOf, standings, byKey, namesList, fillBlank, revealBeats, beatLength } from './fakeOutShared.js';
+import { REVEAL_TIMING, playersOf, standings, leadersOf, byKey, namesList, fillBlank, revealBeats, beatLength } from './fakeOutShared.js';
 import { playFakeOutSound, playSpySound } from './fakeOutSounds.js';
 
 // 🔔 The reveal's big moments, kept in one place so the TV and (on just phones) the leader's phone do the same thing
 // at the same time: the verdict on each answer (a bell for the truth, a "waa waaa" for a fake), the narrator reading
 // out the truth (and a line when nobody, or everybody, found it), the rimshot and the narrator for the funniest fakes,
-// and the brass sting for the round's top agent.
+// the brass sting for the round's top agent, and the narrator summing up the scores with a quip.
 
 /** When the verdict lands in an answer's beat (FakeOutTV.jsx's RevealBeat stamps it then) */
 export const VERDICT_MS = { truth: 1200, fake: 2200 };
@@ -18,6 +18,8 @@ const LINE_AFTER_MS = 750;
 /** The funniest fakes: the rimshot, then the narrator */
 const FUNNY_SOUND_MS = 700;
 const FUNNY_LINE_MS = 1500;
+/** The narrator sums up the scores this long into them, once the sting has played (REVEAL_TIMING.scores leaves room) */
+const SCORES_LINE_MS = 1600;
 
 // Nobody found the truth...
 export const NOBODY_LINES = [
@@ -99,6 +101,55 @@ export const roundWinnersOf = (room) => {
     return top > 0 ? list.filter((p) => (p.roundPoints || 0) === top) : [];
 };
 
+// 📣 The scores, summed up: who took the round, who's ahead, and a quip about the race
+const NOBODY_SCORED_LINES = [
+    'Nobody scored that round. Not a single point!',
+    'Zero points all round. Impressive, in a way.',
+    'Not one point that round. The truth is winning.',
+];
+const RACE_QUIPS = {
+    tied: ["It's neck and neck!", 'Too close to call!', 'A dead heat, agents.', 'Nobody blink.'],
+    close: ["Still anyone's game.", "Don't get comfy up there.", 'The chase is on!', 'Watch your back, leader.'],
+    far: ['Somebody stop them!', 'Is anyone catching up?', 'Running away with it!', 'The rest of you, sharpen those fakes.'],
+    some: ['Keep those fakes coming!', 'Stay sneaky, agents.', 'Lie better. That is an order.', 'The trench coat is watching.'],
+};
+const LAST_ROUND_QUIPS = ['And now, the moment of truth.', 'But who won it all?', 'Time to find out who won.'];
+const ONE_LEFT_QUIPS = ['One round to go!', 'One round left. Make it count!', 'Last round coming up!'];
+const takes = (people) => (people.length > 1 ? 'take' : 'takes');
+
+/** What the narrator says once the round's scores are up */
+export const scoresLine = (room, round = room?.reveal?.round || room?.round) => {
+    const winners = roundWinnersOf(room);
+    const names = namesList(winners.map((p) => p.name));
+    const roundTop = winners[0]?.roundPoints || 0;
+    const leaders = leadersOf(room);
+    const top = leaders[0]?.score || 0;
+    const winnersLead = winners.length > 0 && winners.length === leaders.length && winners.every((w) => leaders.some((l) => l.key === w.key));
+    const isLast = round >= room.rounds;
+    const parts = [];
+
+    // Who took the round (and, when it's the same people, the lead)
+    if (!winners.length) parts.push(lineFor(NOBODY_SCORED_LINES, room, round));
+    else if (winnersLead && !isLast && top > roundTop) parts.push(`${names} ${takes(winners)} the round with ${roundTop} points, and ${winners.length > 1 ? 'share the lead' : 'leads'} with ${top}.`);
+    else parts.push(`${names} ${takes(winners)} the round with ${roundTop} points.`);
+    // The last round: the winner's next, so no spoilers
+    if (isLast) return [...parts, lineFor(LAST_ROUND_QUIPS, room, round)].join(' ');
+
+    // Who's ahead, when that wasn't said already
+    const leaderNames = namesList(leaders.map((p) => p.name));
+    if (leaders.length && !winnersLead) {
+        parts.push(leaders.length > 1 ? `${leaderNames} are tied for the lead at ${top}.` : `${leaderNames} leads with ${top}.`);
+    }
+    // ...and a quip about the race
+    if (round === room.rounds - 1) parts.push(lineFor(ONE_LEFT_QUIPS, room, round));
+    else if (leaders.length) {
+        const next = Math.max(0, ...standings(room).filter((p) => (p.score || 0) < top).map((p) => p.score || 0));
+        const race = leaders.length > 1 ? 'tied' : (top - next <= 100 ? 'close' : (top - next >= 300 ? 'far' : 'some'));
+        parts.push(lineFor(RACE_QUIPS[race], room, round));
+    }
+    return parts.join(' ');
+};
+
 /** What the spies along the bottom need to know about an answer: what it is, and (for the truth) who found it */
 export const revealSceneParams = (room, result, index) => {
     const outcome = result.kind === 'truth' ? truthOutcome(room, result) : null;
@@ -141,6 +192,8 @@ const momentsOf = (room, reveal) => {
             playSpySound('cheer', { delay: 0.5 });
         },
     });
+    // 📣 ...and the narrator sums up the scores
+    moments.push({ key: 'scores:line', at: t + SCORES_LINE_MS, run: () => speak(scoresLine(room, reveal.round), room.roomCode) });
     return moments;
 };
 
@@ -161,7 +214,7 @@ export function useRevealMoments(room, enabled) {
     useEffect(() => {
         const current = roomRef.current;
         if (!enabled || !revealKey || !current?.reveal) return;
-        preloadVoice([...truthSpeech(current), funnyLine(current)].filter(Boolean), current.roomCode);
+        preloadVoice([...truthSpeech(current), funnyLine(current), scoresLine(current)].filter(Boolean), current.roomCode);
     }, [enabled, revealKey]);
 
     useEffect(() => {

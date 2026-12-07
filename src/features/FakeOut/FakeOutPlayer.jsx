@@ -15,6 +15,7 @@ import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
 import { toDeviceTime } from '../../serverClock.js';
 import { speak, stopVoice, unlockVoice } from '../../voice.js';
 import { playCelebration, stopCelebration } from '../../celebrationSounds.js';
+import { playChime } from '../../chime.js';
 import { DrumrollOverlay, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 import {
     MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
@@ -103,6 +104,16 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
     const onPhones = room?.mode === 'phones';
     const me = room?.players[socket.id];
     const isLeader = !!room && room.hostId === socket.id;
+
+    // 🔔 Your turn: a ding (and a buzz, on phones that can) when the writing starts, and when the answers come up to
+    // pick from. Not when the page is opened (or reloaded) part way through.
+    const seenState = useRef(null);
+    useEffect(() => {
+        if (!gameState) return;
+        const before = seenState.current;
+        seenState.current = gameState;
+        if (before && before !== gameState && (gameState === 'write' || gameState === 'vote') && me) playChime();
+    }, [gameState]);
 
     // A new question: a clean slate
     useEffect(() => {

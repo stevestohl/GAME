@@ -25,7 +25,7 @@ export const hasFunnyPick = (playerCount) => playerCount > FUNNY_MIN_VOTES;
 // the server waits). The truth's beat is as long as the reveal's `truthMs` says (the narrator reads it out: the server
 // works out how long that takes), and the funniest fakes get a beat when there are any. The scores start with the
 // round's top agent (WINNER_MS in fakeOutMoments.js).
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 10500 };
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 12000 };
 
 /** The reveal's beats in order: the fakes somebody fell for, the truth, then the funniest fakes (one beat for them all) */
 export const revealBeats = (reveal) => {
@@ -124,19 +124,6 @@ export const splitQuestion = (text = '') => {
 /** Option letters: A, B, C... */
 export const letterFor = (i) => String.fromCharCode(65 + i);
 
-/**
- * The narrator's welcome on the TV (the same words for each number of rounds, so they're saved and reused). The funny
- * pick's line is left out when there aren't enough players for one (`funny`: hasFunnyPick).
- */
-export const FUNNY_RULE_LINE = `Then vote for the funniest fake. If ${FUNNY_MIN_VOTES} or more of you pick yours, that's ${FUNNY_POINTS} more.`;
-export const rulesNarration = (rounds, funny = true) => [
-    'Welcome to Fake Out!',
-    'Every round, you get a strange, but true, question. Make up a fake answer that sounds real, and send it from your phone.',
-    'Then the real answer is hidden among all your fakes. Pick the one you think is true.',
-    `Every friend who falls for your fake gets you ${FOOL_POINTS} points. Find the truth for ${TRUTH_POINTS} more.`,
-    ...(funny ? [FUNNY_RULE_LINE] : []),
-    `After ${rounds} rounds, the most points wins. Good luck!`,
-];
 export const VOTE_LINE = 'Now, find the truth!';
 export const WRITE_LINE = (round) => `Round ${round}. Write your fakes!`;
 
@@ -149,3 +136,30 @@ export const RULE_STEPS = [
 ];
 /** The rules cards for this many players (the funny pick needs enough of them) */
 export const ruleSteps = (playerCount) => RULE_STEPS.filter((rule) => !rule.funny || hasFunnyPick(playerCount));
+
+/** The TV's rules cards: the steps, then how the game ends */
+export const tvRuleCards = (rounds, playerCount) => [
+    ...ruleSteps(playerCount),
+    { icon: 'trophy', title: 'Most points wins', text: `After ${rounds} rounds, the top agent takes it all.` },
+];
+
+/**
+ * The narrator's welcome on the TV, a line at a time, each with the card it explains (an index into tvRuleCards), so
+ * the TV turns the cards as the lines are read. The same words for each number of rounds, so they're saved and reused.
+ * The funny pick's line (and card) is left out when there aren't enough players for one (`funny`: hasFunnyPick).
+ */
+export const FUNNY_RULE_LINE = `Then vote for the funniest fake. If ${FUNNY_MIN_VOTES} or more of you pick yours, that's ${FUNNY_POINTS} more.`;
+export const rulesScript = (rounds, funny = true) => {
+    const lines = [
+        { text: 'Welcome to Fake Out!', card: 0 },
+        { text: 'Every round, you get a strange, but true, question. Make up a fake answer that sounds real, and send it from your phone.', card: 0 },
+        { text: 'Then the real answer is hidden among all your fakes. Pick the one you think is true.', card: 1 },
+        { text: `Every friend who falls for your fake gets you ${FOOL_POINTS} points.`, card: 2 },
+        { text: `Pick the real answer, and that's ${TRUTH_POINTS} more.`, card: 3 },
+        ...(funny ? [{ text: FUNNY_RULE_LINE, card: 4 }] : []),
+    ];
+    const trophyCard = RULE_STEPS.filter((rule) => funny || !rule.funny).length;   // (after the steps)
+    return [...lines, { text: `After ${rounds} rounds, the most points wins. Good luck!`, card: trophyCard }];
+};
+/** Just the words (to fetch them ahead of time) */
+export const rulesNarration = (rounds, funny = true) => rulesScript(rounds, funny).map((line) => line.text);

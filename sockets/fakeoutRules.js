@@ -256,8 +256,9 @@ export const revealOrder = (results) => {
 
 // How long the TV's reveal takes (src/features/FakeOut/fakeOutShared.js uses the same numbers): a moment to start,
 // one beat for each fake somebody fell for, a longer one for the truth (at least `truth`: see truthBeatMs), one for
-// the funniest fakes when there are any, then the scores (the round's top agent for 3.5 s, then the board)
-export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 10500 };
+// the funniest fakes when there are any, then the scores (the round's top agent for 3.5 s, then the board, while the
+// narrator sums them up)
+export const REVEAL_TIMING = { start: 1500, fake: 4500, truth: 5500, funny: 6000, scores: 12000 };
 
 // 🎙️ After the truth's bell the narrator reads it out in its sentence ("A group of ferrets is called a business."),
 // then says the line when nobody, or everybody, found it. The truth's beat stretches to fit: the voice starts `at`

@@ -56,4 +56,4 @@ export const LaughIcon = (props) => (
     </LineIcon>
 );
 
-export const RULE_ICONS = { pencil: PencilIcon, search: SearchIcon, mask: MaskIcon, check: CheckIcon, laugh: LaughIcon };
+export const RULE_ICONS = { pencil: PencilIcon, search: SearchIcon, mask: MaskIcon, check: CheckIcon, laugh: LaughIcon, trophy: TrophyIcon };

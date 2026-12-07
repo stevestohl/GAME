@@ -281,11 +281,31 @@
 .fo-tv-foot-row { width: 100%; display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding: 1vh 9rem 0 0; font-size: clamp(0.9rem, 2.1vh, 1.4rem); font-weight: 700; }
 
 /* How to play */
-.fo-tv-rules { display: grid; grid-template-columns: repeat(var(--fo-rule-count, 4), 1fr); gap: 2vw; width: 100%; margin: 3vh 0 2vh; }
-.fo-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--fo-ink); text-align: center; animation: fo-pop 0.5s ease-out both; }
+/* The rules, one card at a time: the card being read sits big in the middle, the others turned away to the sides
+   (FakeOutTV.jsx's RuleCard sets each one's transform). All the cards share one grid cell, so they're all as tall
+   as the tallest. */
+.fo-rules-deck { display: grid; justify-items: center; width: 100%; margin: 2.5vh 0 1.2vh; perspective: 1600px; }
+.fo-tv-rule { padding: 2.5vh 1.5vw; border-radius: 2vh; background: rgba(255, 255, 255, 0.95); color: var(--fo-ink); text-align: center; }
 .fo-tv-rule-icon { width: clamp(2.2rem, 7.5vh, 5.5rem); height: clamp(2.2rem, 7.5vh, 5.5rem); color: #3550c8; stroke-width: 1.6; }
 .fo-tv-rule-title { font-size: clamp(1.1rem, 3.2vh, 2.2rem); font-weight: 900; margin: 0.6vh 0; }
 .fo-tv-rule-text { font-size: clamp(0.85rem, 2.3vh, 1.5rem); font-weight: 600; line-height: 1.3; }
+.fo-deck-card {
+    grid-area: 1 / 1;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: min(46vw, 860px); padding: 3vh 3vw;
+    box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, 0.35);
+    transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.7s ease;
+}
+.fo-deck-card .fo-tv-rule-icon { width: clamp(3rem, 11vh, 7.5rem); height: clamp(3rem, 11vh, 7.5rem); }
+.fo-deck-card .fo-tv-rule-title { font-size: clamp(1.4rem, 5vh, 3.4rem); margin: 1vh 0; }
+.fo-deck-card .fo-tv-rule-text { font-size: clamp(1rem, 3.4vh, 2.3rem); max-width: 32ch; }
+/* The card being read: its icon pops in */
+.fo-deck-card.is-on .fo-tv-rule-icon { animation: fo-pop 0.5s 0.2s ease-out both; }
+/* Which card of how many */
+.fo-rules-pips { display: flex; gap: 0.7vw; margin-bottom: 0.5vh; }
+.fo-rules-pips span { width: 1.1vh; height: 1.1vh; border-radius: 999px; background: rgba(255, 255, 255, 0.35); transition: width 0.4s ease, background 0.4s ease; }
+.fo-rules-pips span.is-done { background: rgba(255, 255, 255, 0.75); }
+.fo-rules-pips span.is-on { width: 3.5vh; background: var(--fo-gold); }
 .fo-tv-skip { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 1.2rem; border: 0; border-radius: 0.5rem; background: #f8f9fa; color: var(--fo-ink); font-weight: 800; font-size: 0.9rem; }
 .fo-tv-skip .gt-line-icon { width: 1rem; height: 1rem; }
 
@@ -336,8 +356,6 @@
 .fo-tv-scene.is-round { height: 21vh; }
 .fo-tv-scene.is-reveal { height: 19vh; }
 .fo-tv-scene.is-final { height: 15vh; }
-.fo-tv-rules.is-compact { margin: 1.5vh 0 0.5vh; gap: 1.5vw; }
-.fo-tv-rules.is-compact .fo-tv-rule { padding: 1.8vh 1.2vw; }
 /* ...and across a phone's card */
 .fo-phone-scene { width: calc(100% + 2rem); margin: -0.6rem -1rem 0.3rem; pointer-events: none; }
 .fo-phone-scene.is-rules { height: 118px; }

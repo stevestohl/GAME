@@ -4,7 +4,7 @@ import { speak, stopVoice } from '../../voice.js';
 import { Avatar } from '../../avatars.jsx';
 import { RULE_ICONS, SkipIcon, TrophyIcon, CheckIcon, MaskIcon, LaughIcon } from './FakeOutIcons.jsx';
 import {
-    rulesNarration, ruleSteps, hasFunnyPick, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock,
+    rulesScript, tvRuleCards, hasFunnyPick, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock,
     revealStep, splitQuestion, letterFor, plural, namesList,
 } from './fakeOutShared.js';
 import { VERDICT_MS, WINNER_MS, roundWinnersOf, revealSceneParams } from './fakeOutMoments.js';
@@ -67,12 +67,33 @@ function Clock({ seconds }) {
 // ---------- How to play ----------
 const RULES_SECONDS = 40;
 const NARRATION_GRACE_SECONDS = 15;
+/** With no voice (muted, or it failed), a card stays up about as long as it takes to read its line */
+const readingMs = (text) => 1200 + 330 * text.split(/\s+/).length;
+
+/** One rules card in the deck: the one being read is big in the middle, its neighbours turned away to the sides */
+function RuleCard({ rule, offset }) {
+    const Icon = RULE_ICONS[rule.icon];
+    const away = Math.min(Math.abs(offset), 2);
+    const style = {
+        transform: `translateX(${Math.max(-2, Math.min(2, offset)) * 58}%) scale(${[1, 0.74, 0.6][away]}) rotateY(${Math.max(-2, Math.min(2, offset)) * -32}deg)`,
+        opacity: [1, 0.4, 0][away],
+        zIndex: 10 - away,
+    };
+    return (
+        <div className={`fo-tv-rule fo-deck-card ${offset === 0 ? 'is-on' : ''}`} style={style} aria-hidden={offset !== 0}>
+            <Icon className="fo-tv-rule-icon" />
+            <div className="fo-tv-rule-title">{rule.title}</div>
+            <div className="fo-tv-rule-text">{rule.text}</div>
+        </div>
+    );
+}
 
 export function RulesTV({ room }) {
     const { roomCode } = room;
     // 😂 The funny pick needs 3 or more players
     const [playerCount] = useState(() => playersOf(room).length);
-    const steps = ruleSteps(playerCount);
+    const cards = tvRuleCards(room.rounds, playerCount);
+    const [card, setCard] = useState(0);
     const [timeLeft, setTimeLeft] = useState(RULES_SECONDS);
     const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
@@ -81,13 +102,28 @@ export function RulesTV({ room }) {
         hasStarted.current = true;
         socket.emit('startRounds', { roomCode });
     };
+    // 🃏 The narrator reads the rules a line at a time, and the cards turn with it: each line is queued now (so there's
+    // no gap between them), and the next card comes up as each one ends
     useEffect(() => {
         let isCurrent = true;
-        speak(rulesNarration(room.rounds, hasFunnyPick(playerCount)), roomCode).then((wasSpoken) => {
+        const script = rulesScript(room.rounds, hasFunnyPick(playerCount));
+        const spoken = script.map((line) => speak(line.text, roomCode));
+        (async () => {
+            for (let i = 0; i < script.length; i += 1) {
+                if (!isCurrent) return;
+                setCard(script[i].card);
+                const shownAt = Date.now();
+                const wasSpoken = await spoken[i];
+                if (!isCurrent) return;
+                // No voice for this line: leave its card up long enough to read
+                const left = wasSpoken ? 0 : readingMs(script[i].text) - (Date.now() - shownAt);
+                if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+            }
             if (!isCurrent) return;
             setIsNarrating(false);
-            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
-        });
+            const allSpoken = (await Promise.all(spoken)).every(Boolean);
+            if (allSpoken) setTimeout(() => isCurrent && handleNext(), 800);
+        })();
         return () => { isCurrent = false; stopVoice(); };
     }, [roomCode]);
     useEffect(() => {
@@ -104,22 +140,17 @@ export function RulesTV({ room }) {
             <div className="d-flex flex-column h-100 w-100 align-items-center">
                 <div className="fo-tv-title">How to Play Fake Out</div>
                 <div className="fo-tv-sub">{room.rounds} rounds · {room.writeTime} seconds to write</div>
-                <div className="fo-tv-rules is-compact" style={{ '--fo-rule-count': steps.length }}>
-                    {steps.map((rule, i) => {
-                        const Icon = RULE_ICONS[rule.icon];
-                        return (
-                            <div key={rule.title} className="fo-tv-rule" style={{ animationDelay: `${i * 0.15}s` }}>
-                                <Icon className="fo-tv-rule-icon" />
-                                <div className="fo-tv-rule-title">{rule.title}</div>
-                                <div className="fo-tv-rule-text">{rule.text}</div>
-                            </div>
-                        );
-                    })}
+                <div className="fo-rules-deck">
+                    {cards.map((rule, i) => <RuleCard key={rule.title} rule={rule} offset={i - card} />)}
+                </div>
+                <div className="fo-rules-pips" aria-label={`Rule ${card + 1} of ${cards.length}`}>
+                    {cards.map((rule, i) => <span key={rule.title} className={i === card ? 'is-on' : (i < card ? 'is-done' : '')} />)}
                 </div>
                 {/* 🚁 The spies drop in */}
                 <div className="fo-tv-scene is-rules"><SpyScene scene="rules" sound /></div>
                 <Players room={room} />
-                <div className="d-flex justify-content-between align-items-center w-100 mt-2 fo-tv-sub">
+                {/* Skip sits to the left of the room code in the corner, not on top of it */}
+                <div className="fo-tv-foot-row fo-tv-sub">
                     <span>Game starts in {Math.max(timeLeft, 0)}s</span>
                     <button type="button" className="fo-tv-skip" onClick={handleNext}>Skip <SkipIcon /></button>
                 </div>
