@@ -1,15 +1,11 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import KeyButton from './KeyButton.jsx';
 import SafetyButton from './SafetyButton.jsx';
-import { useGameVisibility } from '../../gameVisibility.js';
 
 /**
  * 🧭 Frosted-glass navigation bar.
- * Brand on the left, pill-style section switcher on the right.
- * The active section lights up in the Join Room blue.
- *
- * Links: /home (Game-Temple: every game, on a TV or just phones).
+ * The brand on the left goes home (/home: every game, on a TV or just phones).
  * The key at the far right is for signing in (managers and content creators).
  * During a game, the flag beside it reports or removes a player.
  */
@@ -23,22 +19,7 @@ const TempleIcon = () => (
     </svg>
 );
 
-const CastIcon = () => (
-    <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
-        <path d="M3 8 V6 a2 2 0 0 1 2 -2 H19 a2 2 0 0 1 2 2 V16 a2 2 0 0 1 -2 2 H14" />
-        <path d="M3 13 a6 6 0 0 1 6 6" />
-        <path d="M3 17 a2 2 0 0 1 2 2" />
-    </svg>
-);
-
-const LINKS = [
-    { id: 'home', to: '/home', label: 'Game-Temple', Icon: CastIcon },
-];
-
 export default function NavBar() {
-    // The owner can hide a tab in /admin (the owner and admins still see it, dashed)
-    const { canSeeTab, isTabHidden } = useGameVisibility();
-
     return (
         <header className="gt-nav">
             <div className="gt-nav-inner">
@@ -51,19 +32,6 @@ export default function NavBar() {
                     </span>
                 </Link>
 
-                <nav className="gt-nav-pills" aria-label="Main">
-                    {LINKS.filter(({ id }) => canSeeTab(id)).map(({ id, to, label, Icon }) => (
-                        <NavLink
-                            key={to}
-                            to={to}
-                            className={({ isActive }) => `gt-pill ${isActive ? 'active' : ''} ${isTabHidden(id) ? 'is-hidden' : ''}`}
-                            title={isTabHidden(id) ? `${label} (hidden from the public)` : undefined}
-                        >
-                            <Icon />
-                            <span className="gt-pill-label">{label}</span>
-                        </NavLink>
-                    ))}
-                </nav>
                 <span className="gt-nav-buttons">
                     <SafetyButton />
                     <KeyButton />

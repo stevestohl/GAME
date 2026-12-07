@@ -24,17 +24,20 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 /**
- * 📱 The phone: the website, plus a TV remote button while a TV is connected. The TV can't be tapped,
- * so the remote lists the buttons on the TV's screen (Play Again, Home, Pause...) and taps them for you.
+ * 📱 The phone: the website, plus a menu button (three lines) while a TV is connected. The TV can't be tapped,
+ * so its menu lists the buttons on the TV's screen (Play Again, Home, Pause...) and taps them for you.
  */
 final class PhoneViewController: UIViewController {
     private let webView = WebViews.make()
     private var urlWatch: NSKeyValueObservation?
+    /// ☰ The TV's menu
     private let remoteButton = UIButton(type: .system)
     /// ⏸️ Pauses (or resumes) the game on the TV: the pause button is on the TV's screen, which nobody can tap
     private let pauseButton = UIButton(type: .system)
     private let tvButtons = UIStackView()
     private var pauseWatch: Timer?
+    /// What the pause button was last set to show ("Pause the game", "Resume the game", or "" for hidden)
+    private var shownPauseState: String?
     private let pageEdge = PageEdgeView()
     /// 🛟 The no-internet screen, outside links and pop-up messages
     private lazy var siteGuard = SiteGuard(webView: webView, host: self)
@@ -78,21 +81,24 @@ final class PhoneViewController: UIViewController {
             pageEdge.trailingAnchor.constraint(equalTo: webView.trailingAnchor),
         ])
 
-        var look = UIButton.Configuration.filled()
-        look.title = "📺 TV"
-        look.cornerStyle = .capsule
-        look.baseBackgroundColor = UIColor(white: 0, alpha: 0.7)
-        look.baseForegroundColor = .white
-        remoteButton.configuration = look
-        remoteButton.accessibilityLabel = "TV remote"
-        remoteButton.addTarget(self, action: #selector(openRemote), for: .touchUpInside)
-        pauseButton.configuration = look
+        Self.makeRound(remoteButton, symbol: "line.3.horizontal")
+        remoteButton.accessibilityLabel = "TV menu"
+        // A real menu, straight from the button. It asks the TV what's on its screen each time it opens.
+        remoteButton.menu = UIMenu(title: "On the TV", children: [
+            UIDeferredMenuElement.uncached { [weak self] done in
+                guard let self else { return done([]) }
+                self.tvMenuItems(done)
+            },
+        ])
+        remoteButton.showsMenuAsPrimaryAction = true
+        remoteButton.preferredMenuElementOrder = .fixed   // first item at the top, even though it opens upwards
+        Self.makeRound(pauseButton, symbol: "pause.fill")
         pauseButton.addTarget(self, action: #selector(tapPause), for: .touchUpInside)
         pauseButton.isHidden = true
         // In the lower left: the game's pages keep the room code in the lower right
         tvButtons.addArrangedSubview(remoteButton)
         tvButtons.addArrangedSubview(pauseButton)
-        tvButtons.spacing = 8
+        tvButtons.spacing = 10
         tvButtons.translatesAutoresizingMaskIntoConstraints = false
         tvButtons.isHidden = true
         view.addSubview(tvButtons)
@@ -269,11 +275,11 @@ final class PhoneViewController: UIViewController {
     }
 
     private func showPause(_ state: String) {
-        let title = state.hasPrefix("Resume") ? "▶️ Resume" : "⏸️ Pause"
-        if pauseButton.configuration?.title != title { pauseButton.configuration?.title = title }
+        guard state != shownPauseState else { return }
+        shownPauseState = state
+        pauseButton.configuration?.image = Self.icon(state.hasPrefix("Resume") ? "play.fill" : "pause.fill")
         pauseButton.accessibilityLabel = state.isEmpty ? nil : state
-        let hide = state.isEmpty
-        if pauseButton.isHidden != hide { pauseButton.isHidden = hide }
+        pauseButton.isHidden = state.isEmpty
     }
 
     @objc private func tapPause() {
@@ -283,23 +289,63 @@ final class PhoneViewController: UIViewController {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in tv.pauseState { self?.showPause($0) } }
     }
 
-    @objc private func openRemote() {
-        guard let tv = CastCoordinator.shared.tv else { return }
-        tv.listButtons { [weak self] buttons in
-            guard let self else { return }
-            let sheet = UIAlertController(
-                title: "TV remote",
-                message: buttons.isEmpty ? "Nothing to tap on the TV right now." : "Tap a button on the TV's screen.",
-                preferredStyle: .actionSheet
-            )
-            for button in buttons {
-                sheet.addAction(UIAlertAction(title: button.label, style: .default) { _ in tv.tapButton(id: button.id) })
-            }
-            sheet.addAction(UIAlertAction(title: "🔊 Sound check", style: .default) { [weak self] _ in self?.runSoundCheck(on: tv) })
-            sheet.addAction(UIAlertAction(title: "Cancel", style: .cancel))
-            sheet.popoverPresentationController?.sourceView = self.remoteButton
-            self.present(sheet, animated: true)
+    // MARK: - ☰ The TV's menu
+
+    /// The TV's menu right now: the buttons on the TV's screen (which nobody can tap), then a sound check
+    private func tvMenuItems(_ done: @escaping ([UIMenuElement]) -> Void) {
+        guard let tv = CastCoordinator.shared.tv else {
+            return done([UIAction(title: "No TV connected", attributes: .disabled) { _ in }])
         }
+        tv.listButtons { [weak self] buttons in
+            var onScreen: [UIMenuElement] = buttons.map { button in
+                UIAction(title: button.label, image: Self.symbol(for: button.label).flatMap { UIImage(systemName: $0) }) { _ in
+                    tv.tapButton(id: button.id)
+                }
+            }
+            if onScreen.isEmpty {
+                onScreen = [UIAction(title: "Nothing to tap on the TV right now", attributes: .disabled) { _ in }]
+            }
+            let soundCheck = UIAction(title: "Sound check", image: UIImage(systemName: "speaker.wave.3")) { _ in
+                self?.runSoundCheck(on: tv)
+            }
+            done([UIMenu(options: .displayInline, children: onScreen), UIMenu(options: .displayInline, children: [soundCheck])])
+        }
+    }
+
+    /// An icon for a button on the TV, from what it says, for the few that every game has
+    private static func symbol(for label: String) -> String? {
+        let text = label.lowercased()
+        let icons = [
+            ("pause", "pause.fill"), ("resume", "play.fill"),
+            ("mute", "speaker.slash"), ("music on", "speaker.wave.2"),
+            ("again", "arrow.counterclockwise"), ("home", "house"),
+        ]
+        return icons.first { text.contains($0.0) }?.1
+    }
+
+    private static func icon(_ symbol: String) -> UIImage? {
+        UIImage(systemName: symbol, withConfiguration: UIImage.SymbolConfiguration(pointSize: 20, weight: .bold))
+    }
+
+    /// The phone's TV buttons: white icons on round dark glass with a white rim and a shadow, big enough to hit easily
+    private static func makeRound(_ button: UIButton, symbol: String) {
+        var look = UIButton.Configuration.filled()
+        look.image = icon(symbol)
+        look.cornerStyle = .capsule
+        look.baseBackgroundColor = UIColor(white: 0.05, alpha: 0.8)
+        look.baseForegroundColor = .white
+        look.background.strokeColor = UIColor(white: 1, alpha: 0.75)
+        look.background.strokeWidth = 1.5
+        button.configuration = look
+        button.layer.shadowColor = UIColor.black.cgColor
+        button.layer.shadowOpacity = 0.4
+        button.layer.shadowRadius = 6
+        button.layer.shadowOffset = CGSize(width: 0, height: 2)
+        button.translatesAutoresizingMaskIntoConstraints = false
+        NSLayoutConstraint.activate([
+            button.widthAnchor.constraint(equalToConstant: 52),
+            button.heightAnchor.constraint(equalToConstant: 52),
+        ])
     }
 
     /// Plays a test sound from the TV's page, then shows what happened, and where iOS is sending sound

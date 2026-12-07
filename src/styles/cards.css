@@ -1562,35 +1562,6 @@
     color: var(--gt-blue-200);
 }
 
-.gt-nav-pills {
-    display: flex;
-    gap: 4px;
-    padding: 4px;
-    border-radius: 999px;
-    background: rgba(10, 16, 50, 0.25);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-}
-.gt-pill {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding: 7px 14px;
-    border-radius: 999px;
-    color: rgba(255, 255, 255, 0.78);
-    text-decoration: none;
-    font-weight: 600;
-    font-size: 0.9rem;
-    transition: background 0.25s, color 0.25s, box-shadow 0.25s;
-}
-.gt-pill:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.1);
-}
-.gt-pill.active {
-    color: #fff;
-    background: linear-gradient(180deg, var(--gt-blue-300), var(--gt-blue-500));
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(74, 102, 216, 0.55);
-}
 .gt-nav-icon {
     width: 18px;
     height: 18px;
@@ -2005,8 +1976,7 @@
   100% { opacity: 0; transform: translateY(-34px); }
 }
 
-/* 🔑 The sign-in key, after the pills (gold when signed in) */
-.gt-nav-pills { margin-left: auto; }
+/* 🔑 The sign-in key, at the far right (gold when signed in) */
 .gt-key {
     width: 38px;
     height: 38px;
@@ -2020,7 +1990,6 @@
     border: 1px solid rgba(255, 255, 255, 0.14);
     transition: background 0.25s, color 0.25s;
 }
-.gt-pill.is-hidden { opacity: 0.6; outline: 1px dashed rgba(255, 255, 255, 0.7); outline-offset: -2px; }
 .gt-key:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
 .gt-key.is-on { color: #2a2006; background: var(--gt-gold, #ffd36e); border-color: rgba(255, 255, 255, 0.5); }
 .gt-nav-buttons { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
@@ -2070,15 +2039,6 @@
 }
 .cc-deck-hidden { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; }
 
-/* Phones: icons only in the pills, so everything fits on one line with the key */
-@media (max-width: 620px) {
-    .gt-pill-label { display: none; }
-    .gt-pill { padding: 8px 10px; }
-}
-/* Small phones: just the logo, too */
-@media (max-width: 420px) {
-    .gt-brand-text { display: none; }
-}
 
 /* =========================================================
    🏛️ HERO LOGO

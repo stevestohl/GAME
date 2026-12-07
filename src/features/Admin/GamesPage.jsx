@@ -10,13 +10,12 @@ import { setVisibleGames } from '../../gameVisibility.js';
 export default function GamesPage() {
     const [games, setGames] = useState(null);
     const [error, setError] = useState('');
-    const [tabs, setTabs] = useState([]);
     const [topcake, setTopcake] = useState(null);
     const [topcakeError, setTopcakeError] = useState('');
     const [saving, setSaving] = useState('');
 
     useEffect(() => {
-        adminFetch('/visible-games').then((data) => { setGames(data.games); setTabs(data.tabs || []); }).catch((err) => setError(err.message));
+        adminFetch('/visible-games').then((data) => setGames(data.games)).catch((err) => setError(err.message));
         adminFetch('/topcake/games').then((data) => setTopcake(data.games)).catch((err) => setTopcakeError(err.message));
     }, []);
 
@@ -26,22 +25,7 @@ export default function GamesPage() {
         try {
             const data = await adminFetch('/visibility', { method: 'PATCH', body: { game, deck, hidden } });
             setGames(data.games);
-            setTabs(data.tabs);
-            setVisibleGames(data.games, data.tabs);
-        } catch (err) {
-            setError(err.message);
-        } finally {
-            setSaving('');
-        }
-    };
-
-    const setTabHidden = async (tab, hidden) => {
-        setSaving(`tab:${tab}`);
-        setError('');
-        try {
-            const data = await adminFetch('/visibility', { method: 'PATCH', body: { tab, hidden } });
-            setTabs(data.tabs);
-            setVisibleGames(data.games, data.tabs);
+            setVisibleGames(data.games);
         } catch (err) {
             setError(err.message);
         } finally {
@@ -74,25 +58,6 @@ export default function GamesPage() {
                     Hiding only affects new rooms: a game already being played carries on.
                 </p>
                 {error && <Alert variant="danger" className="py-2">{error}</Alert>}
-                <div className="mb-3">
-                    <h6 className="fw-bold text-secondary text-uppercase small mb-1">Tabs</h6>
-                    <p className="small text-secondary mb-2">
-                        A hidden tab's button comes off the nav bar for the public. Its page and games still work from a direct link. You and your admins still see it, dashed.
-                    </p>
-                    <div className="border rounded p-2 bg-white">
-                        {tabs.map((tab) => (
-                            <div key={tab.id} className="mb-1">
-                                <VisibilitySwitch
-                                    id={`tab-${tab.id}`}
-                                    label={tab.name}
-                                    hidden={tab.hidden}
-                                    disabled={saving === `tab:${tab.id}`}
-                                    onChange={(hidden) => setTabHidden(tab.id, hidden)}
-                                />
-                            </div>
-                        ))}
-                    </div>
-                </div>
                 <GameSwitches games={games} saving={saving} idPrefix="" onChange={setHidden} />
             </Col>
 

@@ -38,9 +38,4 @@ export const GAMES = [
     { id: 'tictactoe', name: 'Tic-Tac-Toe', section: 'Just phones', decks: [] },
 ];
 
-// The tabs in the nav bar. Hiding one only takes its button away: its page and games still work from a direct link.
-export const SITE_TABS = [
-    { id: 'home', name: 'Game-Temple' },
-];
-
 export const findGame = (id) => GAMES.find((g) => g.id === id);
