@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import SpadesTile from './SpadesTile.jsx';
 import { createSpadesRoom } from './spadesCreate.js';
 import PickerPill, { numberOptions } from '../Menu/PickerPill.jsx';
-import { preloadLobbyMusic } from '../CouchCast/lobbyMusic.js';
+import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 
 export const SPADES_TARGETS = [100, 150, 200, 250, 300, 350, 400, 450, 500, 600, 700, 800, 900, 1000];
@@ -27,7 +27,7 @@ export default function SpadesSetup() {
         document.body.style.paddingRight = '';
     }, []);
 
-    useEffect(() => { preloadLobbyMusic('default'); }, []);
+    useEffect(() => { preloadLobbyMusic(lobbyTrackFor('spades')); }, []);
 
     return (
         <div className="page-container">

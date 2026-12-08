@@ -3,7 +3,7 @@ import { Card, Button, Spinner, Alert } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 import { spadesSocket as socket } from '../../socket.js';
-import { playChime } from '../../chime.js';
+import { playChime, getAudioContext, isAudioAsleep } from '../../chime.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import SpadeSlap from './SpadeSlap.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
@@ -74,7 +74,8 @@ export default function SpadesPlayer({ roomCode, playerName }) {
         };
     }, [roomCode, playerName]);
 
-    // My turn starts: clear the last pick, and chime
+    // 🔔 My turn starts (to bid or to play a card): clear the last pick, and ding (with a buzz on phones that can).
+    // Once per turn: coming back to the page on a turn that already dinged (a refresh, a dropped connection) stays quiet.
     const hand = room?.hand;
     const mySeat = mine.seat;
     const isMyTurn = !!hand && mySeat !== null && hand.turn === mySeat && ['bidding', 'playing'].includes(room?.gameState);
@@ -84,8 +85,8 @@ export default function SpadesPlayer({ roomCode, playerName }) {
         lastTurn.current = turnKey;
         setPicked(null);
         setSending(false);
-        if (turnKey) playChime();
-    }, [turnKey]);
+        if (turnKey && firstDingFor(roomCode, turnKey)) dingMyTurn();
+    }, [turnKey, roomCode]);
 
     const timeLeft = useCountdown(isMyTurn ? room.endTime : null);
 
@@ -292,6 +293,25 @@ export default function SpadesPlayer({ roomCode, playerName }) {
 }
 
 const seatedCount = (room) => room.seats.filter((s) => !s.isBot).length;
+
+/** Has this turn not dinged on this phone yet? (Remembered for the browser tab, so a reload doesn't ding it again.) */
+function firstDingFor(roomCode, turnKey) {
+    const key = `spadesTurnDing:${roomCode}`;
+    try {
+        if (sessionStorage.getItem(key) === turnKey) return false;
+        sessionStorage.setItem(key, turnKey);
+    } catch {
+        // Private browsing etc.: ding every time
+    }
+    return true;
+}
+
+/** The your-turn ding. iPhones "interrupt" the page's sound (a call, Control Center, the screen dimming): wake it first. */
+function dingMyTurn() {
+    const ctx = getAudioContext();
+    if (isAudioAsleep(ctx)) ctx.resume().catch(() => {});
+    playChime();
+}
 
 /** My team, our bid and tricks, and the score, along the top of every screen in a hand */
 function MyStatus({ room, seat }) {

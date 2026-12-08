@@ -179,11 +179,17 @@ const TRACKS = {
     // 40 bars of 4/4 at 150 bpm (one bar = 1.6 s) with a bar of lead-in and a bar of run-out around it, so it starts and
     // goes round at 1.6 s and 65.6 s. Recorded going round, like Wordplay, so the join is seamless.
     fakeOut: makeTrack('/audio/FakeOutDeadDrop.m4a', { loop: { start: 1.6, end: 65.6 }, begin: 1.6 }),
+    // ♠️ Spades: "Books and Bags", our own Kansas City swing blues (walking upright bass, rhythm guitar, a Steinway, a
+    // little horn section riffing), recorded with GarageBand's instruments (listed on the Credits page; how it's made:
+    // audio-originals/spades-booksandbags). 36 bars of swung 4/4 at 135 bpm (one bar = 16/9 s) with a bar of lead-in and
+    // a bar of run-out around it, so it starts and goes round at 1.78 s and 65.78 s. Recorded going round, so the join
+    // is seamless.
+    spades: makeTrack('/audio/SpadesBooksAndBags.m4a', { loop: { start: 16 / 9, end: 16 / 9 + 64 }, begin: 16 / 9 }),
 };
 
 // Which track a game's lobby plays: Halloween decks always get the Halloween song, the Holiday deck its carols,
-// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast, Couch Cast, Temple Mix Up, Word Weave and Fake Out
-// have their own, and everything else plays the usual lobby music
+// Couch Cast's Jeffinitely deck its mixtape, List Cast, Trivia Cast, Couch Cast, Temple Mix Up, Word Weave, Fake Out and
+// Spades have their own, and everything else plays the usual lobby music
 export function lobbyTrackFor(game, expansion) {
     if (expansion === 'halloween') return 'halloween';
     if (expansion === 'holiday') return 'holiday';
@@ -194,6 +200,7 @@ export function lobbyTrackFor(game, expansion) {
     if (game === 'mixup') return 'mixup';
     if (game === 'wordweave') return 'wordWeave';
     if (game === 'fakeout') return 'fakeOut';
+    if (game === 'spades') return 'spades';
     return 'default';
 }
 

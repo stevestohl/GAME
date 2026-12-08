@@ -94,6 +94,10 @@ export default function Credits() {
                             bass, guitar, brass, flute, strings and vintage organ of Apple’s GarageBand.
                         </li>
                         <li>
+                            “Books and Bags” (Spades lobby): our own tune and recording, played with the drums, upright
+                            bass, guitar, grand piano and brass of Apple’s GarageBand.
+                        </li>
+                        <li>
                             Fake Out’s reveal sounds (the bells for the truth, the “waa waaa” for a fake and the brass
                             stings for a round’s top agent): our own recordings, played with the{' '}
                             <a href="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md" target="_blank" rel="noopener noreferrer">MuseScore General</a>
