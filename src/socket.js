@@ -44,6 +44,10 @@ export const reflippedSocket = io(`${SOCKET_URL}/reflipped`, {
     transports: ['websocket', 'polling'],
     autoConnect: false
 })
+export const spadesSocket = io(`${SOCKET_URL}/spades`, {
+    transports: ['websocket', 'polling'],
+    autoConnect: false
+})
 export const listsSocket = io(`${SOCKET_URL}/lists`, {
     transports: ['websocket', 'polling'],
     autoConnect: false

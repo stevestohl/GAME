@@ -13,6 +13,7 @@ import registerTriviaCastNamespace from './sockets/triviacast_handler.js';
 import registerListsNamespace from './sockets/lists_handler.js';
 import registerReflippedNamespace from './sockets/reflipped_handler.js';
 import registerThroupleNamespace from './sockets/throuple_handler.js';
+import registerSpadesNamespace from './sockets/spades_handler.js';
 
 const PORT = process.env.PORT || 5006;
 
@@ -68,6 +69,10 @@ console.log("Namespace '/reflipped' registered.");
 const THNS = io.of('/throuple');
 registerThroupleNamespace(THNS);
 console.log("Namespace '/throuple' registered.");
+
+const SPADES_NS = io.of('/spades');
+registerSpadesNamespace(SPADES_NS);
+console.log("Namespace '/spades' registered.");
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS, { dbName: DB_NAME })

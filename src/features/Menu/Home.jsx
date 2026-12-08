@@ -40,6 +40,13 @@ const GAMES = [
         to: '/tictactoe-create',
         description: 'The timeless classic, head to head. Take turns on your own devices: first to get three in a row wins.',
     },
+    {
+        id: 'spades',
+        title: 'Spades',
+        players: '4 players',
+        to: '/spades-create',
+        description: 'A trick-taking card game where players work in teams to win tricks. Win your bids and claim victory!',
+    },
 ];
 
 export default function Home() {
