@@ -3,6 +3,7 @@ import { watchServerClock } from './serverClock.js';
 import { getToken } from './auth.js';
 import { getDeviceId } from './deviceId.js';
 import { getVoiceAnswer } from './playerAgreement.js';
+import { trackGameEvent } from './analytics.js';
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const SOCKET_URL = window.location.hostname === 'localhost'
@@ -108,6 +109,8 @@ export const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket,
 allSockets.forEach((s) => {
     const send = s.emit.bind(s);
     s.emit = (event, data, ...rest) => {
+        // 📊 Creating, joining and starting a room count in Google Analytics (just the game's name, see analytics.js)
+        trackGameEvent(s.nsp, event, data);
         if (event === 'createRoom') return send(event, { ...data, authToken: getToken() }, ...rest);
         // 🎙️ Joining a room says whether this player allows the AI voice (the server ignores it from the TV)
         if (event === 'joinRoom') return send(event, { ...data, voiceOk: getVoiceAnswer() === 'yes' }, ...rest);

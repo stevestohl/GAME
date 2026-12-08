@@ -218,11 +218,15 @@ I searched the cards and questions by keyword. I did not read every one, or look
 | Data type to check | What it is | Purposes | Linked to the user? |
 |---|---|---|---|
 | **User ID** | Nickname and random player ID | App Functionality, Analytics | Yes |
-| **Device ID** | Random phone ID, for reports and blocking | App Functionality | Yes |
+| **Device ID** | Random phone ID, for reports and blocking; Google Analytics' random visitor ID | App Functionality, Analytics | Yes |
 | **Gameplay Content** | Cards, answers, scores and answer times saved in Couch Cast and Trivia Cast | App Functionality, Analytics | Yes |
 | **Other User Content** | Report notes, and what a reported player typed | App Functionality | Yes |
+| **Coarse Location** | Google Analytics works out country, region and city from the IP address | Analytics | No |
+| **Product Interaction** | Google Analytics: pages opened, games created, joined and started | Analytics | No |
 
-Leave everything else unchecked: no name, email, location, contacts, photos, audio, purchases or diagnostics.
+Leave everything else unchecked: no name, email, precise location, contacts, photos, audio, purchases or diagnostics.
+
+Google Analytics was added on 2026-12-08 (src/analytics.js). Its rows are "not used for tracking" because Google signals and ad personalization are off and nothing goes to advertisers.
 
 **Why "Linked: Yes"?** The records are saved with a nickname and an ID. "Yes" is the safer answer.
 

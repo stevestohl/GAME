@@ -1,5 +1,7 @@
-import React from 'react'
+import React, { useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import Contents from './Contents.jsx'
+import { trackPageSoon } from './analytics.js'
 import './styles/cards.css'
 
 // 🌌 New animated background + 🧭 glass nav bar
@@ -13,6 +15,10 @@ import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
 export default function Page() {
+    // 📊 A page view in Google Analytics for each page (analytics.js leaves nicknames and room codes out of the address)
+    const location = useLocation();
+    useEffect(() => { trackPageSoon(); }, [location.pathname, location.search]);
+
     // 100dvh, not 100vh: on an iPhone 100vh is taller than the screen while Safari's toolbar shows, which made short pages scroll
     return (
         <div style={{ minHeight: '100dvh', width: '100%' }}>

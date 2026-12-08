@@ -3,6 +3,7 @@ import { Card } from 'react-bootstrap';
 import { Link } from 'react-router-dom';
 import BackLink from './BackLink.jsx';
 import VoiceChoice from './VoiceChoice.jsx';
+import AnalyticsChoice from './AnalyticsChoice.jsx';
 import { CONTACT } from '../../contact.js';
 
 /**
@@ -10,7 +11,8 @@ import { CONTACT } from '../../contact.js';
  * Keep it true to the code: what's saved is PromptAnswer, TriviaAnswer and ReshuffledPromptVote
  * (db/recordPromptRound.js, sockets/triviacast_handler.js), SafetyReport and BlockedDevice (sockets/safety.js),
  * plus the browser's local storage keys. Voices: controllers/tts_controller.js (ElevenLabs) and src/voice.js.
- * The AI voice question is asked in BeforeYouPlay.jsx. Update the date when the wording changes.
+ * The AI voice question is asked in BeforeYouPlay.jsx. Google Analytics: src/analytics.js.
+ * Update the date when the wording changes.
  */
 export default function PrivacyPolicy() {
     return (
@@ -19,14 +21,15 @@ export default function PrivacyPolicy() {
                 <Card.Header className="main-card-header">PRIVACY</Card.Header>
                 <Card.Body className="gt-privacy text-start">
                     <h1>Privacy Policy</h1>
-                    <p className="gt-privacy-date">Last updated December 7, 2026</p>
+                    <p className="gt-privacy-date">Last updated December 8, 2026</p>
 
                     <p>
                         Game Temple is a set of party games at game-temple.org and in the Game Temple iPhone app.
                         This page explains what the games use, what we keep, and your choices.
                     </p>
                     <p className="gt-privacy-short">
-                        The short version: you don't need an account, there are no ads or tracking, and we never sell your information.
+                        The short version: you don't need an account, there are no ads, and we never sell your information.
+                        We count visits with Google Analytics, without your nickname or answers.
                     </p>
 
                     <h2>What you share when you play</h2>
@@ -79,16 +82,39 @@ export default function PrivacyPolicy() {
                         rules, we keep its random ID and nickname for as long as it's blocked.
                     </p>
 
+                    <h2 id="analytics">Counting visits</h2>
+                    <p>
+                        We use Google Analytics to see how many people play, which games they pick, and whether they come back.
+                        For each visit it gets the pages you open (without your nickname or room code), when you create, join or
+                        start a game and which game it is, your browser, device type and screen size, how you found the site,
+                        and your rough location (country, region and city). The location is worked out from your IP address, and
+                        Google Analytics doesn't keep the address.
+                    </p>
+                    <p>
+                        To tell a returning visitor from a new one, Google Analytics saves a random ID in a cookie on your device.
+                        It isn't sent your nickname, your answers, or the random IDs the games use. Google's advertising features
+                        are turned off, so none of this is used for ads or to follow you to other apps and sites.
+                        In the European Union, the UK and Switzerland, the cookie stays off and visits are counted without it.
+                    </p>
+                    <p>
+                        Google explains how it handles this data
+                        in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">How Google uses
+                        information from sites or apps that use our services</a>. You can turn counting off on this device:
+                    </p>
+                    <AnalyticsChoice />
+
                     <h2>On your device</h2>
                     <p>
                         The site saves a few things in your browser's storage so you can rejoin a game after a refresh: a random player ID,
                         your nickname, a game session code, a random ID for this phone (used only for reports, and to keep removed or blocked players out),
-                        your answers to the questions before your first game, and settings such as whether the music is muted. There are no advertising cookies.
+                        your answers to the questions before your first game, and settings such as whether the music is muted.
+                        Google Analytics adds its cookie (see Counting visits). There are no advertising cookies.
                     </p>
 
                     <h2>What we don't do</h2>
                     <ul>
-                        <li>No player accounts, no ads, and no analytics or tracking tools.</li>
+                        <li>No player accounts and no ads.</li>
+                        <li>We don't track you across other companies' apps and sites.</li>
                         <li>We don't sell or share your information for marketing.</li>
                         <li>We don't ask for your real name, email, contacts, location, camera or microphone.</li>
                     </ul>
@@ -102,15 +128,17 @@ export default function PrivacyPolicy() {
                             of the time, the device's own built-in voice reads the line.
                         </li>
                         <li>Some pictures, like the ones added to the meme game, load from Cloudinary.</li>
+                        <li>Google Analytics counts visits (see Counting visits).</li>
                     </ul>
                     <p>
-                        Like any website, the services your device connects to (iFastNet, Render and Cloudinary) see its IP address and
+                        Like any website, the services your device connects to (iFastNet, Render, Cloudinary and Google) see its IP address and
                         browser type, and may keep standard logs for security and troubleshooting.
                     </p>
 
                     <h2>The iPhone app</h2>
                     <p>
-                        The app shows game-temple.org, so everything above applies to it too. It doesn't collect anything more or track you.
+                        The app shows game-temple.org, so everything above applies to it too, including counting visits. It doesn't
+                        collect anything more, and it doesn't track you across other companies' apps or sites.
                         When you connect a TV with AirPlay, the game shows on the TV; nothing about your TV is saved.
                     </p>
 
