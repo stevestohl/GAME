@@ -21,6 +21,9 @@ final class ConnectTVViewController: UIViewController {
         // The site's navy, so it looks like part of the game; dark, so the text is light and the picture fits in
         overrideUserInterfaceStyle = .dark
         view.backgroundColor = UIColor(named: "LaunchNavy") ?? .black
+        // It covers the phone's screen without replacing it (see PhoneViewController.showConnectGuide):
+        // VoiceOver stays on the guide, not the page underneath
+        view.accessibilityViewIsModal = true
 
         let title = UILabel()
         title.text = "📺 Play on TV"
@@ -28,7 +31,7 @@ final class ConnectTVViewController: UIViewController {
         title.adjustsFontForContentSizeCategory = true
         title.numberOfLines = 0
 
-        let subtitle = label("Mirror your phone to your TV. The game goes on the big screen, and your phone stays your controller.", style: .body)
+        let subtitle = label("Mirror your \(deviceWord) to your TV. The game goes on the big screen, and your \(deviceWord) stays your controller.", style: .body)
         subtitle.textColor = .secondaryLabel
 
         let picture = UIImageView(image: UIImage(named: "ScreenMirroringButton"))
@@ -86,7 +89,7 @@ final class ConnectTVViewController: UIViewController {
         view.addSubview(scroll)
 
         var look = UIButton.Configuration.gray()
-        look.title = "No TV? Show the game on this phone"
+        look.title = "No TV? Show the game on this \(deviceWord)"
         look.baseForegroundColor = .white
         look.cornerStyle = .capsule
         look.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
@@ -97,6 +100,8 @@ final class ConnectTVViewController: UIViewController {
         self.usePhone = usePhone
 
         let content = scroll.contentLayoutGuide
+        let fillWidth = column.widthAnchor.constraint(equalTo: content.widthAnchor, constant: -48)
+        fillWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
             scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -105,9 +110,13 @@ final class ConnectTVViewController: UIViewController {
 
             column.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
             column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
-            column.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
-            column.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
-            column.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
+            // As wide as the screen on a phone; on an iPad (or a phone turned sideways), a column down the middle,
+            // so the lines don't run all the way across
+            content.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor),
+            column.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            column.widthAnchor.constraint(lessThanOrEqualTo: content.widthAnchor, constant: -48),
+            column.widthAnchor.constraint(lessThanOrEqualToConstant: 560),
+            fillWidth,
 
             usePhone.centerXAnchor.constraint(equalTo: view.centerXAnchor),
             usePhone.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 16),

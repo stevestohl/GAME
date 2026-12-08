@@ -9,6 +9,9 @@ enum WebViews {
         config.mediaTypesRequiringUserActionForPlayback = []
         // Lets the website tell it's running in the app, if it ever needs to
         config.applicationNameForUserAgent = "GameTempleApp/0.1"
+        // 📱 An iPad asks for websites' desktop versions and says it's a Mac; in the app it gets the same mobile pages
+        // as an iPhone, laid out as wide as its screen. (The TV's 854-wide layout below was made for those, too.)
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
         config.userContentController.addUserScript(WKUserScript(source: skipKeepAwakeVideoScript, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         // The TV's lobby doesn't need "Cast now to screen!" either: it's already on the TV
         let hide = isTV ? ".cc-cast-now, .cc-lobby-tip" : ".cc-lobby-tip"

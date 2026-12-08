@@ -34,7 +34,15 @@ final class CastCoordinator {
     // The cast games' TV pages
     private let tvPaths: Set<String> = ["/couchcast", "/triviacast", "/listcast", "/mixup", "/town", "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout"]
 
-    weak var phone: PhoneViewController?
+    /// The phone's screen. An iPad can have more than one window of the app open: then it's the window that last
+    /// started a game (or the one in front, if that one has gone), and only it shows the TV's buttons.
+    weak var phone: PhoneViewController? {
+        didSet {
+            guard phone !== oldValue else { return }
+            oldValue?.tvConnectionChanged()
+            phone?.tvConnectionChanged()
+        }
+    }
     weak var tv: TVViewController?
     private(set) var tvURL: URL?
 
@@ -65,8 +73,9 @@ final class CastCoordinator {
 
     /// The phone went to a new page (the website changes pages without reloading, so this follows the address).
     /// A game just started: it goes to the TV, or with no TV yet, the phone shows how to connect one.
-    func phoneDidShow(_ url: URL) {
+    func phoneDidShow(_ url: URL, on screen: PhoneViewController) {
         guard let room = roomCode(ofTVPage: url) else { return }
+        phone = screen   // on an iPad with two windows open, the one that started the game
         if isTVConnected {
             moveToTV(url, room: room)
         } else if room != playingOnPhone {

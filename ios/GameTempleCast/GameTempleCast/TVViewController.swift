@@ -43,7 +43,7 @@ final class TVViewController: UIViewController {
     private var wanted: URL?
     private var retry: DispatchWorkItem?
 
-    private let waitingText = "🏛️ Game Temple\n\nStart a Game-Cast game on your phone"
+    private let waitingText = "🏛️ Game Temple\n\nStart a Game-Cast game on your \(deviceWord)"
     private let offlineText = "📡 Can't reach Game Temple\n\nCheck your internet connection. Trying again…"
 
     struct RemoteButton { let id: String; let label: String }

@@ -12,7 +12,8 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = phone
         window.makeKeyAndVisible()
         self.window = window
-        CastCoordinator.shared.phone = phone
+        // An iPad's second window waits its turn (sceneDidBecomeActive, CastCoordinator.phoneDidShow)
+        if CastCoordinator.shared.phone == nil { CastCoordinator.shared.phone = phone }
         #if DEBUG
         // The simulator can't always attach a TV: -GTFakeTV YES draws one in a corner of the phone instead
         if UserDefaults.standard.bool(forKey: "GTFakeTV") { phone.showPretendTV() }
@@ -20,6 +21,15 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
         let delay = UserDefaults.standard.double(forKey: "GTFakeTVAfter")
         if delay > 0 { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { phone.showPretendTV() } }
         #endif
+    }
+
+    /// iPad: the window paired with the TV was closed or put away, and this one is in front: it takes over
+    func sceneDidBecomeActive(_ scene: UIScene) {
+        guard let phone = window?.rootViewController as? PhoneViewController else { return }
+        let paired = CastCoordinator.shared.phone
+        if paired == nil || paired?.view.window?.windowScene?.activationState != .foregroundActive {
+            CastCoordinator.shared.phone = phone
+        }
     }
 }
 
@@ -110,8 +120,8 @@ final class PhoneViewController: UIViewController {
         siteGuard.start()
 
         // The website changes pages without reloading: follow its address instead
-        urlWatch = webView.observe(\.url, options: [.new]) { webView, _ in
-            if let url = webView.url { CastCoordinator.shared.phoneDidShow(url) }
+        urlWatch = webView.observe(\.url, options: [.new]) { [weak self] webView, _ in
+            if let self, let url = webView.url { CastCoordinator.shared.phoneDidShow(url, on: self) }
         }
         load(CastCoordinator.shared.baseURL.appendingPathComponent("home"))
         #if DEBUG
@@ -194,11 +204,14 @@ final class PhoneViewController: UIViewController {
     }
     #endif
 
+    /// A TV is connected, and this is the screen paired with it (an iPad can have another window of the app open)
+    private var hasTV: Bool { CastCoordinator.shared.isTVConnected && CastCoordinator.shared.phone === self }
+
     func tvConnectionChanged() {
-        tvButtons.isHidden = !CastCoordinator.shared.isTVConnected
+        tvButtons.isHidden = !hasTV
         watchPauseButton()
         // The TV came on while "Play on TV" was waiting: say so, then let the game move over
-        if CastCoordinator.shared.isTVConnected, let guide = connectGuide {
+        if hasTV, let guide = connectGuide {
             connectGuide = nil
             guide.showConnected { [weak guide] in guide?.dismiss(animated: true) }
         }
@@ -219,7 +232,11 @@ final class PhoneViewController: UIViewController {
         }
         // The whole screen, so the TV page's "turn your phone sideways" behind it doesn't muddle the steps.
         // Its "No TV? Show the game on this phone" button is the way out.
-        guide.modalPresentationStyle = .fullScreen
+        // 📺 Over the phone's screen, not instead of it: iOS 27 only gives the TV its own screen while the view
+        // controller that asked for it (askForTVScreen) is still on screen. With .fullScreen it's taken away under the
+        // guide, so mirroring did nothing until "No TV?" was tapped (seen in the simulator on an iPad, iOS 27.0).
+        guide.modalPresentationStyle = .overFullScreen
+        guide.modalPresentationCapturesStatusBarAppearance = true
         connectGuide = guide
         present(guide, animated: true)
         checkForSoundOnlySoon()
@@ -265,7 +282,7 @@ final class PhoneViewController: UIViewController {
     private func watchPauseButton() {
         pauseWatch?.invalidate()
         pauseWatch = nil
-        guard CastCoordinator.shared.isTVConnected else { return showPause("") }
+        guard hasTV else { return showPause("") }
         pauseWatch = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             CastCoordinator.shared.tv?.pauseState { self?.showPause($0) }
         }
