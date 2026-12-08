@@ -240,8 +240,9 @@ They're ready in the `app-store-screenshots` folder, next to this file. Each set
 |---|---|
 | `large-1320x2868` | iPhone with Dynamic Island, large |
 | `medium-1206x2622` | iPhone with Dynamic Island, medium |
+| `ipad-13-2064x2752` | iPad 13-inch (Apple scales these down for the smaller iPads) |
 
-The app is iPhone only, so no iPad pictures are needed.
+The app runs on iPad too, so App Store Connect asks for the iPad 13-inch set. Its last picture, the TV view, is sideways (2752×2064), which Apple accepts.
 
 ---
 
