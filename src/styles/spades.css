@@ -274,11 +274,39 @@
 .sp-rules-teams { display: flex; justify-content: center; gap: 3vw; margin-bottom: 2vh; flex-wrap: wrap; }
 .sp-rules-team { display: flex; align-items: center; gap: 1vw; padding: 1vh 1.5vw; border-radius: 2vh; background: rgba(0, 0, 0, 0.3); border: 0.4vh solid var(--team); font-weight: 800; font-size: clamp(0.9rem, 3vh, 1.6rem); }
 .sp-rules-team .sp-bot-face { width: 5vh; height: 5vh; font-size: 3vh; }
-.sp-rules-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2vw; }
-.sp-rule { padding: 2vh 1vw; border-radius: 2vh; background: rgba(0, 0, 0, 0.3); border: 1px solid rgba(255, 255, 255, 0.16); text-align: center; animation: sp-rise 0.5s ease-out both; }
-.sp-rule-icon { font-size: clamp(1.6rem, 7vh, 4rem); line-height: 1.1; }
-.sp-rule-title { font-weight: 900; font-size: clamp(0.9rem, 3vh, 1.7rem); color: #ffd166; margin: 0.6vh 0; }
-.sp-rule-text { font-size: clamp(0.75rem, 2.4vh, 1.3rem); line-height: 1.3; }
+/* The rules, one card at a time, like Fake Out's: the card being read sits big in the middle, the others turned away
+   to the sides (SpadesTable.jsx's RuleCard sets each one's transform). All the cards share one grid cell, so they're
+   all as tall as the tallest, and that row sits in the middle of the space left (or runs down, never up over the
+   teams, on a small screen). Each card is a white playing card with its suit in two corners. The writing follows the
+   width as well as the height, so the card still fits on a narrow screen. */
+.sp-rules-deck { flex: 1; min-height: 0; display: grid; justify-items: center; align-content: safe center; perspective: 1600px; }
+.sp-rule {
+  grid-area: 1 / 1;
+  position: relative;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  width: min(92%, max(46vw, 34rem), 860px); padding: 3vh 4vw;
+  border-radius: 2.4vh;
+  background: #fff;
+  color: #1b1b1b;
+  text-align: center;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 1.5vh 4vh rgba(0, 0, 0, 0.4);
+  transition: transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.7s ease;
+}
+.sp-deck-suit { position: absolute; font-size: clamp(1.4rem, 5vh, 3.2rem); line-height: 1; color: #1b1b1b; }
+.sp-rule.is-red .sp-deck-suit { color: #d6283a; }
+.sp-deck-suit.is-top { top: 2vh; left: 1.6vw; }
+.sp-deck-suit.is-bottom { bottom: 2vh; right: 1.6vw; transform: rotate(180deg); }
+.sp-rule-icon { font-size: clamp(2.2rem, min(10vh, 12vw), 6.5rem); line-height: 1.1; }
+.sp-rule-title { font-weight: 900; font-size: clamp(1.3rem, min(5vh, 7vw), 3.4rem); color: #1f6f43; margin: 1vh 0; }
+.sp-rule-text { font-size: clamp(0.95rem, min(3.4vh, 4.2vw), 2.3rem); font-weight: 600; line-height: 1.3; max-width: 32ch; }
+/* The card being read: its icon pops in */
+.sp-rule.is-on .sp-rule-icon { animation: sp-pop 0.5s 0.2s ease-out both; }
+/* Which card of how many */
+.sp-rules-pips { display: flex; justify-content: center; gap: 0.7vw; margin: 1.2vh 0 0.5vh; }
+.sp-rules-pips span { width: 1.1vh; height: 1.1vh; border-radius: 999px; background: rgba(255, 255, 255, 0.35); transition: width 0.4s ease, background 0.4s ease; }
+.sp-rules-pips span.is-done { background: rgba(255, 255, 255, 0.75); }
+.sp-rules-pips span.is-on { width: 3.5vh; background: #ffd166; }
 .sp-rules-foot { font-size: clamp(0.8rem, 2.4vh, 1.2rem); }
 
 /* --- The winners --- */
@@ -375,5 +403,5 @@
 @keyframes sp-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sp-rise { from { transform: translateY(2vh); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .sp-card, .sp-trick-slot, .sp-chip, .sp-rule, .sp-overlay, .sp-deal .sp-card, .sp-seat { animation: none !important; transition: none !important; }
+  .sp-card, .sp-trick-slot, .sp-chip, .sp-rule, .sp-rule-icon, .sp-rules-pips span, .sp-overlay, .sp-deal .sp-card, .sp-seat { animation: none !important; transition: none !important; }
 }

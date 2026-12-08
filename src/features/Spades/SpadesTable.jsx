@@ -264,27 +264,60 @@ export function HandResults({ room }) {
 }
 
 // ---------- 📖 How to play ----------
-export const rulesNarration = (target) => [
-    'Welcome to Spades!',
-    'You play in teams of two. Your partner sits across from you.',
-    'Each hand, everyone bids how many tricks they think they’ll win. Bid nil if you think you won’t win any.',
-    'Play a card of the suit that was led if you can. Spades beat every other suit, but nobody can lead a spade until one has been played.',
-    'Make your team’s bid for ten points a trick. Every extra trick is a bag, and ten bags cost a hundred points.',
-    `First team to ${target} points wins!`,
+// The rules cards, each with a suit for its corners (just for looks), then how the game ends
+const ruleCards = (target) => [
+    { icon: '🤝', suit: 'H', title: 'Teams', text: 'Two teams of two. Your partner sits across the table from you.' },
+    { icon: '🔢', suit: 'C', title: 'Bid', text: 'How many tricks will you take? Your team adds its bids together. Nil: you take none!' },
+    { icon: '🃏', suit: 'D', title: 'Play', text: 'Follow the suit that was led if you can. The highest card wins the trick.' },
+    { icon: '♠️', suit: 'S', title: 'Spades', text: 'Spades beat every other suit. Nobody can lead one until a spade has been played.' },
+    { icon: '🎯', suit: 'H', title: 'Score', text: 'Make your bid: 10 points a trick. Extra tricks are bags, and 10 bags cost 100 points.' },
+    { icon: '🏆', suit: 'S', title: `First to ${target}`, text: `The first team to ${target} points wins the game.` },
 ];
+
+// The narrator's welcome, a line at a time, each with the card it explains (an index into ruleCards), so the cards
+// turn as the lines are read
+const rulesScript = (target) => [
+    { text: 'Welcome to Spades!', card: 0 },
+    { text: 'You play in teams of two. Your partner sits across from you.', card: 0 },
+    { text: 'Each hand, everyone bids how many tricks they think they’ll win. Bid nil if you think you won’t win any.', card: 1 },
+    { text: 'Play a card of the suit that was led if you can. The highest card wins the trick.', card: 2 },
+    { text: 'Spades beat every other suit, but nobody can lead a spade until one has been played.', card: 3 },
+    { text: 'Make your team’s bid for ten points a trick. Every extra trick is a bag, and ten bags cost a hundred points.', card: 4 },
+    { text: `First team to ${target} points wins!`, card: 5 },
+];
+/** Just the words (to fetch them ahead of time) */
+export const rulesNarration = (target) => rulesScript(target).map((line) => line.text);
+
 const RULES_SECONDS = 45;
 const NARRATION_GRACE_SECONDS = 20;
+// With no voice, a card stays up long enough to read its line
+const readingMs = (text) => 1200 + 330 * text.split(/\s+/).length;
 
-const RULE_STEPS = [
-    { icon: '🤝', title: 'Teams', text: 'Two teams of two. Your partner sits across the table from you.' },
-    { icon: '🔢', title: 'Bid', text: 'How many tricks will you take? Your team adds its bids together. Nil: you take none!' },
-    { icon: '🃏', title: 'Play', text: 'Follow the suit that was led if you can. The highest card wins the trick.' },
-    { icon: '♠️', title: 'Spades', text: 'Spades beat every other suit. Nobody can lead one until a spade has been played.' },
-    { icon: '🏆', title: 'Score', text: 'Make your bid: 10 points a trick. Extra tricks are bags, and 10 bags cost 100 points.' },
-];
+/** One rules card in the deck: the one being read is big in the middle, its neighbours turned away to the sides */
+function RuleCard({ rule, offset }) {
+    const away = Math.min(Math.abs(offset), 2);
+    const side = Math.max(-2, Math.min(2, offset));
+    const style = {
+        transform: `translateX(${side * 58}%) scale(${[1, 0.74, 0.6][away]}) rotateY(${side * -32}deg)`,
+        opacity: [1, 0.4, 0][away],
+        zIndex: 10 - away,
+    };
+    const suit = SUIT_GLYPH[rule.suit];
+    return (
+        <div className={`sp-rule sp-deck-card ${offset === 0 ? 'is-on' : ''} ${rule.suit === 'H' || rule.suit === 'D' ? 'is-red' : ''}`} style={style} aria-hidden={offset !== 0}>
+            <span className="sp-deck-suit is-top" aria-hidden="true">{suit}</span>
+            <span className="sp-deck-suit is-bottom" aria-hidden="true">{suit}</span>
+            <div className="sp-rule-icon">{rule.icon}</div>
+            <div className="sp-rule-title">{rule.title}</div>
+            <div className="sp-rule-text">{rule.text}</div>
+        </div>
+    );
+}
 
 export function SpadesRulesTV({ room }) {
     const { roomCode, target } = room;
+    const cards = ruleCards(target);
+    const [card, setCard] = useState(0);
     const [timeLeft, setTimeLeft] = useState(RULES_SECONDS);
     const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
@@ -295,13 +328,27 @@ export function SpadesRulesTV({ room }) {
         socket.emit('startRounds', { roomCode });
     };
 
+    // 🃏 The narrator reads the rules a line at a time, and the cards turn with it: each line is queued now (so there's
+    // no gap between them), and the next card comes up as each one ends
     useEffect(() => {
         let isCurrent = true;
-        speak(rulesNarration(target), roomCode).then((wasSpoken) => {
+        const script = rulesScript(target);
+        const spoken = script.map((line) => speak(line.text, roomCode));
+        (async () => {
+            for (let i = 0; i < script.length; i += 1) {
+                if (!isCurrent) return;
+                setCard(script[i].card);
+                const shownAt = Date.now();
+                const wasSpoken = await spoken[i];
+                if (!isCurrent) return;
+                const left = wasSpoken ? 0 : readingMs(script[i].text) - (Date.now() - shownAt);
+                if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+            }
             if (!isCurrent) return;
             setIsNarrating(false);
-            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
-        });
+            const allSpoken = (await Promise.all(spoken)).every(Boolean);
+            if (allSpoken) setTimeout(() => isCurrent && handleNext(), 800);
+        })();
         return () => { isCurrent = false; stopVoice(); };
     }, [roomCode]);
 
@@ -331,14 +378,11 @@ export function SpadesRulesTV({ room }) {
                         </div>
                     ))}
                 </div>
-                <div className="sp-rules-grid">
-                    {RULE_STEPS.map((step, i) => (
-                        <div key={step.title} className="sp-rule" style={{ animationDelay: `${i * 0.15}s` }}>
-                            <div className="sp-rule-icon">{step.icon}</div>
-                            <div className="sp-rule-title">{step.title}</div>
-                            <div className="sp-rule-text">{step.text}</div>
-                        </div>
-                    ))}
+                <div className="sp-rules-deck">
+                    {cards.map((rule, i) => <RuleCard key={rule.title} rule={rule} offset={i - card} />)}
+                </div>
+                <div className="sp-rules-pips" aria-label={`Rule ${card + 1} of ${cards.length}`}>
+                    {cards.map((rule, i) => <span key={rule.title} className={i === card ? 'is-on' : (i < card ? 'is-done' : '')} />)}
                 </div>
                 <div className="d-flex justify-content-between align-items-center mt-3 sp-rules-foot">
                     <span>Game starts in {Math.max(timeLeft, 0)}s</span>
