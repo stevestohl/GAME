@@ -217,12 +217,9 @@ final class PhoneViewController: UIViewController {
             if self?.connectGuide === guide { self?.connectGuide = nil }
             guide?.dismiss(animated: true)
         }
-        if let sheet = guide.sheetPresentationController {
-            sheet.detents = [.medium(), .large()]
-            sheet.prefersGrabberVisible = true
-        }
-        // Swiping it away means the same as "No TV? Show the game on this phone"
-        guide.presentationController?.delegate = self
+        // The whole screen, so the TV page's "turn your phone sideways" behind it doesn't muddle the steps.
+        // Its "No TV? Show the game on this phone" button is the way out.
+        guide.modalPresentationStyle = .fullScreen
         connectGuide = guide
         present(guide, animated: true)
         checkForSoundOnlySoon()
@@ -385,12 +382,5 @@ private final class PageEdgeView: UIView, WKScriptMessageHandler {
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let edge = message.body as? [[NSNumber]], edge.count >= 2, edge.allSatisfy({ $0.count == 3 }) else { return }
         show(edge.map { $0.map { min(max($0.doubleValue, 0), 255) } })
-    }
-}
-
-extension PhoneViewController: UIAdaptivePresentationControllerDelegate {
-    func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        guard let guide = presentationController.presentedViewController as? ConnectTVViewController else { return }
-        guide.onUsePhone?()
     }
 }

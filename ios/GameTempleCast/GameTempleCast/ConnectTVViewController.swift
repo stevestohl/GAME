@@ -1,9 +1,13 @@
 import UIKit
 
 /**
- * 📺 "Play on TV": shown when a game starts and no TV is connected yet. Apps can't switch Screen Mirroring on,
- * so this shows the two steps and waits. The moment the TV connects, it says so and gets out of the way,
- * and the game moves over by itself. People without a TV can keep playing the old way on this phone.
+ * 📺 "Play on TV": shown when a game starts and no TV is connected yet. Someone using the app wants the game on
+ * their TV, and apps can't switch Screen Mirroring on, so this fills the screen with how to do it (with a picture
+ * of the button to tap) and waits. The moment the TV connects, it says so and gets out of the way, and the game
+ * moves over by itself. People without a TV can keep playing the old way on this phone.
+ *
+ * It covers the whole screen on purpose: behind it, the game's TV page asks for the phone to be turned sideways,
+ * which is the other way of playing, and seeing both at once was confusing.
  */
 final class ConnectTVViewController: UIViewController {
     var onUsePhone: (() -> Void)?
@@ -14,47 +18,100 @@ final class ConnectTVViewController: UIViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        // The site's navy, so it looks like part of the game; dark, so the text is light and the picture fits in
+        overrideUserInterfaceStyle = .dark
+        view.backgroundColor = UIColor(named: "LaunchNavy") ?? .black
 
         let title = UILabel()
         title.text = "📺 Play on TV"
-        title.font = .systemFont(ofSize: 28, weight: .bold)
+        title.font = .systemFont(ofSize: 32, weight: .bold)
+        title.adjustsFontForContentSizeCategory = true
+        title.numberOfLines = 0
 
-        let subtitle = UILabel()
-        subtitle.text = "Your phone stays your controller."
-        subtitle.font = .preferredFont(forTextStyle: .body)
+        let subtitle = label("Mirror your phone to your TV. The game goes on the big screen, and your phone stays your controller.", style: .body)
         subtitle.textColor = .secondaryLabel
+
+        let picture = UIImageView(image: UIImage(named: "ScreenMirroringButton"))
+        picture.contentMode = .scaleAspectFit
+        picture.layer.cornerRadius = 22
+        picture.layer.masksToBounds = true
+        picture.layer.borderColor = UIColor.white.withAlphaComponent(0.25).cgColor
+        picture.layer.borderWidth = 1
+        picture.isAccessibilityElement = true
+        picture.accessibilityLabel = "Control Center, with the Screen Mirroring button outlined. It shows two overlapping rectangles."
+        picture.translatesAutoresizingMaskIntoConstraints = false
+        let pictureSize = picture.image?.size ?? CGSize(width: 1, height: 1)
+        NSLayoutConstraint.activate([
+            picture.widthAnchor.constraint(equalToConstant: 210),
+            picture.heightAnchor.constraint(equalTo: picture.widthAnchor, multiplier: pictureSize.height / pictureSize.width),
+        ])
+        // Lined up with the step's words, under its number
+        let pictureRow = UIStackView(arrangedSubviews: [picture, UIView()])
+        pictureRow.isLayoutMarginsRelativeArrangement = true
+        pictureRow.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 0, leading: 42, bottom: 0, trailing: 0)
 
         let steps = UIStackView(arrangedSubviews: [
             step(1, "Swipe down from the top-right corner of your screen to open Control Center."),
-            step(2, "Tap Screen Mirroring, then pick your TV."),
+            step(2, "Tap the Screen Mirroring button. It looks like this:"),
+            pictureRow,
+            step(3, "Pick your TV from the list. The game moves over by itself."),
         ])
         steps.axis = .vertical
-        steps.spacing = 14
+        steps.spacing = 18
+        steps.setCustomSpacing(12, after: steps.arrangedSubviews[1])
 
         spinner.startAnimating()
         status.text = "Waiting for your TV…"
         status.font = .preferredFont(forTextStyle: .headline)
+        status.adjustsFontForContentSizeCategory = true
+        status.numberOfLines = 0
         let waiting = UIStackView(arrangedSubviews: [spinner, status])
         waiting.spacing = 10
 
-        var look = UIButton.Configuration.plain()
+        let works = label("Works with Apple TV and TVs with AirPlay, like many Samsung, LG, Sony, Vizio and Roku TVs.", style: .footnote)
+        works.textColor = .secondaryLabel
+
+        let column = UIStackView(arrangedSubviews: [title, subtitle, steps, waiting, works])
+        column.axis = .vertical
+        column.alignment = .fill
+        column.spacing = 26
+        column.setCustomSpacing(8, after: title)
+        column.translatesAutoresizingMaskIntoConstraints = false
+
+        // Scrolls on small phones and with big text; the way out stays at the bottom
+        let scroll = UIScrollView()
+        scroll.alwaysBounceVertical = false
+        scroll.translatesAutoresizingMaskIntoConstraints = false
+        scroll.addSubview(column)
+        view.addSubview(scroll)
+
+        var look = UIButton.Configuration.gray()
         look.title = "No TV? Show the game on this phone"
+        look.baseForegroundColor = .white
+        look.cornerStyle = .capsule
+        look.contentInsets = NSDirectionalEdgeInsets(top: 12, leading: 20, bottom: 12, trailing: 20)
         let usePhone = UIButton(configuration: look)
         usePhone.addAction(UIAction { [weak self] _ in self?.onUsePhone?() }, for: .touchUpInside)
+        usePhone.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(usePhone)
         self.usePhone = usePhone
 
-        let column = UIStackView(arrangedSubviews: [title, subtitle, steps, waiting, usePhone])
-        column.axis = .vertical
-        column.alignment = .leading
-        column.spacing = 22
-        column.setCustomSpacing(6, after: title)
-        column.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(column)
+        let content = scroll.contentLayoutGuide
         NSLayoutConstraint.activate([
-            column.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 28),
-            column.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 24),
-            column.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -24),
+            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scroll.bottomAnchor.constraint(equalTo: usePhone.topAnchor, constant: -8),
+
+            column.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
+            column.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 24),
+            column.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -24),
+            column.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -48),
+
+            usePhone.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+            usePhone.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 16),
+            usePhone.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
         ])
     }
 
@@ -66,6 +123,15 @@ final class ConnectTVViewController: UIViewController {
         status.text = "✅ Connected! Starting on your TV…"
         usePhone?.isHidden = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: close)
+    }
+
+    private func label(_ text: String, style: UIFont.TextStyle) -> UILabel {
+        let label = UILabel()
+        label.text = text
+        label.numberOfLines = 0
+        label.font = .preferredFont(forTextStyle: style)
+        label.adjustsFontForContentSizeCategory = true
+        return label
     }
 
     private func step(_ number: Int, _ text: String) -> UIView {
@@ -80,10 +146,7 @@ final class ConnectTVViewController: UIViewController {
         badge.translatesAutoresizingMaskIntoConstraints = false
         NSLayoutConstraint.activate([badge.widthAnchor.constraint(equalToConstant: 30), badge.heightAnchor.constraint(equalToConstant: 30)])
 
-        let words = UILabel()
-        words.text = text
-        words.numberOfLines = 0
-        words.font = .preferredFont(forTextStyle: .body)
+        let words = label(text, style: .body)
 
         let row = UIStackView(arrangedSubviews: [badge, words])
         row.spacing = 12
