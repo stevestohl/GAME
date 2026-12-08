@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Navy behind everything, so the moment before the page appears isn't a black or white flash -->
+    <style name="Theme.GameTemple" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/navy</item>
+    </style>
+</resources>

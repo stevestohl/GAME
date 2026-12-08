@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The iPhone app's icon, with its blue gradient carried out to the edges so any launcher shape can cut it
+     (made from ios/GameTempleCast/GameTempleCast/Assets.xcassets/AppIcon.appiconset/AppIcon.png) -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@drawable/ic_launcher_background" />
+    <foreground android:drawable="@android:color/transparent" />
+</adaptive-icon>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The site's navy (the gt-navy colour in cards.css), like the iPhone app's launch screen -->
+    <color name="navy">#141F57</color>
+</resources>

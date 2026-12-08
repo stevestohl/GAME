@@ -1,0 +1,13 @@
+# Made by Gradle and Android Studio on each Mac, not shared
+.gradle/
+.kotlin/
+build/
+.idea/
+*.iml
+.DS_Store
+# The path to this Mac's Android SDK
+local.properties
+# The Play upload key never goes to GitHub
+*.jks
+*.keystore
+keystore.properties
