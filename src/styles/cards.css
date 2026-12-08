@@ -2397,18 +2397,63 @@
 
 /* ---------- 🙂 Player avatars (src/avatars.jsx) ---------- */
 .gt-avatar { border-radius: 50%; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25); }
+.gt-avatar-picker-wrap { display: flex; flex-direction: column; gap: 6px; min-height: 0; }
+/* The group icons: tap one to jump the list there; the group in view is lit */
+.gt-avatar-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 0.6rem;
+    background: #eef1f7;
+}
+.gt-avatar-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 0.45rem;
+    background: transparent;
+    font-size: 18px;
+    line-height: 1;
+    opacity: 0.55;
+    transition: background-color 0.15s ease, opacity 0.15s ease, box-shadow 0.15s ease;
+}
+.gt-avatar-tab:hover { opacity: 0.85; }
+.gt-avatar-tab.current { opacity: 1; background: #fff; box-shadow: 0 1px 3px rgba(20, 31, 87, 0.2); }
+.gt-avatar-tab:focus-visible { outline: 2px solid var(--bs-primary, #3550c8); outline-offset: 1px; }
 .gt-avatar-picker {
+    --gt-avatar-picker-bg: #fff;
+    /* Scrolls inside its own box, cutting a row in half to show there's more, so "Jump In!" stays close */
+    max-height: 212px;
+    overflow-y: auto;
+    padding: 0 4px 4px;
+    position: relative;
+    border: 1px solid #dfe3ea;
+    border-radius: 0.5rem;
+    background: var(--gt-avatar-picker-bg);
+}
+/* Each group's name stays at the top of the box while you scroll through it */
+.gt-avatar-group-title {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    padding: 6px 4px 4px;
+    background: var(--gt-avatar-picker-bg);
+    color: #5b6475;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    line-height: 1.2;
+}
+.gt-avatar-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
     gap: 6px;
     justify-items: center;
-    /* Scrolls inside its own box, cutting a row in half to show there's more, so "Jump In!" stays close */
-    max-height: 212px;
-    overflow-y: auto;
-    padding: 4px;
-    position: relative;
-    border: 1px solid #dfe3ea;
-    border-radius: 0.5rem;
+    padding-bottom: 6px;
 }
 .gt-avatar-choice {
     border: 3px solid transparent;

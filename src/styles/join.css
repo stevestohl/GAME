@@ -209,14 +209,24 @@
   display: flex;
   flex-direction: column;
 }
-.gt-join .gt-avatar-picker {
+.gt-join .gt-avatar-picker-wrap {
   flex: 0 1 auto;
-  min-height: 64px;                /* at least one row */
+  min-height: 0;
+}
+.gt-join .gt-avatar-tabs {
+  flex: 0 0 auto;
+  border-radius: 14px;
+  background: #e8ecf7;
+}
+.gt-join .gt-avatar-tab { border-radius: 11px; }
+.gt-join .gt-avatar-picker {
+  --gt-avatar-picker-bg: #f4f6fc;
+  flex: 0 1 auto;
+  min-height: 88px;                /* at least a group name and one row */
   max-height: none;                /* phones: fill the screen, so Jump In! sits at the bottom, under your thumb */
-  padding: 8px 6px;
+  padding: 0 6px 8px;
   border: 0;
   border-radius: 16px;
-  background: #f4f6fc;
   overscroll-behavior: contain;    /* the end of the grid doesn't drag the page */
   /* Fade out at the bottom edge, to show there's more */
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);

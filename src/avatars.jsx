@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { HALLOWEEN_AVATARS, COSTUME_FOR } from './halloweenAvatars.jsx';
 import { MORE_AVATARS } from './moreAvatars.jsx';
 import { PARTY_AVATARS } from './partyAvatars.jsx';
@@ -16,7 +16,8 @@ import { PARTY_AVATARS } from './partyAvatars.jsx';
  * (halloweenAvatars.jsx). The TV wraps a Halloween-deck game in it; the player's own pick is unchanged.
  *
  * To add one: add an entry to AVATARS with an id (lowercase letters, numbers, dashes), a label,
- * a background color and a draw() that returns SVG shapes on a 100 x 100 canvas.
+ * a background color and a draw() that returns SVG shapes on a 100 x 100 canvas, then add its id
+ * to one of the picker's GROUPS below (until then it shows under "More").
  */
 
 const OUTLINE = '#2b2b2b';
@@ -172,6 +173,38 @@ export const AVATARS = [
 const BY_ID = Object.fromEntries(AVATARS.map((a) => [a.id, a]));
 export const isAvatar = (id) => !!BY_ID[id];
 
+// 🗂️ The picker shows the avatars in these groups, in this order. Groups only list ids, so an
+// avatar's id (what phones save and send) never changes when it moves to another group.
+const GROUPS = [
+    { key: 'faces', icon: '😀', label: 'Faces', ids: ['smiley', 'laugh-cry', 'heart-eyes', 'cool', 'wink', 'party', 'disguise', 'clown', 'skull', 'poop'] },
+    { key: 'people', icon: '🧑', label: 'People', ids: ['person-1', 'person-2', 'person-3', 'person-4', 'person-5', 'goth', 'pirate', 'spy', 'burglar', 'hoa', 'santa', 'lincoln', 'cleopatra'] },
+    { key: 'make-believe', icon: '👻', label: 'Make-believe', ids: ['ghost', 'witch', 'vampire', 'frankenstein', 'alien', 'robot', 'sasquatch', 'unicorn'] },
+    { key: 'animals', icon: '🐶', label: 'Animals', ids: ['cat', 'dog', 'monkey', 'worried-bear', 'otter', 'dolphin', 'penguin', 'octopus', 'sloth', 'llama', 'chicken', 'frog-king', 'steamboat-mouse', 't-rex'] },
+    { key: 'fruit', icon: '🍓', label: 'Fruit & veggies', ids: ['hungry-apple', 'banana', 'strawberry', 'pineapple', 'watermelon', 'grapes', 'cherries', 'orange', 'sour-lemon', 'peach', 'coconut', 'kiwi', 'fancy-pear', 'broccoli-chomp', 'hot-pepper', 'pickle', 'couch-potato'] },
+    { key: 'food', icon: '🍔', label: 'Food', ids: ['pizza', 'taco', 'burger', 'hot-dog', 'fries', 'sushi', 'pretzel', 'popcorn', 'cheese', 'fried-egg', 'bacon', 'waffle', 'coffee', 'donut', 'cupcake', 'ice-cream'] },
+    { key: 'toast', icon: '🍞', label: 'Toast', ids: ['toast', 'burnt-toast', 'jam-toast', 'avo-toast', 'popup-toast', 'sleepy-toast'] },
+    { key: 'sports', icon: '⚽', label: 'Sports', ids: ['soccer', 'basketball', 'football', 'baseball', 'tennis'] },
+    { key: 'odds', icon: '⭐', label: 'Odds & ends', ids: ['heart', 'star', 'rainbow', 'fire', 'rubber-duck', 'pet-rock'] },
+];
+
+/** The picker's groups: every avatar exactly once (an avatar no group lists yet goes under "More", at the end) */
+export const AVATAR_GROUPS = (() => {
+    const placed = new Set();
+    const groups = GROUPS.map(({ ids, ...group }) => {
+        const avatars = [];
+        for (const id of ids) {
+            if (!BY_ID[id] || placed.has(id)) continue;
+            placed.add(id);
+            avatars.push(BY_ID[id]);
+        }
+        return { ...group, avatars };
+    });
+    const rest = AVATARS.filter((a) => !placed.has(a.id));
+    if (rest.length) groups.push({ key: 'more', icon: '➕', label: 'More', avatars: rest });
+    return groups.filter((g) => g.avatars.length > 0);
+})();
+const GROUP_OF = Object.fromEntries(AVATAR_GROUPS.flatMap((g) => g.avatars.map((a) => [a.id, g.key])));
+
 // 🎃 Costumes: drawn by <Avatar> only inside a matching <AvatarTheme>
 const COSTUMES = Object.fromEntries(HALLOWEEN_AVATARS.map((a) => [a.id, a]));
 const AvatarThemeContext = createContext(null);
@@ -282,31 +315,97 @@ export function setMyAvatar(id) {
     try { localStorage.setItem(STORAGE_KEY, id); } catch { /* private mode */ }
 }
 
-/** A grid of avatars to tap (Join Room screen) */
+/**
+ * Avatars to tap (Join Room screen), in labeled groups (faces, people, animals, food...).
+ * A row of group icons on top jumps the list to that group, and lights up the group you're looking at.
+ */
 export function AvatarPicker({ value, onChange }) {
-    // The list scrolls inside its box: start with this phone's pick in view
     const boxRef = useRef(null);
+    const [current, setCurrent] = useState(() => GROUP_OF[value] || AVATAR_GROUPS[0].key);
+    // While a jump's smooth scroll runs, keep the tapped group lit (the box may not scroll it all the way up)
+    const jumping = useRef(null);
+
+    // Ignore the scroll events of a scroll we started ourselves, until they stop
+    const holdCurrent = () => {
+        clearTimeout(jumping.current);
+        jumping.current = setTimeout(() => { jumping.current = null; }, 150);
+    };
+
+    // The list scrolls inside its box: start with this phone's pick in view (its group lit)
     useEffect(() => {
         const box = boxRef.current;
         const picked = box?.querySelector('.gt-avatar-choice.selected');
-        if (picked) box.scrollTop = picked.offsetTop - (box.clientHeight - picked.offsetHeight) / 2;
+        if (!picked) return;
+        holdCurrent();
+        box.scrollTop = picked.offsetTop - (box.clientHeight - picked.offsetHeight) / 2;
     }, []);
+    useEffect(() => () => clearTimeout(jumping.current), []);
+
+    // The group near the top of the box is the one you're looking at (scrolled to the end: the last one)
+    const handleScroll = () => {
+        const box = boxRef.current;
+        if (!box) return;
+        if (jumping.current) { holdCurrent(); return; }
+        const groups = [...box.querySelectorAll('.gt-avatar-group')];
+        if (!groups.length) return;
+        let key = groups[0].dataset.group;
+        if (box.scrollTop + box.clientHeight >= box.scrollHeight - 2) key = groups[groups.length - 1].dataset.group;
+        else for (const g of groups) if (g.offsetTop <= box.scrollTop + 60) key = g.dataset.group;
+        setCurrent(key);
+    };
+
+    const jumpTo = (key) => {
+        const box = boxRef.current;
+        const group = box?.querySelector(`.gt-avatar-group[data-group="${key}"]`);
+        if (!group) return;
+        setCurrent(key);
+        holdCurrent();
+        const smooth = !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const top = group.offsetTop - (parseFloat(getComputedStyle(box).paddingTop) || 0);
+        box.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+    };
 
     return (
-        <div ref={boxRef} className="gt-avatar-picker" role="radiogroup" aria-label="Pick your avatar">
-            {AVATARS.map((avatar) => (
-                <button
-                    key={avatar.id}
-                    type="button"
-                    role="radio"
-                    aria-checked={value === avatar.id}
-                    aria-label={avatar.label}
-                    className={`gt-avatar-choice ${value === avatar.id ? 'selected' : ''}`}
-                    onClick={() => onChange(avatar.id)}
-                >
-                    <Avatar id={avatar.id} size={46} />
-                </button>
-            ))}
+        <div className="gt-avatar-picker-wrap">
+            <div className="gt-avatar-tabs">
+                {AVATAR_GROUPS.map((group) => (
+                    <button
+                        key={group.key}
+                        type="button"
+                        className={`gt-avatar-tab ${current === group.key ? 'current' : ''}`}
+                        aria-current={current === group.key ? 'true' : undefined}
+                        aria-label={`Jump to ${group.label}`}
+                        title={group.label}
+                        onClick={() => jumpTo(group.key)}
+                    >
+                        <span aria-hidden="true">{group.icon}</span>
+                    </button>
+                ))}
+            </div>
+            <div ref={boxRef} className="gt-avatar-picker" role="radiogroup" aria-label="Pick your avatar" onScroll={handleScroll}>
+                {AVATAR_GROUPS.map((group) => (
+                    <div key={group.key} className="gt-avatar-group" data-group={group.key} role="group" aria-labelledby={`gt-avatar-group-${group.key}`}>
+                        <div id={`gt-avatar-group-${group.key}`} className="gt-avatar-group-title">
+                            <span aria-hidden="true">{group.icon}</span> {group.label}
+                        </div>
+                        <div className="gt-avatar-grid">
+                            {group.avatars.map((avatar) => (
+                                <button
+                                    key={avatar.id}
+                                    type="button"
+                                    role="radio"
+                                    aria-checked={value === avatar.id}
+                                    aria-label={avatar.label}
+                                    className={`gt-avatar-choice ${value === avatar.id ? 'selected' : ''}`}
+                                    onClick={() => onChange(avatar.id)}
+                                >
+                                    <Avatar id={avatar.id} size={46} />
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
