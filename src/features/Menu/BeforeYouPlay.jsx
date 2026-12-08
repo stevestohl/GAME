@@ -26,10 +26,10 @@ function BeforeYouPlay({ onAnswer }) {
 
                     <h2>🎙️ The AI voice</h2>
                     <p>
-                        On the TV, an AI voice can read <strong>nicknames</strong> and <strong>answers</strong> out loud.
+                        On the TV (or the leader's phone, in a game without one), an AI voice can read <strong>nicknames</strong> and <strong>answers</strong> out loud.
                         We send them to <strong>ElevenLabs</strong>, an outside company, to make the voice.
                     </p>
-                    <p>If you say no, the TV uses its own voice instead. You can change your answer later.</p>
+                    <p>If you say no, the game uses the device's own voice instead. You can change your answer later.</p>
 
                     <p className="gt-before-ask">Agree to the rules and choose:</p>
                     <div className="gt-before-choices">

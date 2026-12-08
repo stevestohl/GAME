@@ -28,11 +28,10 @@ import {
 
 const activeFakeOutRooms = {};
 
-// Lets the HTTP side (voice-overs) check that a TV room is real and still open
-export const getFakeOutRoom = (roomCode) => {
-    const room = activeFakeOutRooms[roomCode];
-    return room && room.mode === 'tv' ? room : null;
-};
+// Lets the HTTP side (voice-overs) check that a room is real and still open. Both kinds have a narrator: the TV, or on
+// just phones the leader's phone (the reveal's lines and the winner). Refusing just-phones rooms here sent every one of
+// those lines to the phone's own built-in voice.
+export const getFakeOutRoom = (roomCode) => activeFakeOutRooms[roomCode] || null;
 
 const SECOND = 1000;
 const RULES_TIME = { tv: 50 * SECOND, phones: 40 * SECOND };   // the TV moves on when its narration ends

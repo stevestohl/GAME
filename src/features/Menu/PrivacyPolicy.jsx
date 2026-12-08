@@ -19,7 +19,7 @@ export default function PrivacyPolicy() {
                 <Card.Header className="main-card-header">PRIVACY</Card.Header>
                 <Card.Body className="gt-privacy text-start">
                     <h1>Privacy Policy</h1>
-                    <p className="gt-privacy-date">Last updated December 3, 2026</p>
+                    <p className="gt-privacy-date">Last updated December 7, 2026</p>
 
                     <p>
                         Game Temple is a set of party games at game-temple.org and in the Game Temple iPhone app.
@@ -38,7 +38,7 @@ export default function PrivacyPolicy() {
                             Offensive words in names and typed answers are blocked or starred out.
                         </li>
                         <li>
-                            In TV games with a narrator, the lines read out loud can include nicknames and answers. They go to an
+                            In games with a narrator (on the TV, or on the leader's phone in a game without one), the lines read out loud can include nicknames and answers. They go to an
                             outside AI voice service only if you allow it (see The AI voice).
                         </li>
                         <li>
@@ -51,12 +51,12 @@ export default function PrivacyPolicy() {
 
                     <h2 id="voice">The AI voice</h2>
                     <p>
-                        In TV games, a narrator can read nicknames and answers out loud. The voice is made by AI at ElevenLabs, an outside
+                        In games with a narrator, it can read nicknames and answers out loud, on the TV or, in a game without one, on the leader's phone. The voice is made by AI at ElevenLabs, an outside
                         company. We ask before your first game, and your nickname and answers go there only if you say yes.
                     </p>
                     <p>
                         If anyone in your room says no, nothing more from that room is sent to ElevenLabs unless they change their answer.
-                        The TV's own built-in voice reads to the room instead. You can play every game either way.
+                        The device's own built-in voice reads to the room instead. You can play every game either way.
                     </p>
                     <p>
                         You can change your answer here, at the bottom of the home page, or by tapping the flag at the top during a game.
@@ -99,7 +99,7 @@ export default function PrivacyPolicy() {
                         <li>
                             ElevenLabs makes the narrator's AI voice, if everyone in the room allows it. The line to read is sent from our
                             server, and it can include nicknames and answers. It isn't sent your player ID or your device's address. The rest
-                            of the time, the TV's own built-in voice reads the line.
+                            of the time, the device's own built-in voice reads the line.
                         </li>
                         <li>Some pictures, like the ones added to the meme game, load from Cloudinary.</li>
                     </ul>

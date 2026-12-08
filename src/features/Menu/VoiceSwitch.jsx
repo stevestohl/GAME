@@ -33,7 +33,7 @@ export default function VoiceSwitch({ tellGame = null }) {
                 <span className="gt-voice-track" aria-hidden="true"><i /></span>
             </button>
             <p id="gt-voice-about">
-                Reads your nickname and answers on the TV, using ElevenLabs. It plays only if everyone in the room turns it on.
+                Reads your nickname and answers out loud on the TV (or the leader's phone), using ElevenLabs. It plays only if everyone in the room turns it on.
             </p>
             {problem && <p className="gt-voice-problem" role="status">Saved, but this game didn't get the change. Leave and join again.</p>}
         </div>

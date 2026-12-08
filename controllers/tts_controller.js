@@ -8,13 +8,14 @@ import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
 import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { getFakeOutRoom } from "../sockets/fakeout_handler.js";
-import { aiVoiceAllowed } from "../sockets/safety.js";
+import { aiVoiceAllowed, aiVoiceHoldouts } from "../sockets/safety.js";
 import { readMp3, cutMp3 } from "./mp3.js";
 
 // ==========================================
 // 🎙️ Voice-overs (ElevenLabs text-to-speech)
 // ==========================================
-// The TV asks this endpoint to turn a line of text into speech.
+// The TV (or, on just phones, the leader's phone) asks this endpoint to turn a line of text into speech.
+// Every refusal says why in `reason` (off, limit, unset, gone, error), so the screen can tell the room (VoiceNotice.jsx).
 // The API key never leaves the server: set ELEVENLABS_API_KEY in .env.local
 // (local) or in the Render dashboard (production). Without a key the game
 // simply plays without a voice.
@@ -43,6 +44,22 @@ const MAX_CACHED_LINES = 300;
 
 // Lines being generated right now, so two requests for the same line only pay once
 const inFlight = new Map();
+
+// 🎙️ Rooms where the AI voice is off (not every player said yes): logged once each time that changes, so Render's log
+// shows why a game night heard the device's voice (counts only, never names)
+const loggedOff = new WeakMap();   // room -> what was logged last
+const noteVoiceOff = (room, roomCode) => {
+    const { players, withoutYes, saidNo } = aiVoiceHoldouts(room);
+    const summary = `${withoutYes} of ${players} player${players === 1 ? '' : 's'} without a yes${saidNo ? `, ${saidNo} phone${saidNo === 1 ? '' : 's'} said no` : ''}`;
+    if (loggedOff.get(room) === summary) return;
+    loggedOff.set(room, summary);
+    console.warn(`[Voice] Room ${roomCode}: AI voice off (${summary}). The device's own voice reads the lines.`);
+};
+const noteVoiceOn = (room, roomCode) => {
+    if (!loggedOff.has(room)) return;
+    loggedOff.delete(room);
+    console.log(`[Voice] Room ${roomCode}: AI voice on again (every player said yes).`);
+};
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -181,7 +198,7 @@ export const speakLine = async (req, res) => {
     try {
         const apiKey = process.env.ELEVENLABS_API_KEY;
         if (!apiKey) {
-            return res.status(503).json({ success: false, message: "Voice-overs are not set up (no ELEVENLABS_API_KEY)." });
+            return res.status(503).json({ success: false, reason: 'unset', message: "Voice-overs are not set up (no ELEVENLABS_API_KEY)." });
         }
 
         const text = typeof req.body.text === 'string' ? req.body.text.trim() : '';
@@ -191,17 +208,20 @@ export const speakLine = async (req, res) => {
             return res.status(400).json({ success: false, message: "Text is missing or too long." });
         }
 
-        // Only a live TV game (Couch Cast, Trivia Cast, List Cast, Mix Up, Temple Town, Spades, Word Weave, Dice Cast, Hot Mic or Fake Out) can ask for speech
+        // Only a live game with a narrator can ask for speech: a TV game (Couch Cast, Trivia Cast, List Cast, Mix Up, Temple Town,
+        // Spades, Word Weave, Dice Cast, Hot Mic or Fake Out), or Fake Out on just phones (the leader's phone narrates)
         const couchCastRoom = getCouchCastRoom(roomCode);
         const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode) || getHotMicRoom(roomCode) || getFakeOutRoom(roomCode);
         if (!room) {
-            return res.status(404).json({ success: false, message: "Room not found." });
+            return res.status(404).json({ success: false, reason: 'gone', message: "Room not found." });
         }
 
         // Every player has to have said yes to the AI voice. Otherwise the TV reads the line with its own voice.
         if (!aiVoiceAllowed(room)) {
-            return res.status(403).json({ success: false, message: "The AI voice is off in this room." });
+            noteVoiceOff(room, roomCode);
+            return res.status(403).json({ success: false, reason: 'off', message: "The AI voice is off in this room." });
         }
+        noteVoiceOn(room, roomCode);
 
         const voiceId = couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;
         const cacheKey = `${voiceId}:${MODEL_ID}:${text}`;
@@ -210,7 +230,7 @@ export const speakLine = async (req, res) => {
         // Someone already asked for this exact line a moment ago: wait for that one
         if (!audio && inFlight.has(cacheKey)) {
             audio = await inFlight.get(cacheKey);
-            if (!audio) return res.status(502).json({ success: false, message: "The voice service returned an error." });
+            if (!audio) return res.status(502).json({ success: false, reason: 'error', message: "The voice service returned an error." });
         }
 
         if (!audio) {
@@ -223,7 +243,7 @@ export const speakLine = async (req, res) => {
             room.ttsChars = room.ttsChars || 0;
             if (!withinLimits(room, text.length)) {
                 console.warn(`Voice-over limit reached (room ${roomCode}: ${room.ttsChars} chars, today: ${charsToday} chars).`);
-                return res.status(429).json({ success: false, message: "Voice-over limit reached." });
+                return res.status(429).json({ success: false, reason: 'limit', message: "Voice-over limit reached." });
             }
 
             // Count it up front so a burst of requests can't slip past the limits
@@ -238,7 +258,7 @@ export const speakLine = async (req, res) => {
             }
 
             if (!audio) {
-                return res.status(502).json({ success: false, message: "The voice service returned an error." });
+                return res.status(502).json({ success: false, reason: 'error', message: "The voice service returned an error." });
             }
 
             // Oldest line out when the cache is full
@@ -253,6 +273,6 @@ export const speakLine = async (req, res) => {
         res.send(audio);
     } catch (error) {
         console.error("Error in speakLine:", error.message);
-        res.status(500).json({ success: false, message: "Failed to create voice-over." });
+        res.status(500).json({ success: false, reason: 'error', message: "Failed to create voice-over." });
     }
 };

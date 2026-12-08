@@ -1,10 +1,17 @@
-// 🎙️ Voice-overs for the Couch Cast TV screen.
+// 🎙️ Voice-overs: the narrator on the TV screen (and, in Fake Out on just phones, on the leader's phone).
 // Each line is turned into speech by the backend (ElevenLabs) and played in order.
-// A line the backend can't supply (not set up, the daily limit is used up, a hiccup) is read
-// by the device's own built-in voice instead, so nothing that matters (like the prompt) is skipped.
+// A line the backend can't supply is read by the device's own built-in voice instead, so nothing that matters (like the
+// prompt) is skipped. That's the last resort: a hiccup is tried again (three goes in all), and a line fetched ahead of
+// time that didn't come is asked for again when it's needed. The backend says why it refused (see onVoiceStatus):
+//   off   - not every player in the room has the AI voice switched on (sockets/safety.js)
+//   limit - today's (or this room's) allowance is used up
+//   unset - no ElevenLabs key (a local copy of the server)
+//   gone  - the room has closed
+//   error - the voice service or the network let us down, three times
 
+// Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const backendBase = isLocal ? 'http://localhost:5005' : 'https://game-temple-backend.onrender.com';
+const backendBase = isLocal ? window.location.origin : 'https://game-temple-backend.onrender.com';
 
 // One audio player for every line. Phones only let a page make sound after a tap,
 // and that permission sticks to the player that was started by the tap (see unlockVoice).
@@ -28,17 +35,37 @@ export function onVoiceChange(listener) {
     return () => voiceListeners.delete(listener);
 }
 
-let queue = [];          // lines waiting to be spoken: { text, audioPromise, keep, done }
+// 🪧 Which voice read the last line: 'ai', or why it was the device's voice (off, limit, unset, gone, error). VoiceNotice.jsx
+// tells the room when the AI voice is off, so nobody has to guess why the narrator changed.
+const statusListeners = new Set();
+let lastStatus = null;
+const setStatus = (status) => {
+    lastStatus = status;
+    statusListeners.forEach((listener) => listener(status));
+};
+
+/** Calls `listener(status)` each time a line starts: 'ai', or why the device's own voice is reading it. Returns an unsubscribe. */
+export function onVoiceStatus(listener) {
+    statusListeners.add(listener);
+    return () => statusListeners.delete(listener);
+}
+/** The last line's voice ('ai' or the reason it wasn't), or null before the first line */
+export const getVoiceStatus = () => lastStatus;
+
+let queue = [];          // lines waiting to be spoken: { text, volume, audioPromise, done }
 let currentDone = null;  // tells speak() how the current line ended
 let isPlaying = false;
 let session = 0;         // bumped by stopVoice() so stale lines never start
 
-// Lines fetched ahead of time (room + text -> Promise of an audio URL), so they start instantly.
+// Lines fetched ahead of time (room + text -> Promise of { url, reason }), so they start instantly.
 // Kept per room: games can have different narrators (the Halloween deck's is a villain), so a line
-// from the last game must not be replayed in the next one.
+// from the last game must not be replayed in the next one. A line that's used moves to the back, so the
+// lines every round needs ("The prompt is...") stay while one-off lines make room.
 const preloaded = new Map();
-const MAX_PRELOADED = 60;
+const MAX_PRELOADED = 100;
 const preloadKey = (roomCode, text) => `${roomCode}|${text}`;
+// A line pushed out may still be waiting in the queue, or playing: its audio is let go a little later
+const RELEASE_AFTER = 3 * 60 * 1000;
 
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -92,35 +119,52 @@ const speakWithDevice = async (text, volume = 1) => {
     return true;
 };
 
-const fetchAudio = async (text, roomCode, attempt = 1) => {
+// --- Asking the backend for a line ---
+const TRIES = 3;                    // a hiccup gets two more goes...
+const RETRY_AFTER = [500, 1500];    // ...this long after the one before
+const ASK_TIMEOUT = 20000;          // a line still not here after this is asked for again (it may be queued behind the rules)
+
+// Why the backend said no, for a server too old to say
+const reasonFor = (status) => ({ 403: 'off', 429: 'limit', 503: 'unset', 404: 'gone', 400: 'bad' }[status] || 'error');
+
+// One go: { url } for the audio, or { url: null, reason, detail }
+const askBackend = async (text, roomCode) => {
+    const controller = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), ASK_TIMEOUT) : null;
     try {
         const response = await fetch(`${backendBase}/api/tts`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ text, roomCode }),
+            signal: controller?.signal,
         });
-
-        if (!response.ok) {
-            const detail = await response.json().catch(() => ({}));
-            console.warn(`Voice-over failed (${response.status}): ${detail.message || 'no details'} — "${text.slice(0, 40)}"`);
-            // The voice service hiccuped: one more go. Anything else (no key, limit reached) won't change.
-            if (response.status >= 500 && response.status !== 503 && attempt === 1) {
-                await wait(400);
-                return fetchAudio(text, roomCode, 2);
-            }
-            return null;
-        }
-
-        return URL.createObjectURL(await response.blob());
+        if (response.ok) return { url: URL.createObjectURL(await response.blob()), reason: 'ai' };
+        const detail = await response.json().catch(() => ({}));
+        return { url: null, reason: detail.reason || reasonFor(response.status), detail: `${response.status} ${detail.message || ''}`.trim() };
     } catch (err) {
-        console.warn(`Voice-over unavailable: ${err.message}`);
-        if (attempt === 1) {
-            await wait(400);
-            return fetchAudio(text, roomCode, 2);
-        }
-        return null;
+        // The network dropped (a phone switching Wi-Fi, a TV waking up), or it took too long
+        return { url: null, reason: 'error', detail: err.name === 'AbortError' ? 'timed out' : err.message };
+    } finally {
+        if (timer) clearTimeout(timer);
     }
 };
+
+// A line's audio: { url, reason: 'ai' }, or { url: null, reason } once it's clear none is coming.
+// Only a hiccup is worth another go: a room with the AI voice off, or a used-up allowance, won't change in a second.
+const fetchAudio = async (text, roomCode) => {
+    let result = null;
+    for (let attempt = 1; attempt <= TRIES; attempt += 1) {
+        result = await askBackend(text, roomCode);
+        if (result.url || result.reason !== 'error') break;
+        if (attempt < TRIES) await wait(RETRY_AFTER[attempt - 1]);
+    }
+    if (!result.url) console.warn(`Voice-over refused (${result.reason}${result.detail ? `: ${result.detail}` : ''}) — "${text.slice(0, 40)}"`);
+    return result;
+};
+
+// A line fetched ahead of time that didn't come: ask again when it's needed? Yes after a hiccup, and in a room where
+// the AI voice was off (a player may have switched it on since). A no costs nothing: nothing is sent to ElevenLabs.
+const worthAskingAgain = (reason) => reason === 'error' || reason === 'off';
 
 const playNext = async () => {
     if (isPlaying) return;
@@ -129,8 +173,9 @@ const playNext = async () => {
 
     isPlaying = true;
     const mySession = session;
-    const url = await next.audioPromise;
-    const release = () => { if (url && !next.keep) URL.revokeObjectURL(url); };
+    const { url, reason, keep } = await next.audioPromise;
+    // A line fetched ahead of time stays for next time; one fetched just now is let go once it's played
+    const release = () => { if (url && !keep) URL.revokeObjectURL(url); };
 
     // stopVoice() was called while this line was loading
     if (mySession !== session) {
@@ -151,9 +196,10 @@ const playNext = async () => {
         playNext();
     };
 
+    setStatus(url ? 'ai' : reason);
     if (!url) {
-        // No recording for this line: the device reads it instead
-        console.warn(`Voice-over: using the device voice for "${next.text.slice(0, 40)}"`);
+        // No recording for this line: the device reads it instead (the last resort)
+        console.warn(`Voice-over: using the device voice (${reason}) for "${next.text.slice(0, 40)}"`);
         const spoken = await speakWithDevice(next.text, next.volume);
         if (currentUtterance && mySession === session) currentUtterance = null;
         return finish(spoken);
@@ -208,17 +254,17 @@ export function preloadVoice(lines, roomCode) {
         const key = preloadKey(roomCode, text);
         if (preloaded.has(key)) return;
 
-        // Full: drop the oldest line
+        // Full: drop the line that's gone longest without being used (its audio is let go once nothing can be playing it)
         if (preloaded.size >= MAX_PRELOADED) {
             const [oldestKey, oldestPromise] = preloaded.entries().next().value;
             preloaded.delete(oldestKey);
-            oldestPromise.then((url) => url && URL.revokeObjectURL(url));
+            oldestPromise.then(({ url }) => { if (url) setTimeout(() => URL.revokeObjectURL(url), RELEASE_AFTER); });
         }
 
         const audioPromise = fetchAudio(text, roomCode);
         preloaded.set(key, audioPromise);
         // A failed line isn't kept, so it gets another chance when it's actually spoken
-        audioPromise.then((url) => { if (!url && preloaded.get(key) === audioPromise) preloaded.delete(key); });
+        audioPromise.then(({ url }) => { if (!url && preloaded.get(key) === audioPromise) preloaded.delete(key); });
     });
 }
 
@@ -234,9 +280,22 @@ export function speak(lines, roomCode) {
         .filter((line) => line.text)
         .map(({ text, volume }) => {
         return new Promise((resolve) => {
-            const ready = preloaded.get(preloadKey(roomCode, text));
-            // Start loading straight away so there's no gap between lines
-            queue.push({ text, volume, audioPromise: ready || fetchAudio(text, roomCode), keep: !!ready, done: resolve });
+            const key = preloadKey(roomCode, text);
+            const ready = preloaded.get(key);
+            if (ready) {
+                // Used: to the back of the line, so it isn't the next one pushed out
+                preloaded.delete(key);
+                preloaded.set(key, ready);
+            }
+            // Start loading straight away so there's no gap between lines. A line fetched ahead of time that didn't
+            // come (it may have failed while it was waiting to be said) gets asked for again, not handed to the device.
+            const audioPromise = ready
+                ? ready.then((result) => {
+                    if (result.url) return { ...result, keep: true };
+                    return worthAskingAgain(result.reason) ? fetchAudio(text, roomCode) : result;
+                })
+                : fetchAudio(text, roomCode);
+            queue.push({ text, volume, audioPromise, done: resolve });
         });
     });
     playNext();
@@ -246,7 +305,11 @@ export function speak(lines, roomCode) {
 // Cut off the current line and forget anything queued (used when the screen changes)
 export function stopVoice() {
     session += 1;
-    queue.forEach((line) => line.done(false));
+    queue.forEach((line) => {
+        line.done(false);
+        // Lines that never got to play: let go of audio fetched just for them
+        line.audioPromise.then(({ url, keep }) => { if (url && !keep) URL.revokeObjectURL(url); });
+    });
     queue = [];
     player.onended = null;
     player.onerror = null;

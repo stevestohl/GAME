@@ -109,6 +109,13 @@ export function aiVoiceAllowed(room) {
     return saidNo.size === 0 && playersIn(room).every((p) => answers.get(p.id) === true);
 }
 
+/** Why the AI voice is off in a room, for the server's log (counts only, never names): players here without a yes, and phones that said no */
+export function aiVoiceHoldouts(room) {
+    const { answers, saidNo } = voiceFor(room);
+    const players = playersIn(room);
+    return { players: players.length, withoutYes: players.filter((p) => answers.get(p.id) !== true).length, saidNo: saidNo.size };
+}
+
 /** Called once for each game, with its namespace and its rooms */
 export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
     games.push({ namespace, rooms });
