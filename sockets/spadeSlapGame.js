@@ -2,8 +2,8 @@
 // time onto every phone at once. Slap it if it's a spade (the Ace of Spades is worth three), and keep your hands
 // off anything else: slapping a club, a heart or a diamond costs you a point. The fastest slap on a spade takes it.
 // It's fair on a slow connection: each phone times its own slap from the moment the card showed up on *that*
-// phone, and the server compares those times once every phone has had its chance. Like Hot Potato Mic, the
-// server runs this one, because everyone has to see the same card. The room keeps `room.slap`; its scores and the
+// phone, and the server compares those times once every phone has had its chance. The server runs this one,
+// because everyone has to see the same card. The room keeps `room.slap`; its scores and the
 // card go to every screen, but never who has slapped until the card is settled. It's reset for each new game.
 
 export const FIRST_DEAL_MS = 2500;      // once there are two players, before the very first card

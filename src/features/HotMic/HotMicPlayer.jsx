@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { ROOM_NOT_FOUND, joinAgain } from '../../hooks/useRoomGone.js';
 import { hotMicSocket as socket } from '../../socket.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
-import HotPotatoMic from './HotPotatoMic.jsx';
+import SnakeSnack from '../Mixup/SnakeSnack.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
@@ -212,7 +212,7 @@ export default function HotMicPlayer({ roomCode, playerName }) {
                 canStart={room.canStart}
                 startDisabledLabel={needLabel}
                 waitingFor={leaderName}
-                game={<HotPotatoMic socket={socket} roomCode={roomCode} room={room} />}
+                game={<SnakeSnack socket={socket} roomCode={roomCode} room={room} />}
             >
                 {teamTools}
             </LobbyGameCard>
