@@ -1,0 +1,118 @@
+package org.gametemple.cast
+
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.core.net.toUri
+
+/** What the coordinator needs from the phone's screen (PhoneActivity) */
+interface PhoneScreen {
+    /** The page the phone shows now */
+    val currentUrl: String?
+    fun load(url: String)
+    /** A TV came or went: the phone shows or hides its TV buttons */
+    fun tvConnectionChanged()
+}
+
+/**
+ * 🔀 Decides what each screen shows, like the iPhone app's CastCoordinator.swift. The website needs no changes:
+ * starting a cast game sends the phone to the game's TV page (for example /couchcast?room=CABC&role=caster). If a
+ * TV is connected, that page goes to the TV instead, and the phone opens the join page for the same room, so the
+ * host plays from the phone. The TV page rejoins the room as its TV, the same way it does after a refresh.
+ */
+class CastCoordinator(private val base: Uri, private val phone: PhoneScreen) {
+    companion object {
+        /** The cast games' TV pages */
+        private val TV_PATHS = setOf(
+            "/couchcast", "/triviacast", "/listcast", "/mixup", "/town",
+            "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout",
+        )
+
+        /** A cast game's TV page: its room code, or null for any other page */
+        fun roomCode(url: Uri): String? {
+            if (url.path !in TV_PATHS || !url.isHierarchical) return null
+            if (url.getQueryParameter("role") != "caster") return null
+            return url.getQueryParameter("room")?.takeIf { it.isNotEmpty() }
+        }
+    }
+
+    var tv: TVScreen? = null
+        private set
+    val isTVConnected: Boolean get() = tv != null
+
+    /** The game page on the TV (null between games) */
+    private var tvUrl: String? = null
+    private val main = Handler(Looper.getMainLooper())
+    /** A game whose TV just went away comes back to the phone after a moment, unless a TV comes straight back */
+    private var handBack: Runnable? = null
+    private var stopped = false
+
+    // MARK: The phone
+
+    /** The phone went to a new page (the website changes pages without reloading, so this follows the address) */
+    fun phoneDidShow(url: Uri) {
+        val room = roomCode(url) ?: return
+        // With no TV, the phone shows the game's TV page itself, for mirroring the old way.
+        // (The iPhone app's "Play on TV" guide comes here later.)
+        if (isTVConnected) moveToTV(url.toString(), room)
+    }
+
+    // MARK: The TV
+
+    fun tvDidConnect(tv: TVScreen) {
+        Log.i(TAG, "TV connected")
+        handBack?.let(main::removeCallbacks)
+        handBack = null
+        this.tv = tv
+        phone.tvConnectionChanged()
+        val url = tvUrl
+        val phoneRoom = phone.currentUrl?.let { roomCode(it.toUri()) }
+        when {
+            // The TV's screen was swapped for a new one: the game carries on there
+            url != null -> tv.show(url)
+            // A game already showing on the phone moves over now
+            phoneRoom != null -> moveToTV(phone.currentUrl!!, phoneRoom)
+            else -> tv.showWaiting()
+        }
+    }
+
+    fun tvDidDisconnect(tv: TVScreen) {
+        if (tv !== this.tv) return   // an old screen that was already swapped for a new one
+        Log.i(TAG, "TV disconnected")
+        this.tv = null
+        if (stopped) return
+        phone.tvConnectionChanged()
+        val url = tvUrl ?: return
+        // The game comes back to the phone, so it can be mirrored the old way
+        val work = Runnable {
+            if (this.tv != null) return@Runnable
+            handBack = null
+            tvUrl = null
+            phone.load(url)
+        }
+        handBack = work
+        main.postDelayed(work, 1500)
+    }
+
+    /** The TV went to a new page: once it leaves the game (the host tapped Home), it waits for the next one */
+    fun tvDidShow(url: Uri) {
+        if (tvUrl == null || roomCode(url) != null) return
+        tvUrl = null
+        tv?.showWaiting()
+    }
+
+    /** The phone's screen is closing: nothing more to hand back */
+    fun stop() {
+        stopped = true
+        handBack?.let(main::removeCallbacks)
+        handBack = null
+    }
+
+    private fun moveToTV(url: String, room: String) {
+        Log.i(TAG, "Room $room moves to the TV")
+        tvUrl = url
+        tv?.show(url)
+        phone.load(Site.page(base, "join?room=${Uri.encode(room)}"))
+    }
+}

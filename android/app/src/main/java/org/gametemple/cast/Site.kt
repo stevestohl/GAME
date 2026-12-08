@@ -10,6 +10,9 @@ import androidx.core.net.toUri
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
 
+/** The app's name in Android's log (adb logcat -s GameTemple) */
+internal const val TAG = "GameTemple"
+
 /**
  * 🌐 The website the app runs, and the web views that show it. The iPhone app's matching pieces are
  * CastCoordinator.baseURL and WebViews.swift.
@@ -39,22 +42,32 @@ object Site {
         return host == ours || host == "www.$ours"
     }
 
-    /** A web view for the phone. (The TV's will add its own scripts.) */
+    /**
+     * A web view for either screen. Both share one set of website data (Android gives an app one), so the phone
+     * and the TV see the same sign-in.
+     */
     @SuppressLint("SetJavaScriptEnabled")
-    fun makeWebView(context: Context, base: Uri): WebView {
+    fun makeWebView(context: Context, base: Uri, isTV: Boolean = false): WebView {
         val webView = WebView(context)
         webView.settings.apply {
             javaScriptEnabled = true
             domStorageEnabled = true
-            // The narrator and music start on their own, as they do in the iPhone app
+            // The TV can't be tapped, so its narrator and music have to be allowed to start on their own
             mediaPlaybackRequiresUserGesture = false
             userAgentString = "$userAgentString $APP_NAME_FOR_USER_AGENT"
+            if (isTV) {
+                // Lay the TV's page out by its viewport tag, which TV_VIEWPORT sets to 854 wide
+                useWideViewPort = true
+                loadWithOverviewMode = true
+            }
         }
-        webView.setBackgroundColor(Color.TRANSPARENT)   // the navy behind it shows until the page draws
+        webView.setBackgroundColor(Color.TRANSPARENT)   // the colour behind it shows until the page draws
         if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             val origins = setOf(origin(base))
             WebViewCompat.addDocumentStartJavaScript(webView, SKIP_KEEP_AWAKE_VIDEO, origins)
-            WebViewCompat.addDocumentStartJavaScript(webView, tidy(hiding = ".cc-lobby-tip"), origins)
+            // The TV's lobby doesn't need "Cast now to screen!" either: it's already on the TV
+            WebViewCompat.addDocumentStartJavaScript(webView, tidy(if (isTV) ".cc-cast-now, .cc-lobby-tip" else ".cc-lobby-tip"), origins)
+            if (isTV) WebViewCompat.addDocumentStartJavaScript(webView, TV_VIEWPORT, origins)
         }
         return webView
     }
@@ -97,4 +110,112 @@ object Site {
             else document.addEventListener('DOMContentLoaded', add, { once: true });
         })();
     """
+
+    /**
+     * 📐 The game's TV screens were made for a phone turned sideways and mirrored to the TV: the page is laid out at
+     * the phone's size and blown up to fill the screen. Their text grows with the screen, but only up to a phone-sized
+     * limit, so laid out at a TV's own size everything comes out small, lost in big empty cards. So the TV's page is
+     * laid out 854 web pixels wide (480 high on a 16:9 TV) and scaled up to fill the screen, like mirroring. The
+     * site's own viewport tag says "as wide as the screen", so it's changed as soon as it appears.
+     */
+    private const val TV_VIEWPORT = """
+        (() => {
+            const content = 'width=854';
+            const fix = () => {
+                const metas = document.querySelectorAll('meta[name="viewport"]');
+                metas.forEach((meta) => meta.setAttribute('content', content));
+                return metas.length > 0;
+            };
+            const watch = new MutationObserver(() => { if (fix()) watch.disconnect(); });
+            watch.observe(document, { childList: true, subtree: true });
+            document.addEventListener('DOMContentLoaded', () => {
+                watch.disconnect();
+                if (!fix()) {
+                    const meta = document.createElement('meta');
+                    meta.name = 'viewport';
+                    meta.content = content;
+                    document.head.appendChild(meta);
+                }
+            });
+        })();
+    """
+
+    // MARK: The TV remote (run on the TV's page)
+
+    /**
+     * The TV's buttons, for the remote on the phone: their labels, in order. Each one is tagged so it can be tapped
+     * later. A button's description comes first (an icon button like 🔇 says "Turn the music on"), and the site's
+     * nav bar is left out.
+     */
+    const val LIST_BUTTONS = """
+        [...document.querySelectorAll('button')]
+            .filter((b) => b.offsetParent !== null && !b.disabled && !b.closest('.gt-nav'))
+            .map((b, i) => {
+                b.dataset.gtRemote = String(i);
+                return { id: String(i), label: (b.getAttribute('aria-label') || b.title || b.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40) };
+            })
+            .filter((b) => b.label)
+    """
+
+    fun tapButton(id: String): String? =
+        if (id.all(Char::isDigit)) "document.querySelector('[data-gt-remote=\"$id\"]')?.click()" else null
+
+    /**
+     * ⏸️ The TV's pause button (every game's TV has the same one, top right, while a round is running): found by
+     * its description, "Pause the game" or "Resume the game"
+     */
+    private const val FIND_PAUSE_BUTTON = """
+        [...document.querySelectorAll('button[aria-label]')]
+            .find((b) => /^(Pause|Resume) the game/.test(b.getAttribute('aria-label')) && b.offsetParent !== null && !b.disabled)
+    """
+    const val PAUSE_STATE = "(() => { const b = $FIND_PAUSE_BUTTON; return b ? b.getAttribute('aria-label') : ''; })()"
+    const val TAP_PAUSE = "(() => { const b = $FIND_PAUSE_BUTTON; if (b) b.click(); })()"
+
+    /**
+     * A pretend tap on the TV's page: the game switches its audio engine on for any tap (src/chime.js). It's the end
+     * of a touch, not the start: the start of one also restarts the page's keep-awake video (useWakeLock.js).
+     */
+    const val WAKE_SOUND = "document.dispatchEvent(new Event('touchend'))"
+
+    /** The sound check, run on the TV's page. It leaves its result in window.gtSoundCheck (SOUND_CHECK_RESULT reads it). */
+    fun soundCheck(musicUrl: String) = """
+        (async () => {
+            window.gtSoundCheck = null;
+            const musicURL = ${org.json.JSONObject.quote(musicUrl)};
+            const result = {};
+            try {
+                result.musicSwitch = localStorage.getItem('gt-music-muted') === '1' ? 'switched OFF' : 'on';
+            } catch (e) {
+                result.musicSwitch = 'no game showing';
+            }
+            try {
+                const ctx = new AudioContext();
+                if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+                const tone = ctx.createOscillator();
+                const gain = ctx.createGain();
+                gain.gain.value = 0.3;
+                tone.frequency.value = 660;
+                tone.connect(gain);
+                gain.connect(ctx.destination);
+                tone.start();
+                tone.stop(ctx.currentTime + 1);
+                result.beep = ctx.state === 'running' ? 'played' : 'not allowed (' + ctx.state + ')';
+            } catch (e) {
+                result.beep = 'error: ' + e.message;
+            }
+            await new Promise((r) => setTimeout(r, 1300));
+            try {
+                const music = new Audio(musicURL);
+                music.volume = 0.7;
+                await music.play();
+                setTimeout(() => music.pause(), 4000);
+                result.music = 'played';
+            } catch (e) {
+                result.music = 'not allowed (' + e.name + ')';
+            }
+            window.gtSoundCheck = JSON.stringify(result);
+        })();
+    """
+
+    const val SOUND_CHECK_RESULT = "window.gtSoundCheck"
 }

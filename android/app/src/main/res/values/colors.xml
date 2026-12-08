@@ -2,4 +2,6 @@
 <resources>
     <!-- The site's navy (the gt-navy colour in cards.css), like the iPhone app's launch screen -->
     <color name="navy">#141F57</color>
+    <!-- The TV's background between games, like the iPhone app's TV screen -->
+    <color name="tv_blue">#1F266B</color>
 </resources>

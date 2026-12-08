@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Game Temple</string>
+    <!-- On the TV, between games -->
+    <string name="tv_waiting">🏛️ Game Temple\n\nStart a Game-Cast game on your phone</string>
+    <!-- On the TV, when its game page can't load: it keeps trying by itself -->
+    <string name="tv_offline">📡 Can\'t reach Game Temple\n\nCheck your internet connection. Trying again…</string>
 </resources>
