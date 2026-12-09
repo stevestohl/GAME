@@ -49,6 +49,13 @@ final class PhoneViewController: UIViewController {
     /// What the pause button was last set to show ("Pause the game", "Resume the game", or "" for hidden)
     private var shownPauseState: String?
     private let pageEdge = PageEdgeView()
+    /// The page reaches the bottom of the screen, and the TV buttons sit in its corner (unless a test ad is showing)
+    private var webViewBottom: NSLayoutConstraint!
+    private var tvButtonsBottom: NSLayoutConstraint!
+    #if GT_ADS
+    /// 📢 The ads test app's banner, while the phone waits in a lobby (LobbyAds.swift)
+    private var lobbyAds: LobbyAds?
+    #endif
     /// 🛟 The no-internet screen, outside links and pop-up messages
     private lazy var siteGuard = SiteGuard(webView: webView, host: self)
     /// iOS 27's hold on the TV's own screen (a UISceneAccessoryRegistration), kept for as long as the phone's screen is up
@@ -76,9 +83,10 @@ final class PhoneViewController: UIViewController {
         webView.configuration.userContentController.addUserScript(WKUserScript(source: WebViews.pageEdgeScript, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
         webView.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(webView)
+        webViewBottom = webView.bottomAnchor.constraint(equalTo: view.bottomAnchor)
         NSLayoutConstraint.activate([
             webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
-            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            webViewBottom,
             webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
         ])
@@ -112,10 +120,14 @@ final class PhoneViewController: UIViewController {
         tvButtons.translatesAutoresizingMaskIntoConstraints = false
         tvButtons.isHidden = true
         view.addSubview(tvButtons)
+        tvButtonsBottom = tvButtons.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12)
         NSLayoutConstraint.activate([
             tvButtons.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 12),
-            tvButtons.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -12),
+            tvButtonsBottom,
         ])
+        #if GT_ADS
+        lobbyAds = LobbyAds(host: self, webView: webView, normalLayout: [webViewBottom, tvButtonsBottom], tvButtons: tvButtons)
+        #endif
 
         siteGuard.start()
 
@@ -137,6 +149,13 @@ final class PhoneViewController: UIViewController {
     func load(_ url: URL) {
         siteGuard.load(url)
     }
+
+    #if GT_ADS
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        lobbyAds?.layoutChanged()
+    }
+    #endif
 
     // MARK: - 📺 The TV's own screen (iOS 27)
 

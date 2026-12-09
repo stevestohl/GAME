@@ -13,10 +13,13 @@ import { Container, Card, Button } from 'react-bootstrap';
  *   waitingFor:         the leader's name, for everyone else
  *   children:           anything between the button and the game (an error, Spades' seats)
  *   game:               the lobby game
+ *
+ * 📢 data-gt-ad-spot="lobby" tells the iPhone app's ads test build it may show a banner under the page here
+ * (ios/GameTempleCast/GameTempleCast/LobbyAds.swift). Browsers and the App Store app ignore it.
  */
 export default function LobbyGameCard({ isLeader, onStart, startLabel = 'All in!', canStart = true, startDisabledLabel, waitingFor, children, game }) {
     return (
-        <Container className="mt-3 pb-4 d-flex justify-content-center">
+        <Container className="mt-3 pb-4 d-flex justify-content-center" data-gt-ad-spot="lobby">
             <Card className="gt-lobby-card text-center shadow-sm w-100 border-0">
                 <Card.Body className="p-3">
                     {isLeader ? (

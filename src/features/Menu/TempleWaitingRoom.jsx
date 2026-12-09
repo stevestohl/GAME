@@ -15,6 +15,8 @@ import { JOIN_ADDRESS } from '../../joinAddress.js';
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
  *   status:    the line for everyone else ("Waiting for Ann to start the game...")
  *   children:  anything a game adds under the players (Hot Mic: the two teams)
+ *
+ * 📢 data-gt-ad-spot="lobby": the iPhone app's ads test build may show a banner under the page here (see LobbyGameCard.jsx)
  */
 export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status, children }) {
     const [copied, setCopied] = useState(false);
@@ -37,7 +39,7 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
 
     return (
         <>
-            <div className="page-container">
+            <div className="page-container" data-gt-ad-spot="lobby">
                 <Card className="main-card">
                     <Card.Header className="main-card-header">{title}</Card.Header>
                     <Card.Body className="p-3">

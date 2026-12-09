@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 📢 The ads TEST app (GameTempleAdsTest.xcodeproj): a copy of Info.plist plus Google's ad keys, below.
+	     Keep the rest in step with Info.plist. Never uploaded: its bundle ID has no App Store Connect record. -->
+	<!-- Google's SAMPLE app ID, which only ever shows test ads. The real one comes from the LLC's AdMob account. -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<!-- Lets ad networks measure installs without tracking anyone (Google's own ID; Google lists more for other buyers) -->
+	<key>SKAdNetworkItems</key>
+	<array>
+		<dict>
+			<key>SKAdNetworkIdentifier</key>
+			<string>cstr6suwn9.skadnetwork</string>
+		</dict>
+	</array>
+	<!-- The site the app runs (a launch argument can override it for testing: -GTBaseURL http://localhost:5005) -->
+	<key>GTBaseURL</key>
+	<string>https://game-temple.org</string>
+	<!-- Two screens: the phone, and a connected TV. iOS only gives the TV its own screen (instead of a copy
+	     of the phone's) to an app that supports more than one scene and names one for the TV's role.
+	     That's for iOS 26 and earlier: iOS 27 also needs the app to ask in code (PhoneViewController.askForTVScreen). -->
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>UIWindowSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>Phone</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).PhoneSceneDelegate</string>
+				</dict>
+			</array>
+			<key>UIWindowSceneSessionRoleExternalDisplayNonInteractive</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>TV</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).TVSceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<!-- 🚀 The launch screen is the site's navy (Assets: LaunchNavy), so opening the app goes straight from navy into the
+	     site, with no white flash -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchNavy</string>
+	</dict>
+	<!-- The app only uses standard HTTPS, which is exempt, so App Store Connect doesn't ask about encryption on every upload -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- Testing against the server on this Mac -->
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+</dict>
+</plist>
