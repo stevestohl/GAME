@@ -151,15 +151,18 @@ const joinedRooms = new Set();
  * 🎲 Game events, from every game's socket (socket.js): create_room, join_room and start_game, with the game's
  * name (its socket namespace, like 'fakeout'). A room is joined again after every reconnect, so join_room
  * counts each room once per page load. Most games start with 'startGame'; Couch Cast starts with 'showRules'
- * (its host's start button opens the rules), so both count as start_game.
+ * (its host's start button opens the rules), so both count as start_game. Couch Cast on just phones runs on
+ * the old Prompt 2 socket ('/prompt2'), so it's reported as 'couchcast', played on phones.
  */
 export function trackGameEvent(namespace, event, data) {
     if (!started) return;
-    const game = String(namespace || '/').replace(/^\//, '') || 'main';
+    const socketName = String(namespace || '/').replace(/^\//, '') || 'main';
+    const phonesOnlyCouchCast = socketName === 'prompt2';
+    const game = phonesOnlyCouchCast ? 'couchcast' : socketName;
     const info = data || {};
     if (event === 'createRoom') {
         const onTv = info.mode === 'tv' || info.playerName === 'Caster';
-        const phones = info.mode === 'phones';
+        const phones = info.mode === 'phones' || phonesOnlyCouchCast;
         gtag('event', 'create_room', { game, ...(onTv ? { play_on: 'tv' } : phones ? { play_on: 'phones' } : {}) });
     } else if (event === 'joinRoom') {
         const key = `${game}:${info.roomCode}`;
