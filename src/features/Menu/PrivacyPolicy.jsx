@@ -21,7 +21,7 @@ export default function PrivacyPolicy() {
                 <Card.Header className="main-card-header">PRIVACY</Card.Header>
                 <Card.Body className="gt-privacy text-start">
                     <h1>Privacy Policy</h1>
-                    <p className="gt-privacy-date">Last updated December 8, 2026</p>
+                    <p className="gt-privacy-date">Last updated December 9, 2026</p>
 
                     <p>
                         Game Temple is a set of party games at game-temple.org and in the Game Temple iPhone app.
@@ -91,15 +91,18 @@ export default function PrivacyPolicy() {
                         Google Analytics doesn't keep the address.
                     </p>
                     <p>
-                        To tell a returning visitor from a new one, Google Analytics saves a random ID in a cookie on your device.
-                        It isn't sent your nickname, your answers, or the random IDs the games use. Google's advertising features
-                        are turned off, so none of this is used for ads or to follow you to other apps and sites.
-                        In the European Union, the UK and Switzerland, the cookie stays off and visits are counted without it.
+                        To tell a returning visitor from a new one, Google Analytics saves a random ID on your device in two cookies,
+                        _ga and _ga_D2Q5XW2VP9. They last up to two years after your latest visit (some browsers keep them for less),
+                        unless you clear them or turn counting off below. Google Analytics isn't sent your nickname, your answers,
+                        or the random IDs the games use. Google's advertising features are turned off, so none of this is used for
+                        ads or to follow you to other apps and sites.
+                        In the European Union, the UK and Switzerland, the cookies stay off and visits are counted without them.
                     </p>
                     <p>
                         Google explains how it handles this data
                         in <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noreferrer">How Google uses
-                        information from sites or apps that use our services</a>. You can turn counting off on this device:
+                        information from sites or apps that use our services</a>. The site doesn't respond differently to a browser's
+                        Do Not Track signal. You can turn counting off on this device instead:
                     </p>
                     <AnalyticsChoice />
 
@@ -108,7 +111,7 @@ export default function PrivacyPolicy() {
                         The site saves a few things in your browser's storage so you can rejoin a game after a refresh: a random player ID,
                         your nickname, a game session code, a random ID for this phone (used only for reports, and to keep removed or blocked players out),
                         your answers to the questions before your first game, and settings such as whether the music is muted.
-                        Google Analytics adds its cookie (see Counting visits). There are no advertising cookies.
+                        Google Analytics adds its two cookies (see Counting visits). There are no advertising cookies.
                     </p>
 
                     <h2>What we don't do</h2>
