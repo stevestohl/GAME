@@ -150,7 +150,8 @@ const joinedRooms = new Set();
 /**
  * 🎲 Game events, from every game's socket (socket.js): create_room, join_room and start_game, with the game's
  * name (its socket namespace, like 'fakeout'). A room is joined again after every reconnect, so join_room
- * counts each room once per page load.
+ * counts each room once per page load. Most games start with 'startGame'; Couch Cast starts with 'showRules'
+ * (its host's start button opens the rules), so both count as start_game.
  */
 export function trackGameEvent(namespace, event, data) {
     if (!started) return;
@@ -166,7 +167,7 @@ export function trackGameEvent(namespace, event, data) {
         joinedRooms.add(key);
         const role = new URLSearchParams(window.location.search).get('role');
         gtag('event', 'join_room', { game, ...(role ? { role } : {}) });
-    } else if (event === 'startGame') {
+    } else if (event === 'startGame' || event === 'showRules') {
         gtag('event', 'start_game', { game });
     }
 }
