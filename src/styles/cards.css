@@ -3898,7 +3898,8 @@ html.cast-screen {
 .gt-privacy-link { color: #6b7090; text-decoration: underline; }
 .gt-privacy-link:hover { color: #4a66d8; }
 
-/* 🤝 Before the first game (BeforeYouPlay.jsx): two buttons that look the same, so neither answer is pushed */
+/* 🤝 Before the first game (BeforeYouPlay.jsx): two buttons the same size. The AI voice is the one we recommend,
+   so "yes" is the glossy blue (like .gt-btn-glossy) and "no" the clear glass beside it (like .gt-btn-clear) */
 .gt-privacy.gt-before h2:first-child { margin-top: 0; }
 .gt-before ul { margin-bottom: 0.5rem; }
 .gt-before li { margin-bottom: 0.15rem; }
@@ -3908,19 +3909,33 @@ html.cast-screen {
 .gt-before-choice {
     min-height: 64px;
     padding: 0.5rem;
-    border: 0;
+    border: 1px solid transparent;
     border-radius: 16px;
-    color: #fff;
     font-size: 1.15rem;
     font-weight: 800;
     line-height: 1.2;
-    background: linear-gradient(180deg, #4f69d6, #3a53c4);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 16px rgba(58, 83, 196, 0.35);
+    transition: filter 0.15s ease, transform 0.15s ease;
+}
+.gt-before-choice.is-yes {
+    color: #fff;
+    border-color: rgba(255, 255, 255, 0.45);
+    text-shadow: 0 1px 2px rgba(20, 31, 87, 0.45);
+    background:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.35) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(180deg, #4378e2 0%, #3e6eda 50%, #3868d6 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 6px 16px rgba(58, 83, 196, 0.35);
+}
+.gt-before-choice.is-no {
+    color: #4a5578;
+    border-color: rgba(58, 83, 196, 0.3);
+    background: linear-gradient(to bottom, #ffffff 0%, #f6f8fd 48%, #e9eef9 52%, #f2f5fc 100%);
+    box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(20, 31, 87, 0.1);
 }
 .gt-before-links { display: flex; justify-content: center; gap: 1.4rem; }
 .gt-before .gt-before-links { margin: 1rem 0 0.2rem; }
 .gt-before-choice small { display: block; font-size: 0.9rem; font-weight: 700; }
-.gt-before-choice:hover { filter: brightness(1.06); }
+.gt-before-choice:hover { filter: brightness(1.04); }
+.gt-before-choice.is-no:hover { color: #3a53c4; border-color: rgba(58, 83, 196, 0.5); }
 .gt-before-choice:active { transform: translateY(1px) scale(0.99); }
 .gt-before-choice:focus-visible { outline: 3px solid #1d2340; outline-offset: 2px; }
 
