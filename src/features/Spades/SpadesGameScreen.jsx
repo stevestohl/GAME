@@ -1,7 +1,66 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Container, Row, Col, Card, Badge, Button, Alert, Spinner } from 'react-bootstrap';
 import { spadesSocket as socket } from '../../socket.js';
 import useRoomClosed from '../../hooks/useRoomClosed.js';
+
+const SUITS = {
+  'Hearts': '❤️',
+  'Diamonds': '♦️',
+  'Clubs': '♣️',
+  'Spades': '♠️',
+};
+
+const RANKS = {
+  2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10',
+  11: 'J', 12: 'Q', 13: 'K', 14: 'A',
+};
+
+const SpadesCard = ({ card, isSelected, onClick, isHidden }) => {
+  if (isHidden) {
+    return (
+      <div 
+        onClick={onClick}
+        style={{ 
+          cursor: 'pointer', 
+          backgroundColor: '#fff', 
+          border: '1px solid #ccc',
+          borderRadius: '8px',
+          width: '60px',
+          height: '90px',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          fontSize: '20px'
+        }}
+      >
+        ?
+      </div>
+    );
+  }
+
+  return (
+    <div 
+      onClick={onClick}
+      style={{ 
+        cursor: 'pointer', 
+        backgroundColor: 'white', 
+        border: '1px solid #ccc',
+        borderRadius: '8px',
+        width: '60px',
+        height: '90px',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transition: 'transform 0.2s',
+        transform: isSelected ? 'scale(1.1)' : 'scale(1)',
+      }}
+    >
+      <div style={{ fontSize: '10px' }}>{SUITS[card.suit]}</div>
+      <div style={{ fontSize: '20px', fontWeight: 'bold' }}>{RANKS[card.rank]}</div>
+    </div>
+  );
+};
 
 export default function SpadesGameScreen({ roomCode, roomData, playerRole, playerName, opponentName, userId }) {
     // Back to the menu if the server closes this room
@@ -19,20 +78,21 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
 
     // Listen for room updates
     useEffect(() => {
-        socket.on('roomUpdate', (data) => {
+        const handleRoomUpdate = (data) => {
             if (data) {
                 setGameData(data);
             }
-        });
-
+        };
+        socket.on('roomUpdate', handleRoomUpdate);
         return () => {
-            socket.off('roomUpdate');
+            socket.off('roomUpdate', handleRoomUpdate);
         };
     }, []);
 
     const isMyTurn = gameData?.currentTurn === userId;
     const myPlayer = gameData?.players?.find(p => p.userId === userId);
     const currentTrick = gameData?.trick || [];
+    const { status, players, trumpSuit } = gameData;
 
     const handlePlayCard = (card) => {
         if (!isMyTurn) {
@@ -52,12 +112,7 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
             gameId: gameData.gameId,
             bid: bid,
             userId
-          });
-
-    };
-
-    const handleJoin = () => {
-        // This would be for joining the room if needed, but Manager handles it
+        });
     };
 
     if (!gameData) {
@@ -67,8 +122,6 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
             </Container>
         );
     }
-
-    const { status, players, trick, currentTurn, trumpSuit } = gameData;
 
     return (
         <Container>
@@ -108,6 +161,7 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
                                             <Button 
                                                 key={num} 
                                                 variant={isMyTurn ? "primary" : "secondary"}
+                                                disabled={!isMyTurn}
                                                 onClick={() => handleBid(num)}
                                             >
                                                 {num}
@@ -135,8 +189,8 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
                                                 {currentTrick.map((t, idx) => (
                                                     <div key={idx} className="text-center">
                                                         <div className="card p-2 mb-1 shadow-sm" style={{ width: '60px', height: '90px' }}>
-                                                            <div className="small">{t.card.suit}</div>
-                                                            <div className="fs-4">{t.card.rank}</div>
+                                                            <div className="small">{SUITS[t.card.suit]}</div>
+                                                            <div className="fs-4">{RANKS[t.card.rank]}</div>
                                                         </div>
                                                         <div className="small">{t.userId === userId ? 'You' : 'Opponent'}</div>
                                                     </div>
@@ -149,29 +203,25 @@ export default function SpadesGameScreen({ roomCode, roomData, playerRole, playe
                                         <div className="row g-2">
                                             {myPlayer.hand.map((card, index) => (
                                                 <div key={index} className="col-3 col-md-2">
-                                                    <Card 
-                                                        className="h-100 border-primary" 
-                                                        style={{ cursor: 'pointer', minWidth: '80px', height: '120px' }}
-                                                        onClick={() => handlePlayCard(card)}
-                                                    >
-                                                        <Card.Body className="d-flex align-items-center justify-content-center">
-                                                            <div className="text-center">
-                                                                <div className="small">{card.suit}</div>
-                                                                <div className="fs-3">{card.rank}</div>
-                                                            </div>
-                                                        </Card.Body>
-                                                    </Card>
+                                                    <SpadesCard 
+                                                        card={card}
+                                                        isSelected={selectedCard?.index === index}
+                                                        onClick={() => {
+                                                            setSelectedCard({ card, index });
+                                                            handlePlayCard(card);
+                                                        }}
+                                                    />
                                                 </div>
                                             ))}
                                         </div>
                                     )}
                                  </div>
-                                    <div className="mt-4 p-3 bg-light rounded border">
-                                        <small className="text-muted">
-                                            {isMyTurn ? "It's your turn to play a card." : "Waiting for opponent's turn..."}
-                                        </small>
-                                    </div>
+                                 <div className="mt-4 p-3 bg-light rounded border">
+                                     <small className="text-muted">
+                                         {isMyTurn ? "It's your turn to play a card." : "Waiting for opponent's turn..."}
+                                     </small>
                                  </div>
+                                </div>
                             )}
             
                             {status === 'completed' && (
