@@ -26,11 +26,11 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
   const screenRef = useRef(null);   // the QR card: the crew's "TV"
   const qrRef = useRef(null);
   const playersRef = useRef(null);
-  // 📺 Chrome has found a Chromecast or Google TV: the "Cast now" banner casts to it (src/cast/castSender.js).
-  // While Chrome is still looking (the first few seconds), it says so instead of offering mirroring.
+  // 📺 In Chrome, the "Cast now" banner opens Chrome's list of TVs (src/cast/castSender.js). Chrome doesn't look for
+  // TVs until someone uses Cast, so it can't wait for Chrome to say there's one: until it does, the banner also
+  // mentions mirroring, for a Chrome with no Chromecast or Google TV around.
   const cast = useCast();
-  const canCastFromHere = cast.available && !cast.connected;
-  const lookingForTV = cast.searching && !cast.available && !cast.connected;
+  const canCastFromHere = cast.canCast && !cast.connected;
 
   useAutoScrollList(playersRef);
 
@@ -122,19 +122,11 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
           <button type="button" className="cc-cast-now is-button" onClick={startCasting}>
             {icon}
             <span>
-              <strong>Cast now to screen!</strong> Tap here to cast to your TV, then everyone scans the code to join.
+              {cast.available
+                ? <><strong>Cast now to screen!</strong> Tap here to cast to your TV, then everyone scans the code to join.</>
+                : <><strong>Cast now to screen!</strong> Tap here to cast to a Chromecast or Google TV (or mirror this device to your TV), then everyone scans the code to join.</>}
             </span>
           </button>
-        );
-      }
-      if (lookingForTV) {
-        return (
-          <div className="cc-cast-now is-looking" role="status">
-            {icon}
-            <span>
-              <strong>Cast now to screen!</strong> Looking for a Chromecast or Google TV…
-            </span>
-          </div>
         );
       }
       return (

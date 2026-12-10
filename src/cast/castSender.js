@@ -14,8 +14,13 @@ import { isInApp } from '../inApp.js';
  * While the Cast app is unpublished, only TVs registered in the console can run it, so nobody else sees a cast
  * button yet.
  *
+ * Chrome doesn't look for TVs until someone uses its Cast feature (Chromium's kDelayMediaSinkDiscovery), so on a
+ * fresh start it says there's no TV even with one on. Opening Chrome's list of TVs makes it look, so the lobby's
+ * banner opens that list whenever Chrome can cast, and a device that has cast before always gets the nav's button.
+ *
  * Testing without a TV: localStorage.gtCastTest = '1' pretends there's a TV. Casting to it shows the TV's page
- * (receiver.html in its test mode) small in the corner of this one.
+ * (receiver.html in its test mode) small in the corner of this one. Like Chrome, it takes a few seconds to say
+ * there's a TV.
  */
 
 const APP_ID = '4EC063B0';
@@ -23,17 +28,26 @@ const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
 const CAST_LIBRARY = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
 const NO_TV = { showing: null, page: null, pause: '' };
-/** How long Chrome gets to find a TV before we stop saying we're looking (it took about 8 seconds on the Streamer) */
-const LOOKING_TIME = 15000;
+/** Set once this device has cast, so the nav's cast button shows even before Chrome has looked for TVs */
+const CAST_BEFORE = 'gtHasCast';
+
+const readCastBefore = () => {
+    try {
+        return localStorage.getItem(CAST_BEFORE) === '1';
+    } catch {
+        return false;
+    }
+};
 
 /**
- * searching: Chrome is still looking for TVs (the first few seconds; the lobby's banner says so)
- * available: a TV that can run Game Temple is around (the cast button shows)
+ * canCast: Chrome's Cast library is ready, so its list of TVs can open (it looks for TVs as it opens)
+ * available: Chrome has found a TV that can run Game Temple
+ * castBefore: this device has cast before
  * connecting / connected: casting is starting / on, to deviceName
  * tv: what the TV says it shows: showing 'waiting', 'game' or 'offline', its page, and its pause button's label
  *     ('Pause the game', 'Resume the game', or '' when it has none)
  */
-let state = { searching: false, available: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
+let state = { canCast: false, available: false, castBefore: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
 const listeners = new Set();
 const messageListeners = new Set();
 /** How messages reach the TV: Google Cast, or the pretend TV ({ send, request, stop }) */
@@ -50,6 +64,12 @@ export const useCast = () => useSyncExternalStore(subscribeCast, getCastState);
 
 const update = (changes) => {
     state = { ...state, ...changes };
+    if (state.connected && !state.castBefore) {
+        state.castBefore = true;
+        try {
+            localStorage.setItem(CAST_BEFORE, '1');
+        } catch { /* storage is off */ }
+    }
     // For the styles: while casting, the nav bar (the TV remote) stays above a paused game (cards.css)
     document.documentElement.toggleAttribute('data-gt-casting', state.connected);
     listeners.forEach((listener) => listener());
@@ -103,7 +123,10 @@ export function askTV(message, answerType, wait = 4000) {
 export async function startCasting() {
     if (!transport) return;
     const error = await transport.request();
-    if (error) toast(`📺 Couldn't start casting (${error}). Try again in a moment.`);
+    if (!error) return;
+    // With no TV found, the likeliest reason is there isn't a Chromecast or Google TV here: mirroring still works
+    if (!state.available) toast("📺 Couldn't find a Chromecast or Google TV. You can mirror this device to your TV instead.");
+    else toast(`📺 Couldn't start casting (${error}). Try again in a moment.`);
 }
 
 let stoppedOnPurpose = false;
@@ -140,22 +163,19 @@ export function startLookingForTVs() {
         pretend = localStorage.getItem('gtCastTest') === '1';
     } catch { /* storage is off */ }
     if (pretend && window.self === window.top) {
+        update({ castBefore: readCastBefore() });
         transport = pretendTV();
         return;
     }
     if (!mightCast()) return;
-    // Until Chrome finds a TV or gives up, the lobby says it's looking instead of offering mirroring
-    update({ searching: true });
-    setTimeout(() => update({ searching: false }), LOOKING_TIME);
+    update({ castBefore: readCastBefore() });
     const load = () => {
         window.__onGCastApiAvailable = (isAvailable) => {
             if (isAvailable) transport = googleCast();
-            else update({ searching: false });
         };
         const script = document.createElement('script');
         script.src = CAST_LIBRARY;
         script.async = true;
-        script.onerror = () => update({ searching: false });
         document.head.appendChild(script);
     };
     if (document.readyState === 'complete') setTimeout(load, 1000);
@@ -180,11 +200,9 @@ function googleCast() {
     };
     const showState = () => {
         const castState = context.getCastState();
-        const available = castState !== framework.CastState.NO_DEVICES_AVAILABLE;
         update({
-            available,
+            available: castState !== framework.CastState.NO_DEVICES_AVAILABLE,
             connecting: castState === framework.CastState.CONNECTING,
-            ...(available ? { searching: false } : {}),
         });
     };
     const attach = (now) => {
@@ -209,6 +227,7 @@ function googleCast() {
             attach(null);
         }
     });
+    update({ canCast: true });
     showState();
     attach(context.getCurrentSession());
     return {
@@ -268,13 +287,13 @@ function pretendTV() {
         document.body.appendChild(frame);
     });
     const memory = recall();
+    update({ canCast: true });
     if (memory) {
         update({ available: true });
         open(memory.page);
     } else {
-        // Like Chrome, it takes a few seconds to find the TV
-        update({ searching: true });
-        setTimeout(() => update({ searching: false, available: true }), 4000);
+        // Like Chrome, it takes a few seconds to say there's a TV
+        setTimeout(() => update({ available: true }), 4000);
     }
     return {
         send: (message) => {

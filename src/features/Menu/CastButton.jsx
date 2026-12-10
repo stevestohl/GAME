@@ -3,7 +3,8 @@ import { useCast, startCasting, stopCasting, sendToTV, askTV } from '../../cast/
 
 /**
  * 📺 The cast button in the nav bar, in Chrome when a Chromecast or Google TV that can run Game Temple is around
- * (src/cast/castSender.js). Tapped, it opens Chrome's list of TVs. While casting it turns gold and becomes the TV
+ * (src/cast/castSender.js), or always on a device that has cast before: Chrome doesn't look for TVs until someone
+ * uses Cast, so it may not know about the TV yet. Tapped, it opens Chrome's list of TVs, which looks as it opens. While casting it turns gold and becomes the TV
  * remote: nobody can touch a TV, so its buttons (Play Again, Home…) are tapped from here, along with ⏸️ Pause,
  * a sound check, and Stop casting. A ⏸️ button sits beside it whenever the TV's game can be paused.
  *
@@ -94,7 +95,7 @@ export default function CastButton() {
         if (open && cast.connected) listTVButtons();
     }, [open, cast.connected, cast.tv.page, cast.tv.showing]);
 
-    if (!cast.available && !cast.connected) return null;
+    if (!cast.available && !cast.connected && !(cast.canCast && cast.castBefore)) return null;
 
     const pause = cast.connected ? cast.tv.pause : '';
     const isPaused = pause.startsWith('Resume');
