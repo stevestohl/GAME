@@ -7,6 +7,7 @@ import useAutoScrollList from '../../hooks/useAutoScrollList.js';
 import useLobbyPlayerSizes from '../../hooks/useLobbyPlayerSizes.js';
 import { isIPhone, isHomeScreenApp } from '../../fullscreen.js';
 import { JOIN_ADDRESS } from '../../joinAddress.js';
+import { useCast, startCasting } from '../../cast/castSender.js';
 import CouchCrew from './CouchCrew.jsx';
 import Snowfall from './Snowfall.jsx';
 import Petalfall from './Petalfall.jsx';
@@ -25,6 +26,9 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
   const screenRef = useRef(null);   // the QR card: the crew's "TV"
   const qrRef = useRef(null);
   const playersRef = useRef(null);
+  // 📺 Chrome has found a Chromecast or Google TV: the "Cast now" banner casts to it (src/cast/castSender.js)
+  const cast = useCast();
+  const canCastFromHere = cast.available && !cast.connected;
 
   useAutoScrollList(playersRef);
 
@@ -101,18 +105,35 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
       {title}
     </h2>
 
-    {/* 📺 Step one: get this screen onto the TV */}
-    <div className="cc-cast-now">
-      <svg viewBox="0 0 100 100" className="cc-cast-now-icon" aria-hidden="true">
-        <path d="M8 34 V26 a8 8 0 0 1 8 -8 H84 a8 8 0 0 1 8 8 V70 a8 8 0 0 1 -8 8 H56" />
-        <circle cx="12" cy="76" r="4" className="cc-cast-now-dot" />
-        <path d="M8 60 a18 18 0 0 1 18 18" />
-        <path d="M8 46 a32 32 0 0 1 32 32" />
-      </svg>
-      <span>
-        <strong>Cast now to screen!</strong> Mirror this device to your TV, then everyone scans the code to join.
-      </span>
-    </div>
+    {/* 📺 Step one: get this screen onto the TV (a tap casts it, when Chrome has found a Chromecast or Google TV) */}
+    {(() => {
+      const icon = (
+        <svg viewBox="0 0 100 100" className="cc-cast-now-icon" aria-hidden="true">
+          <path d="M8 34 V26 a8 8 0 0 1 8 -8 H84 a8 8 0 0 1 8 8 V70 a8 8 0 0 1 -8 8 H56" />
+          <circle cx="12" cy="76" r="4" className="cc-cast-now-dot" />
+          <path d="M8 60 a18 18 0 0 1 18 18" />
+          <path d="M8 46 a32 32 0 0 1 32 32" />
+        </svg>
+      );
+      if (canCastFromHere) {
+        return (
+          <button type="button" className="cc-cast-now is-button" onClick={startCasting}>
+            {icon}
+            <span>
+              <strong>Cast now to screen!</strong> Tap here to cast to your TV, then everyone scans the code to join.
+            </span>
+          </button>
+        );
+      }
+      return (
+        <div className="cc-cast-now">
+          {icon}
+          <span>
+            <strong>Cast now to screen!</strong> Mirror this device to your TV, then everyone scans the code to join.
+          </span>
+        </div>
+      );
+    })()}
         <div className="row flex-grow-1 gx-3 gy-0" style={{ minHeight: 0 }}>
           
           {/* --- LEFT COLUMN: QR CODE FLOATING CARD --- */}

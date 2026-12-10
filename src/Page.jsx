@@ -9,6 +9,8 @@ import AnimatedBackground from './features/Menu/AnimatedBackground.jsx'
 import NavBar from './features/Menu/NavBar.jsx'
 // 🪧 Why the narrator isn't the AI voice (only on the screen that talks)
 import VoiceNotice from './features/Menu/VoiceNotice.jsx'
+// 📺 Casting from Chrome to a Chromecast or Google TV: what the TV shows (the cast button is in the nav bar)
+import CastCoordinator from './cast/CastCoordinator.jsx'
 
 // 👈 Imports are perfect here!
 import { ToastContainer } from 'react-toastify';
@@ -26,6 +28,7 @@ export default function Page() {
             <NavBar />
             <Contents />
             <VoiceNotice />
+            <CastCoordinator />
 
             <ToastContainer />
         </div>

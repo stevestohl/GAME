@@ -486,6 +486,9 @@
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 16px rgba(0, 0, 0, 0.2);
 }
 .cc-cast-now strong { color: var(--gt-gold); }
+/* The banner as a button that casts (CouchCastLobby.jsx, in Chrome with a Chromecast or Google TV around) */
+.cc-cast-now.is-button { font-family: inherit; cursor: pointer; }
+.cc-cast-now.is-button:hover { background: rgba(255, 255, 255, 0.28); }
 .cc-cast-now-icon {
   width: clamp(1.4rem, 4.5vh, 2.2rem);
   height: clamp(1.4rem, 4.5vh, 2.2rem);
@@ -2025,6 +2028,29 @@
     text-align: left;
 }
 .gt-key-menu button:hover { background: #eef1fb; }
+/* 📺 The cast button (gold while casting), its ⏸️ partner, and the TV remote menu (CastButton.jsx) */
+.gt-cast.is-connecting .gt-nav-icon { animation: cc-cast-pulse 1.2s ease-in-out infinite; }
+.gt-cast-menu {
+    width: min(260px, calc(100vw - 32px));
+    max-height: calc(100dvh - 90px);
+    overflow-y: auto;
+}
+.gt-cast-heading {
+    padding: 8px 10px 2px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #8a8fa3;
+}
+.gt-cast-note { padding: 4px 10px 6px; font-size: 0.8rem; color: #555; }
+.gt-cast-divider { height: 1px; margin: 4px 0; background: #eee; }
+/* While casting, a paused game covers the host's phone too: the nav bar, with ▶️ Resume and the TV remote, stays above it */
+html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
+/* A narrow phone with every button showing: the brand keeps its temple and drops its name */
+@media (max-width: 400px) {
+    .gt-nav-inner:has(.gt-cast-pause) .gt-brand-text { display: none; }
+}
 /* On a game or deck only the owner and admins can see */
 .gt-hidden-badge {
     display: inline-block;

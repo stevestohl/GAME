@@ -2,12 +2,14 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import KeyButton from './KeyButton.jsx';
 import SafetyButton from './SafetyButton.jsx';
+import CastButton from './CastButton.jsx';
 
 /**
  * 🧭 Frosted-glass navigation bar.
  * The brand on the left goes home (/home: every game, on a TV or just phones).
  * The key at the far right is for signing in (managers and content creators).
  * During a game, the flag beside it reports or removes a player.
+ * In Chrome with a Chromecast or Google TV around, the cast button casts to it and is then the TV remote.
  */
 
 const TempleIcon = () => (
@@ -33,6 +35,7 @@ export default function NavBar() {
                 </Link>
 
                 <span className="gt-nav-buttons">
+                    <CastButton />
                     <SafetyButton />
                     <KeyButton />
                 </span>

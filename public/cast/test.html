@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Temple Cast test</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+    🧪 Stands in for the phone while the Cast receiver (cast/receiver.html) is built and tested: open it in Chrome on
+    the Mac (http://localhost:5005/cast/test.html, with the local server running), cast to the Google TV, and send the
+    TV the same messages the Android app will. Casting needs the Mac and the TV on the same wifi, and the TV registered
+    as a test device in the Google Cast SDK Developer Console while the Cast app is unpublished.
+-->
+<style>
+    body {
+        max-width: 760px;
+        margin: 24px auto;
+        padding: 0 16px;
+        font: 16px/1.5 -apple-system, "Helvetica Neue", Arial, sans-serif;
+        color: #1b1b2f;
+    }
+    h1 {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 24px;
+    }
+    google-cast-launcher {
+        display: inline-block;
+        width: 36px;
+        height: 36px;
+        cursor: pointer;
+        --connected-color: #1F266B;
+        --disconnected-color: #1F266B;
+    }
+    #state {
+        padding: 10px 14px;
+        border-radius: 8px;
+        background: #eef0fb;
+    }
+    section {
+        margin: 20px 0;
+    }
+    input[type="text"] {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 8px 10px;
+        font: inherit;
+    }
+    button {
+        margin: 4px 6px 4px 0;
+        padding: 7px 14px;
+        font: inherit;
+        border: 1px solid #1F266B;
+        border-radius: 6px;
+        background: #fff;
+        color: #1F266B;
+        cursor: pointer;
+    }
+    button.main {
+        background: #1F266B;
+        color: #fff;
+    }
+    button:disabled {
+        opacity: 0.4;
+        cursor: default;
+    }
+    #log {
+        height: 220px;
+        overflow: auto;
+        padding: 8px 10px;
+        background: #f6f6f6;
+        border-radius: 6px;
+        font: 13px/1.5 Menlo, monospace;
+        white-space: pre-wrap;
+    }
+    .hint {
+        color: #555;
+        font-size: 14px;
+    }
+</style>
+</head>
+<body>
+<h1><google-cast-launcher></google-cast-launcher> Game Temple Cast test</h1>
+<p id="state">Loading Cast…</p>
+<p><button class="main" id="cast" disabled>📺 Cast to TV</button></p>
+
+<section>
+    <h2>1. Start a game</h2>
+    <p class="hint">
+        In another tab, open <a href="https://game-temple.org" target="_blank" rel="noopener">game-temple.org</a> and start a
+        Game-Cast game. Copy that tab's address (the TV page, ending in <code>role=caster…</code>) and paste it here. Then
+        play from that tab's join page, or from a phone.
+    </p>
+    <input type="text" id="address" placeholder="https://game-temple.org/spades?room=CABC&amp;role=caster&amp;name=Caster">
+    <p>
+        <button class="main" id="show" disabled>Show on TV</button>
+        <button id="waiting" disabled>"Start a game" card</button>
+        <button id="status" disabled>What's on the TV?</button>
+    </p>
+</section>
+
+<section>
+    <h2>2. The TV remote</h2>
+    <p>
+        <button id="buttons" disabled>☰ The TV's buttons</button>
+        <button id="pause" disabled>⏸️ Pause / Resume</button>
+        <button id="sound" disabled>🔊 Sound check</button>
+        <button id="stop" disabled>Stop casting</button>
+    </p>
+    <div id="remote"></div>
+</section>
+
+<section>
+    <h2>From the TV</h2>
+    <div id="log"></div>
+</section>
+
+<script>
+(() => {
+    'use strict';
+
+    /**
+     * The Cast app "Game Temple" in the Google Cast SDK Developer Console. test.html?app=CC1AD845 tries Google's own
+     * Default Media Receiver instead, which every Cast device runs: if that casts and Game Temple doesn't, the Mac
+     * and the TV are fine and it's the TV's registration for the unpublished app.
+     */
+    const APP_ID = new URLSearchParams(location.search).get('app') || '4EC063B0';
+    const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
+
+    const $ = (id) => document.getElementById(id);
+    const controls = ['show', 'waiting', 'status', 'buttons', 'pause', 'sound', 'stop'].map($);
+    let session = null;
+
+    const log = (line) => {
+        const time = new Date().toLocaleTimeString();
+        $('log').textContent += `${time}  ${line}\n`;
+        $('log').scrollTop = $('log').scrollHeight;
+    };
+
+    const send = (message) => {
+        if (!session) return;
+        log('→ ' + JSON.stringify(message));
+        session.sendMessage(NAMESPACE, message).catch((error) => log('⚠️ not sent: ' + error));
+    };
+
+    /** The TV's answers */
+    function received(message) {
+        log('← ' + JSON.stringify(message));
+        if (message.type === 'buttons') showRemote(message.buttons || []);
+        if (message.type === 'pauseState') $('pause').textContent = message.state ? `⏸️ ${message.state}` : '⏸️ Pause / Resume (none showing)';
+        if (message.type === 'soundCheck') {
+            const r = message.result || {};
+            log(`🔊 Beep: ${r.beep}, music file: ${r.music}, the TV's music button: ${r.musicSwitch}`);
+        }
+    }
+
+    function showRemote(buttons) {
+        const remote = $('remote');
+        remote.textContent = '';
+        if (!buttons.length) {
+            remote.textContent = 'No buttons on the TV right now.';
+            return;
+        }
+        buttons.forEach((b) => {
+            const button = document.createElement('button');
+            button.textContent = b.label;
+            button.addEventListener('click', () => {
+                send({ type: 'tap', id: b.id });
+                setTimeout(() => send({ type: 'listButtons' }), 600);
+            });
+            remote.appendChild(button);
+        });
+    }
+
+    /**
+     * What Chrome sees while not casting. The Cast icon only appears once Chrome has found a TV that will run the
+     * Game Temple app (one registered in the Cast console while the app is unpublished).
+     */
+    function showCastState() {
+        if (session) return;
+        const S = cast.framework.CastState;
+        const state = cast.framework.CastContext.getInstance().getCastState();
+        $('state').textContent = state === S.NO_DEVICES_AVAILABLE
+            ? 'Chrome hasn\'t found a TV that will run the Game Temple app (no Cast icon). "Cast to TV" still tries, and says why it can\'t.'
+            : 'Not casting. Chrome has found a TV for Game Temple: click the Cast icon or "Cast to TV", and pick it.';
+    }
+
+    function connected(now) {
+        if (now && now === session) return;   // the same cast, already set up
+        session = now;
+        controls.forEach((c) => { c.disabled = !now; });
+        if (!now) {
+            showCastState();
+            $('remote').textContent = '';
+            return;
+        }
+        const device = now.getCastDevice();
+        $('state').textContent = `Casting to ${device ? device.friendlyName : 'the TV'}.`;
+        now.addMessageListener(NAMESPACE, (namespace, text) => {
+            try {
+                received(JSON.parse(text));
+            } catch (e) {
+                log('← ' + text);
+            }
+        });
+        send({ type: 'status' });
+    }
+
+    $('show').addEventListener('click', () => {
+        const typed = $('address').value.trim();
+        if (!typed) return;
+        let url;
+        try {
+            url = new URL(typed, 'https://game-temple.org');
+        } catch (e) {
+            log('⚠️ That isn\'t a web address');
+            return;
+        }
+        send({ type: 'show', path: url.pathname + url.search });
+    });
+    $('waiting').addEventListener('click', () => send({ type: 'waiting' }));
+    $('status').addEventListener('click', () => send({ type: 'status' }));
+    $('buttons').addEventListener('click', () => send({ type: 'listButtons' }));
+    $('pause').addEventListener('click', () => send({ type: 'tapPause' }));
+    $('sound').addEventListener('click', () => {
+        log('🔊 Listen to the TV: a beep, then a few seconds of lobby music');
+        send({ type: 'soundCheck' });
+    });
+    $('stop').addEventListener('click', () => cast.framework.CastContext.getInstance().endCurrentSession(true));
+
+    window.__onGCastApiAvailable = (isAvailable) => {
+        if (!isAvailable) {
+            $('state').textContent = 'Cast isn\'t available here: open this page in Google Chrome.';
+            return;
+        }
+        const context = cast.framework.CastContext.getInstance();
+        context.setOptions({
+            receiverApplicationId: APP_ID,
+            autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED,
+        });
+        context.addEventListener(cast.framework.CastContextEventType.CAST_STATE_CHANGED, (event) => {
+            log(`Chrome's Cast state: ${event.castState}`);
+            showCastState();
+        });
+        log(`Cast app ${APP_ID}${APP_ID === '4EC063B0' ? ' (Game Temple)' : ''}. Chrome's Cast state: ${context.getCastState()}`);
+        // Opens Chrome's Cast picker for the Game Temple app, and says why if casting can't start
+        $('cast').disabled = false;
+        $('cast').addEventListener('click', () => {
+            context.requestSession().then(
+                () => {},
+                (error) => log(error === 'cancel' ? 'Cast picker closed' : `⚠️ Couldn't start casting: ${error}`),
+            );
+        });
+        context.addEventListener(cast.framework.CastContextEventType.SESSION_STATE_CHANGED, (event) => {
+            const S = cast.framework.SessionState;
+            if (event.sessionState === S.SESSION_STARTED || event.sessionState === S.SESSION_RESUMED) {
+                connected(context.getCurrentSession());
+            } else if (event.sessionState === S.SESSION_ENDED) {
+                connected(null);
+                log('Casting stopped');
+            } else if (event.sessionState === S.SESSION_START_FAILED) {
+                log('⚠️ Couldn\'t start casting. Is cast/receiver.html uploaded, and the TV registered and restarted?');
+            }
+        });
+        connected(context.getCurrentSession());
+    };
+
+    const sdk = document.createElement('script');
+    sdk.src = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
+    sdk.onerror = () => { $('state').textContent = 'The Cast library didn\'t load (no internet?)'; };
+    document.head.appendChild(sdk);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Game Temple on TV</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--
+    📺 The Google Cast receiver: the page a Chromecast or Google TV loads when a phone casts Game Temple to it
+    (Cast app "Game Temple", ID 4EC063B0, in the Google Cast SDK Developer Console). It's the Cast version of the
+    apps' TV screen (android/…/TVScreen.kt, ios/…/TVViewController.swift): it shows a cast game's TV page, or a
+    "start a game on your phone" card between games. Nobody can touch a TV, so the phone sends what to show, and
+    taps for the TV's buttons, over the Cast channel urn:x-cast:org.gametemple.cast (messages below).
+
+    It's its own small page, not part of the React bundle: game-temple.org/cast/receiver.html. It changes when this
+    file is uploaded to iFastNet (public_html/cast/receiver.html), not when the bundle does.
+
+    Messages from the phone (JSON):
+        { type: 'show', path: '/spades?room=CABC&role=caster&name=Caster' }   a page of this site to show
+        { type: 'waiting' }                         back to the "start a game" card
+        { type: 'status' }                          answered with a status message
+        { type: 'listButtons' }                     answered with { type: 'buttons', buttons: [{ id, label }] }
+        { type: 'tap', id: '3' }                    taps one of those buttons
+        { type: 'pauseState' }                      answered with { type: 'pauseState', state }
+        { type: 'tapPause' }                        taps ⏸️, then answers with the new pauseState
+        { type: 'soundCheck' }                      answered with { type: 'soundCheck', result: { beep, music, musicSwitch } }
+    The TV tells every phone when what it shows changes:
+        { type: 'status', showing: 'game' | 'waiting' | 'offline', page: '/spades?room=…' or null, pause }
+        { type: 'pauseState', state }   its ⏸️ button came, went, or changed ('Pause the game', 'Resume the game', '')
+    (it shows 'waiting' again by itself once the game's page leaves the game, for example the host went Home).
+
+    The website sends these from src/cast/ (castSender.js, CastCoordinator.jsx, CastButton.jsx).
+
+    Testing in a browser: receiver.html?test skips Cast, and window.gtReceiver.handle({ type: 'show', path: … })
+    stands in for the phone (its answer comes back from the promise and in the console). The website's pretend TV
+    (localStorage.gtCastTest = '1') shows this test mode in a frame and talks to it over postMessage.
+-->
+<style>
+    html, body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #1F266B;   /* the apps' TV blue */
+    }
+    /* The game's page, laid out 854 wide and scaled up to fill the TV (see fit() below) */
+    #game {
+        position: absolute;
+        top: 0;
+        left: 0;
+        border: 0;
+        transform-origin: 0 0;
+        visibility: hidden;
+        background: transparent;
+    }
+    /* The "start a game on your phone" and "can't reach Game Temple" card, sized to the TV like the apps' */
+    #card {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-sizing: border-box;
+        padding: 3.125vw;
+        color: #fff;
+        font: bold 2.4vw/1.4 Roboto, "Helvetica Neue", Arial, sans-serif;
+        text-align: center;
+        white-space: pre-line;
+    }
+    #card[hidden] {
+        display: none;
+    }
+</style>
+</head>
+<body>
+<iframe id="game" title="Game Temple" allow="autoplay; fullscreen"></iframe>
+<div id="card"></div>
+<script>
+(() => {
+    'use strict';
+
+    const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
+    const CAST_SDK = 'https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js';
+
+    /** The cast games' TV pages (the same list as CastCoordinator.kt / CastCoordinator.swift) */
+    const TV_PATHS = [
+        '/couchcast', '/triviacast', '/listcast', '/mixup', '/town',
+        '/spades', '/wordweave', '/dicecast', '/hotmic', '/fakeout',
+    ];
+
+    const WAITING_TEXT = '🏛️ Game Temple\n\nStart a Game-Cast game on your phone';
+    const OFFLINE_TEXT = '📡 Can\'t reach Game Temple\n\nCheck your internet connection. Trying again…';
+
+    /**
+     * 📐 The game's TV screens were made for a phone turned sideways and mirrored to the TV, so they look right laid
+     * out at a phone's size and blown up (laid out at a TV's own size, the text comes out small in big empty cards).
+     * The apps lay the TV's page out 854 wide; here the frame is 854 wide and scaled up to fill the screen.
+     */
+    const LAYOUT_WIDTH = 854;
+
+    const frame = document.getElementById('game');
+    const card = document.getElementById('card');
+    const testMode = new URLSearchParams(location.search).has('test');
+
+    /** The game page this TV should be showing (a full address on this site), or null between games */
+    let wanted = null;
+    /** What the TV shows: 'waiting', 'game' or 'offline' */
+    let showing = 'waiting';
+    /** The frame has reached the game page since it was sent, so leaving it means the game is over */
+    let sawGame = false;
+    /** The page sent is still loading: the frame's address is still the page before it */
+    let loading = false;
+    let retry = null;
+    /** Sends a message to every connected phone (set up once Cast starts) */
+    let broadcast = (message) => console.log('📺 to every phone:', message);
+
+    // MARK: Layout
+
+    const fit = () => {
+        const scale = window.innerWidth / LAYOUT_WIDTH;
+        frame.style.width = LAYOUT_WIDTH + 'px';
+        frame.style.height = Math.round(window.innerHeight / scale) + 'px';
+        frame.style.transform = `scale(${scale})`;
+    };
+    window.addEventListener('resize', fit);
+    fit();
+
+    // MARK: The game's page
+
+    /** The frame's window and document, or null when they can't be reached (the browser's own error page) */
+    const frameWindow = () => {
+        try {
+            return frame.contentWindow && frame.contentWindow.document ? frame.contentWindow : null;
+        } catch (e) {
+            return null;
+        }
+    };
+    const frameDocument = () => {
+        const win = frameWindow();
+        return win ? win.document : null;
+    };
+    /** The frame's address, or null when it can't be read */
+    const frameAddress = () => {
+        const win = frameWindow();
+        return win ? win.location.href : null;
+    };
+
+    /** A cast game's TV page: its room code, or null for any other page */
+    const roomCode = (address) => {
+        let url;
+        try {
+            url = new URL(address);
+        } catch (e) {
+            return null;
+        }
+        if (url.origin !== location.origin || !TV_PATHS.includes(url.pathname)) return null;
+        if (url.searchParams.get('role') !== 'caster') return null;
+        return url.searchParams.get('room') || null;
+    };
+
+    const status = () => {
+        const address = wanted && loading ? wanted : wanted ? frameAddress() : null;
+        let page = null;
+        if (address && address !== 'about:blank') {
+            const url = new URL(address);
+            page = url.pathname + url.search;
+        }
+        return { type: 'status', showing, page, pause: pauseState() };
+    };
+
+    const setShowing = (now) => {
+        showing = now;
+        broadcast(status());
+    };
+
+    const showCard = (text) => {
+        card.textContent = text;
+        card.hidden = false;
+        frame.style.visibility = 'hidden';
+    };
+
+    /** Shows a page of this site: a path like '/spades?room=CABC&role=caster&name=Caster' */
+    function show(path) {
+        if (typeof path !== 'string' || !path.startsWith('/') || path.startsWith('//')) return;
+        const url = new URL(path, location.origin);
+        if (url.origin !== location.origin) return;
+        clearTimeout(retry);
+        wanted = url.href;
+        sawGame = false;
+        loading = true;
+        // The TV blue shows through until the page draws, like the apps
+        card.hidden = true;
+        frame.style.visibility = 'visible';
+        frame.src = wanted;
+        setShowing('game');
+    }
+
+    function showWaiting() {
+        clearTimeout(retry);
+        wanted = null;
+        sawGame = false;
+        loading = false;
+        frame.src = 'about:blank';
+        showCard(WAITING_TEXT);
+        setShowing('waiting');
+    }
+
+    /** 📡 Nobody can tap "Try Again" on a TV: it says what's wrong, and keeps trying */
+    function showOffline() {
+        const address = wanted;
+        showCard(OFFLINE_TEXT);
+        if (showing !== 'offline') setShowing('offline');
+        clearTimeout(retry);
+        retry = setTimeout(() => {
+            if (wanted === address) frame.src = address;
+        }, 3000);
+    }
+
+    frame.addEventListener('load', () => {
+        if (!wanted) return;
+        loading = false;
+        const doc = frameDocument();
+        // A page that couldn't load is the browser's own error page, which this page can't look inside
+        if (!doc || doc.location.href === 'about:blank') return showOffline();
+        tidy(doc);
+        card.hidden = true;
+        frame.style.visibility = 'visible';
+        if (showing !== 'game') setShowing('game');
+    });
+
+    /**
+     * The lobby's tips are for a phone's browser (turn off Battery Saver, hide the browser bar), and the TV doesn't
+     * need "Cast now to screen!": it's already on the TV. The apps hide the same ones. Nobody scrolls a TV either,
+     * so no scrollbars (the apps turn theirs off too).
+     */
+    function tidy(doc) {
+        if (doc.getElementById('gt-tv-tidy')) return;
+        const style = doc.createElement('style');
+        style.id = 'gt-tv-tidy';
+        style.textContent = '.cc-cast-now, .cc-lobby-tip { display: none !important; }'
+            + ' html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
+        (doc.head || doc.documentElement).appendChild(style);
+    }
+
+    /** Once the game's page leaves the game (the host went Home, say), the TV waits for the next one */
+    setInterval(() => {
+        if (!wanted || showing !== 'game' || loading) return;
+        const address = frameAddress();
+        if (!address || address === 'about:blank') return;
+        if (roomCode(address)) {
+            sawGame = true;
+        } else if (sawGame) {
+            showWaiting();
+        }
+    }, 1000);
+
+    /**
+     * 🔊 The timer music and sound effects come from the page's audio engine, which a browser only starts after a
+     * tap (src/chime.js), and nobody can tap a TV. The page switches it on for any tap, so send a pretend one now and
+     * then, like the apps do. It's the end of a touch, not the start: the start also restarts the keep-awake video.
+     */
+    setInterval(() => {
+        if (!wanted) return;
+        const doc = frameDocument();
+        if (doc) doc.dispatchEvent(new Event('touchend'));
+    }, 3000);
+
+    // MARK: The phone's TV remote
+
+    /**
+     * The TV's buttons, for the remote on the phone: their labels, in order, each tagged so it can be tapped later.
+     * A button's description comes first (an icon button like 🔇 says "Turn the music on"); the nav bar is left out.
+     */
+    function listButtons() {
+        const doc = wanted ? frameDocument() : null;
+        if (!doc) return [];
+        return [...doc.querySelectorAll('button')]
+            .filter((b) => b.offsetParent !== null && !b.disabled && !b.closest('.gt-nav'))
+            .map((b, i) => {
+                b.dataset.gtRemote = String(i);
+                const label = (b.getAttribute('aria-label') || b.title || b.innerText || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+                return { id: String(i), label };
+            })
+            .filter((b) => b.label);
+    }
+
+    function tapButton(id) {
+        if (!/^\d+$/.test(String(id))) return;
+        const doc = frameDocument();
+        const button = doc && doc.querySelector(`[data-gt-remote="${id}"]`);
+        if (button) button.click();
+    }
+
+    /** ⏸️ Every game's TV has the same pause button while a round is running: "Pause the game" or "Resume the game" */
+    function pauseButton() {
+        const doc = wanted ? frameDocument() : null;
+        if (!doc) return null;
+        return [...doc.querySelectorAll('button[aria-label]')]
+            .find((b) => /^(Pause|Resume) the game/.test(b.getAttribute('aria-label')) && b.offsetParent !== null && !b.disabled) || null;
+    }
+
+    const pauseState = () => {
+        const button = pauseButton();
+        return button ? button.getAttribute('aria-label') : '';
+    };
+
+    /** The phones show a ⏸️ button while the TV has one: tell them when it comes, goes, or turns into ▶️ */
+    let lastPauseState = '';
+    setInterval(() => {
+        const now = pauseState();
+        if (now === lastPauseState) return;
+        lastPauseState = now;
+        broadcast({ type: 'pauseState', state: now });
+    }, 1000);
+
+    /** 🔊 Plays a beep, then a few seconds of lobby music, from the game's page, and reports whether each was allowed */
+    async function soundCheck() {
+        const win = (wanted && frameWindow()) || window;
+        const result = {};
+        if (win === window) {
+            result.musicSwitch = 'no game showing';
+        } else {
+            try {
+                result.musicSwitch = win.localStorage.getItem('gt-music-muted') === '1' ? 'switched OFF' : 'on';
+            } catch (e) {
+                result.musicSwitch = 'unknown';
+            }
+        }
+        try {
+            const ctx = new win.AudioContext();
+            if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+            const tone = ctx.createOscillator();
+            const gain = ctx.createGain();
+            gain.gain.value = 0.3;
+            tone.frequency.value = 660;
+            tone.connect(gain);
+            gain.connect(ctx.destination);
+            tone.start();
+            tone.stop(ctx.currentTime + 1);
+            result.beep = ctx.state === 'running' ? 'played' : `not allowed (${ctx.state})`;
+            setTimeout(() => ctx.close().catch(() => {}), 1500);
+        } catch (e) {
+            result.beep = 'error: ' + e.message;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 1300));
+        try {
+            const music = new win.Audio('/audio/LobbyMusic.mp3');
+            music.volume = 0.7;
+            await music.play();
+            setTimeout(() => music.pause(), 4000);
+            result.music = 'played';
+        } catch (e) {
+            result.music = `not allowed (${e.name})`;
+        }
+        return result;
+    }
+
+    // MARK: Messages
+
+    /** One message from a phone; reply() answers that phone only */
+    function handle(message, reply) {
+        if (!message || typeof message !== 'object') return;
+        switch (message.type) {
+            case 'show':
+                show(message.path);
+                break;
+            case 'waiting':
+                showWaiting();
+                break;
+            case 'status':
+                reply(status());
+                break;
+            case 'listButtons':
+                reply({ type: 'buttons', buttons: listButtons() });
+                break;
+            case 'tap':
+                tapButton(message.id);
+                break;
+            case 'pauseState':
+                reply({ type: 'pauseState', state: pauseState() });
+                break;
+            case 'tapPause': {
+                const button = pauseButton();
+                if (button) button.click();
+                setTimeout(() => reply({ type: 'pauseState', state: pauseState() }), 300);
+                break;
+            }
+            case 'soundCheck':
+                soundCheck().then((result) => reply({ type: 'soundCheck', result }));
+                break;
+            default:
+                break;
+        }
+    }
+
+    /** The messages that get an answer */
+    const ANSWERED = ['status', 'listButtons', 'pauseState', 'tapPause', 'soundCheck'];
+
+    // For testing, and for a look from Chrome's inspector on a registered Cast device. A message with no answer
+    // resolves with the TV's status.
+    window.gtReceiver = {
+        handle: (message) => new Promise((resolve) => {
+            const done = (answer) => {
+                console.log('📺 answer:', answer);
+                resolve(answer);
+            };
+            handle(message, done);
+            if (!message || !ANSWERED.includes(message.type)) done(status());
+        }),
+        status,
+    };
+
+    function startCast() {
+        const framework = window.cast && window.cast.framework;
+        if (!framework) {
+            console.warn('The Cast receiver library did not load');
+            return;
+        }
+        const context = framework.CastReceiverContext.getInstance();
+        const system = framework.system;
+        /** To one phone (senderId), or every phone (undefined). A phone that has just gone can't be reached: fine. */
+        const sendTo = (senderId, message) => {
+            try {
+                context.sendCustomMessage(NAMESPACE, senderId, message);
+            } catch (e) {
+                console.warn('📺 Not sent:', e && e.message);
+            }
+        };
+        context.addCustomMessageListener(NAMESPACE, (event) => {
+            handle(event.data, (answer) => sendTo(event.senderId, answer));
+        });
+        // A phone that (re)connects hears what's showing (it can also ask with { type: 'status' })
+        context.addEventListener(system.EventType.SENDER_CONNECTED, (event) => {
+            setTimeout(() => sendTo(event.senderId, status()), 500);
+        });
+        // A phone leaving doesn't close the TV: the website reloads the host's page as the game moves to the TV, and a
+        // phone that drops off the wifi or goes to sleep leaves the game running for everyone. "Stop casting" on the
+        // phone closes this page (Cast does that itself).
+        broadcast = (message) => {
+            if (context.getSenders().length > 0) sendTo(undefined, message);
+        };
+
+        const options = new framework.CastReceiverOptions();
+        options.customNamespaces = { [NAMESPACE]: system.MessageType.JSON };
+        // Not a video player: it shouldn't close itself for having no video, nor load the video players
+        options.disableIdleTimeout = true;
+        options.skipPlayersLoad = true;
+        options.statusText = 'Game Temple';
+        context.start(options);
+    }
+
+    showWaiting();
+    if (testMode) {
+        // The website's pretend TV (localStorage.gtCastTest) shows this page in a frame and talks over postMessage
+        const host = window.parent !== window ? window.parent : window.opener;
+        window.addEventListener('message', (event) => {
+            if (event.origin !== location.origin || !event.data || !event.data.gtCastToTV) return;
+            const source = event.source;
+            handle(event.data.gtCastToTV, (answer) => {
+                if (source) source.postMessage({ gtCastFromTV: answer }, location.origin);
+            });
+        });
+        broadcast = (message) => {
+            console.log('📺 to every phone:', message);
+            if (host) host.postMessage({ gtCastFromTV: message }, location.origin);
+        };
+        console.log('📺 Test mode: no Cast. Try gtReceiver.handle({ type: "show", path: "/home" })');
+    } else {
+        const sdk = document.createElement('script');
+        sdk.src = CAST_SDK;
+        sdk.onload = startCast;
+        sdk.onerror = () => console.warn('The Cast receiver library did not load');
+        document.head.appendChild(sdk);
+    }
+})();
+</script>
+</body>
+</html>
