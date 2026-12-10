@@ -26,9 +26,11 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
   const screenRef = useRef(null);   // the QR card: the crew's "TV"
   const qrRef = useRef(null);
   const playersRef = useRef(null);
-  // 📺 Chrome has found a Chromecast or Google TV: the "Cast now" banner casts to it (src/cast/castSender.js)
+  // 📺 Chrome has found a Chromecast or Google TV: the "Cast now" banner casts to it (src/cast/castSender.js).
+  // While Chrome is still looking (the first few seconds), it says so instead of offering mirroring.
   const cast = useCast();
   const canCastFromHere = cast.available && !cast.connected;
+  const lookingForTV = cast.searching && !cast.available && !cast.connected;
 
   useAutoScrollList(playersRef);
 
@@ -123,6 +125,16 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
               <strong>Cast now to screen!</strong> Tap here to cast to your TV, then everyone scans the code to join.
             </span>
           </button>
+        );
+      }
+      if (lookingForTV) {
+        return (
+          <div className="cc-cast-now is-looking" role="status">
+            {icon}
+            <span>
+              <strong>Cast now to screen!</strong> Looking for a Chromecast or Google TV…
+            </span>
+          </div>
         );
       }
       return (

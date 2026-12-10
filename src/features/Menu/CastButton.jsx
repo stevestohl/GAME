@@ -6,7 +6,27 @@ import { useCast, startCasting, stopCasting, sendToTV, askTV } from '../../cast/
  * (src/cast/castSender.js). Tapped, it opens Chrome's list of TVs. While casting it turns gold and becomes the TV
  * remote: nobody can touch a TV, so its buttons (Play Again, Home…) are tapped from here, along with ⏸️ Pause,
  * a sound check, and Stop casting. A ⏸️ button sits beside it whenever the TV's game can be paused.
+ *
+ * The first time a device finds a TV, a hint under the button points it out (the button only appears once Chrome
+ * has found the TV, which can take several seconds, so it's easy to miss). "Got it", a tap on the cast button,
+ * casting, or 15 seconds puts it away for good.
  */
+
+const HINT_SEEN = 'gtCastHintSeen';
+const HINT_TIME = 15000;
+
+const hintSeen = () => {
+    try {
+        return localStorage.getItem(HINT_SEEN) === '1';
+    } catch {
+        return true;   // storage is off: no way to show it only once, so don't show it
+    }
+};
+const rememberHintSeen = () => {
+    try {
+        localStorage.setItem(HINT_SEEN, '1');
+    } catch { /* storage is off */ }
+};
 
 const CastIcon = () => (
     <svg viewBox="0 0 24 24" className="gt-nav-icon" aria-hidden="true">
@@ -34,7 +54,24 @@ export default function CastButton() {
     const [open, setOpen] = useState(false);
     const [buttons, setButtons] = useState(null);   // the TV's buttons, once it has answered
     const [soundCheck, setSoundCheck] = useState('');
+    const [hint, setHint] = useState(false);
     const boxRef = useRef(null);
+
+    const putHintAway = () => {
+        rememberHintSeen();
+        setHint(false);
+    };
+
+    // The first time a TV turns up on this device, point out the button
+    useEffect(() => {
+        if (cast.available && !cast.connected && !hintSeen()) setHint(true);
+        if (cast.connected && hint) putHintAway();
+    }, [cast.available, cast.connected]);
+    useEffect(() => {
+        if (!hint) return undefined;
+        const timer = setTimeout(putHintAway, HINT_TIME);
+        return () => clearTimeout(timer);
+    }, [hint]);
 
     // A tap anywhere else closes the menu
     useEffect(() => {
@@ -73,6 +110,7 @@ export default function CastButton() {
         setSoundCheck(r ? `Beep: ${r.beep}. Music: ${r.music}. The TV's music button: ${r.musicSwitch}.` : "The TV didn't answer.");
     };
     const onCastButton = () => {
+        if (hint) putHintAway();
         if (!cast.connected) {
             startCasting();
             return;
@@ -106,6 +144,13 @@ export default function CastButton() {
                 >
                     <CastIcon />
                 </button>
+                {hint && !cast.connected && (
+                    <div className="gt-cast-hint" role="status">
+                        <div className="gt-cast-hint-title">📺 Found your TV</div>
+                        <div className="gt-cast-hint-text">Cast games to your Chromecast or Google TV with this button.</div>
+                        <button type="button" onClick={putHintAway}>Got it</button>
+                    </div>
+                )}
                 {open && cast.connected && (
                     <div className="gt-key-menu gt-cast-menu">
                         <div className="gt-key-name">📺 Casting to {cast.deviceName}</div>

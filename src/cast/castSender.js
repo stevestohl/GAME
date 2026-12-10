@@ -23,14 +23,17 @@ const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
 const CAST_LIBRARY = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
 const NO_TV = { showing: null, page: null, pause: '' };
+/** How long Chrome gets to find a TV before we stop saying we're looking (it took about 8 seconds on the Streamer) */
+const LOOKING_TIME = 15000;
 
 /**
+ * searching: Chrome is still looking for TVs (the first few seconds; the lobby's banner says so)
  * available: a TV that can run Game Temple is around (the cast button shows)
  * connecting / connected: casting is starting / on, to deviceName
  * tv: what the TV says it shows: showing 'waiting', 'game' or 'offline', its page, and its pause button's label
  *     ('Pause the game', 'Resume the game', or '' when it has none)
  */
-let state = { available: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
+let state = { searching: false, available: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
 const listeners = new Set();
 const messageListeners = new Set();
 /** How messages reach the TV: Google Cast, or the pretend TV ({ send, request, stop }) */
@@ -141,13 +144,18 @@ export function startLookingForTVs() {
         return;
     }
     if (!mightCast()) return;
+    // Until Chrome finds a TV or gives up, the lobby says it's looking instead of offering mirroring
+    update({ searching: true });
+    setTimeout(() => update({ searching: false }), LOOKING_TIME);
     const load = () => {
         window.__onGCastApiAvailable = (isAvailable) => {
             if (isAvailable) transport = googleCast();
+            else update({ searching: false });
         };
         const script = document.createElement('script');
         script.src = CAST_LIBRARY;
         script.async = true;
+        script.onerror = () => update({ searching: false });
         document.head.appendChild(script);
     };
     if (document.readyState === 'complete') setTimeout(load, 1000);
@@ -172,9 +180,11 @@ function googleCast() {
     };
     const showState = () => {
         const castState = context.getCastState();
+        const available = castState !== framework.CastState.NO_DEVICES_AVAILABLE;
         update({
-            available: castState !== framework.CastState.NO_DEVICES_AVAILABLE,
+            available,
             connecting: castState === framework.CastState.CONNECTING,
+            ...(available ? { searching: false } : {}),
         });
     };
     const attach = (now) => {
@@ -257,9 +267,15 @@ function pretendTV() {
         }, { once: true });
         document.body.appendChild(frame);
     });
-    update({ available: true });
     const memory = recall();
-    if (memory) open(memory.page);
+    if (memory) {
+        update({ available: true });
+        open(memory.page);
+    } else {
+        // Like Chrome, it takes a few seconds to find the TV
+        update({ searching: true });
+        setTimeout(() => update({ searching: false, available: true }), 4000);
+    }
     return {
         send: (message) => {
             if (message.type === 'show') remember(message.path);

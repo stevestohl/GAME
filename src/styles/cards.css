@@ -489,6 +489,9 @@
 /* The banner as a button that casts (CouchCastLobby.jsx, in Chrome with a Chromecast or Google TV around) */
 .cc-cast-now.is-button { font-family: inherit; cursor: pointer; }
 .cc-cast-now.is-button:hover { background: rgba(255, 255, 255, 0.28); }
+/* While Chrome is still looking for a TV, the words are quieter and the icon pulses faster */
+.cc-cast-now.is-looking span { color: rgba(255, 255, 255, 0.85); }
+.cc-cast-now.is-looking .cc-cast-now-icon { animation-duration: 1.1s; }
 .cc-cast-now-icon {
   width: clamp(1.4rem, 4.5vh, 2.2rem);
   height: clamp(1.4rem, 4.5vh, 2.2rem);
@@ -2045,6 +2048,52 @@
 }
 .gt-cast-note { padding: 4px 10px 6px; font-size: 0.8rem; color: #555; }
 .gt-cast-divider { height: 1px; margin: 4px 0; background: #eee; }
+/* The first time a TV turns up: a hint under the cast button, its arrow pointing at it */
+.gt-cast-hint {
+    position: absolute;
+    top: calc(100% + 12px);
+    right: -6px;
+    width: min(250px, calc(100vw - 24px));
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: #fff;
+    color: #22348f;
+    box-shadow: 0 10px 30px rgba(10, 16, 50, 0.35);
+    text-align: left;
+    z-index: 2;
+    animation: gt-cast-hint-in 0.35s ease-out;
+}
+.gt-cast-hint::before {
+    content: '';
+    position: absolute;
+    top: -6px;
+    right: 19px;
+    width: 12px;
+    height: 12px;
+    background: #fff;
+    transform: rotate(45deg);
+    border-radius: 2px;
+}
+.gt-cast-hint-title { font-weight: 800; font-size: 0.9rem; }
+.gt-cast-hint-text { margin-top: 2px; font-size: 0.8rem; color: #444b66; line-height: 1.35; }
+.gt-cast-hint button {
+    margin-top: 8px;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: 999px;
+    background: #22348f;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 700;
+}
+.gt-cast-hint button:hover { background: #2f45b5; }
+@keyframes gt-cast-hint-in {
+    from { opacity: 0; transform: translateY(-6px); }
+    to   { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .gt-cast-hint { animation: none; }
+}
 /* While casting, a paused game covers the host's phone too: the nav bar, with ▶️ Resume and the TV remote, stays above it */
 html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
 /* A narrow phone with every button showing: the brand keeps its temple and drops its name */
