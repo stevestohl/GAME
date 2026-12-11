@@ -50,12 +50,22 @@ export default function LibraryReport() {
 
     return (
         <div className="d-flex flex-column gap-4">
-            <CreatorFilter who={who} onPick={pick} creators={data.creators || []} me={data.me} loading={loading} />
+            {/* "Added by" on the left, and across from it the totals for the first group of content */}
+            <div className="admin-library-top">
+                <CreatorFilter who={who} onPick={pick} creators={data.creators || []} me={data.me} loading={loading} />
+                {groups.length > 0 && <Totals sources={groups[0].sources} byWhom={byWhom} />}
+            </div>
             {error && <Alert variant="danger" className="py-2 mb-0">{error}</Alert>}
             {groups.length === 0 && <p className="text-muted mb-0">Nothing added by {byWhom} yet.</p>}
             {groups.map((group, i) => (
                 <section key={group.title || 'main'} className="d-flex flex-column gap-3">
-                    <Headline sources={group.sources} days={data.days} title={group.title} hero={i === 0} byWhom={byWhom} />
+                    {/* A later group (TopCake): its title, with its own totals across from it */}
+                    {group.title && (
+                        <div className="admin-library-top">
+                            <h5 className="text-dark mb-0">{group.title}</h5>
+                            {i > 0 && <Totals sources={group.sources} byWhom={byWhom} />}
+                        </div>
+                    )}
                     <div className="admin-library">
                         {group.sources.map((source) => (
                             // Under the TopCake heading, "🎂 TopCake:" on every card would say it again
@@ -84,9 +94,10 @@ function CreatorFilter({ who, onPick, creators, me, loading }) {
     if (who && !options.some((c) => c.name === who)) options.push({ name: who, count: 0 });
     const label = (c) => (c.name === me ? `You (${me})` : c.name === 'system' ? 'The original set' : c.name);
     return (
-        <div className="d-flex flex-wrap align-items-center gap-2">
-            <Form.Label htmlFor="library-added-by" className="small fw-bold text-secondary mb-0">Added by</Form.Label>
-            <Form.Select id="library-added-by" size="sm" style={{ maxWidth: '260px' }} value={who} onChange={(e) => onPick(e.target.value)}>
+        <div className="d-flex align-items-center gap-2">
+            <Form.Label htmlFor="library-added-by" className="small fw-bold text-secondary mb-0 text-nowrap">Added by</Form.Label>
+            {/* A set width: beside the totals, a stretchy menu would shrink and push "Added by" onto its own line */}
+            <Form.Select id="library-added-by" size="sm" style={{ width: '240px' }} value={who} onChange={(e) => onPick(e.target.value)}>
                 <option value="">Everyone</option>
                 {options.filter((c) => c.name).map((c) => <option key={c.name} value={c.name}>{label(c)} · {fmt(c.count)}</option>)}
             </Form.Select>
@@ -95,21 +106,29 @@ function CreatorFilter({ who, onPick, creators, me, loading }) {
     );
 }
 
-// The big number at the top: all the content (or one person's), and how much of it is new
-function Headline({ sources, days, title, hero, byWhom }) {
+// The totals: one card for how much content there is (all of it, or one person's), one for how many kinds
+function Totals({ sources, byWhom }) {
     const total = counted(sources).reduce((sum, s) => sum + s.total, 0);
-    const added = counted(sources).reduce((sum, s) => sum + s.added, 0);
     const kinds = counted(sources).length;
     return (
-        <div>
-            {title && <h5 className="text-dark mb-1">{title}</h5>}
-            <div className="d-flex flex-wrap align-items-baseline gap-2">
-                <span className={hero ? 'admin-hero-number' : 'admin-stat-number'}>{fmt(total)}</span>
-                <span className="text-dark">{plural(total, 'piece')} of content{byWhom ? ` added by ${byWhom}` : ''}</span>
-            </div>
-            <div className="small text-muted">
-                {kinds} {kinds === 1 ? 'kind' : 'kinds'} of content · {fmt(added)} added in the last {days} days
-            </div>
+        <div className="admin-library-totals">
+            <Card className="border shadow-sm">
+                <Card.Body className="py-2 px-3 d-flex flex-column justify-content-center">
+                    <div className="d-flex align-items-baseline gap-2">
+                        <span className="admin-total-number">{fmt(total)}</span>
+                        <span className="text-dark">{plural(total, 'piece')} of content</span>
+                    </div>
+                    {byWhom && <div className="small text-muted">added by {byWhom}</div>}
+                </Card.Body>
+            </Card>
+            <Card className="border shadow-sm">
+                <Card.Body className="py-2 px-3 d-flex flex-column justify-content-center">
+                    <div className="d-flex align-items-baseline gap-2">
+                        <span className="admin-total-number">{fmt(kinds)}</span>
+                        <span className="text-dark">{kinds === 1 ? 'kind' : 'kinds'} of content</span>
+                    </div>
+                </Card.Body>
+            </Card>
         </div>
     );
 }

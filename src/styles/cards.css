@@ -2567,7 +2567,10 @@ html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
 /* 📚 Library: a card per kind of content (the grid spaces them: no card margins on top) */
 .admin-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; align-items: start; }
 .admin-library > .card { margin: 0; }
-.admin-hero-number { font-size: 3rem; font-weight: 600; line-height: 1; color: #0b0b0b; }
+.admin-library-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.admin-library-totals { display: flex; flex-wrap: wrap; gap: 16px; }
+.admin-library-totals > .card { margin: 0; }
+.admin-total-number { font-size: 2.25rem; font-weight: 600; line-height: 1; color: #0b0b0b; }
 .admin-stat-number { font-size: 1.75rem; font-weight: 600; line-height: 1.1; color: #0b0b0b; }
 .admin-library-heading { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #52514e; margin-bottom: 4px; }
 
