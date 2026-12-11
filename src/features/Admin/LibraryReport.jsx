@@ -114,8 +114,8 @@ function Headline({ sources, days, title, hero, byWhom }) {
     );
 }
 
-// One kind of content (Couch Cast cards, trivia questions...): its total, a column per deck, who added it, and what's
-// worth knowing about it. Filtered to one person: their part of it, without the deck warnings (those are about whole decks).
+// One kind of content (Couch Cast cards, trivia questions...): its total, a column per deck and who added it. Filtered
+// to one person: their part of it, without the red prompt counts (those are about whole decks).
 function SourceCard({ source, filtered }) {
     if (source.error) {
         return (
@@ -130,7 +130,6 @@ function SourceCard({ source, filtered }) {
     const { total, noun } = source;
     const retired = source.inPlay === null ? 0 : total - source.inPlay;
     const people = filtered ? [] : source.people.filter((p) => p.name !== 'system');
-    const notes = filtered ? [] : healthNotes(source);
     // Content with no decks (some of TopCake's) is one column of its own, if it has parts to show
     const hasDecks = source.decks?.length > 0;
     const columns = hasDecks ? source.decks
@@ -164,7 +163,7 @@ function SourceCard({ source, filtered }) {
                         )}
                     </>
                 ) : columns.length > 0 && (
-                    <DeckColumns decks={columns} split={source.split} noun={noun} heading={hasDecks ? 'Decks' : source.split.label} />
+                    <DeckColumns decks={columns} split={source.split} noun={noun} heading={hasDecks ? 'Decks' : source.split.label} checkRatio={!filtered} />
                 )}
 
                 {people.length > 0 && (
@@ -172,12 +171,6 @@ function SourceCard({ source, filtered }) {
                         <span className="admin-library-heading d-inline me-1">Added by</span>
                         {source.people.map((p) => `${p.name === 'system' ? 'the original set' : p.name} ${fmt(p.count)}`).join(' · ')}
                     </div>
-                )}
-
-                {notes.length > 0 && (
-                    <ul className="admin-library-notes list-unstyled small mb-0">
-                        {notes.map((note) => <li key={note}><span aria-hidden="true">⚠️ </span>{note}</li>)}
-                    </ul>
                 )}
             </Card.Body>
         </Card>
@@ -199,8 +192,9 @@ const MIN_BAR = 2;   // px: even one card still shows
 // 📊 A group of bars per deck, biggest deck first. Each part (prompts and responses / easy, medium, hard) gets its own
 // bar, side by side on one baseline and one scale, with its count on top, so a deck that's short of one part shows
 // it straight away. A part a deck doesn't have at all shows as 0. Hovering or tapping a deck gives its shares; the
-// legend has the totals.
-function DeckColumns({ decks, split, noun, heading }) {
+// legend has the totals. A deck with too few responses for its prompts has its prompt count in red (checkRatio), and
+// its tip says how many more would do.
+function DeckColumns({ decks, split, noun, heading, checkRatio }) {
     const [hovered, setActive] = useState(null);
     // By deck name, so new numbers (another "Added by") never leave a deck lit that isn't there any more
     const active = decks.some((d) => d.deck === hovered) ? hovered : null;
@@ -210,7 +204,9 @@ function DeckColumns({ decks, split, noun, heading }) {
         ? values.map((value) => ({ value, count: d.split.find((c) => c.value === value)?.count || 0 }))
         : [{ value: null, count: d.total }]);
     const most = Math.max(...decks.flatMap((d) => partsOf(d).map((p) => p.count)), 1);
-    const describe = (d) => `${d.deck}: ${fmt(d.total)} ${plural(d.total, noun)}${values.length ? ` (${partsOf(d).map((p) => `${fmt(p.count)} ${p.value}`).join(', ')})` : ''}`;
+    const shortBy = (d) => (checkRatio ? responsesShort(d.split) : 0);
+    const describe = (d) => `${d.deck}: ${fmt(d.total)} ${plural(d.total, noun)}${values.length ? ` (${partsOf(d).map((p) => `${fmt(p.count)} ${p.value}`).join(', ')})` : ''}`
+        + (shortBy(d) ? `. Short of responses: ${fmt(shortBy(d))} more would make ${RESPONSES_PER_PROMPT} per prompt` : '');
     const grouped = values.length > 1;
 
     return (
@@ -239,7 +235,7 @@ function DeckColumns({ decks, split, noun, heading }) {
                             <div className={`admin-column-plot${grouped ? ' is-grouped' : ''}`} style={{ height: `${PLOT + 20}px` }}>
                                 {parts.map((p) => (
                                     <div key={p.value || 'all'} className="admin-column">
-                                        <span className="admin-column-total">{fmt(p.count)}</span>
+                                        <span className={`admin-column-total${p.value === 'prompt' && shortBy(d) ? ' is-short' : ''}`}>{fmt(p.count)}</span>
                                         <span style={{ height: `${p.count ? Math.max(MIN_BAR, (p.count / most) * PLOT) : 0}px`, background: colorOf(p.value) }} />
                                     </div>
                                 ))}
@@ -247,7 +243,7 @@ function DeckColumns({ decks, split, noun, heading }) {
                             <div className="admin-column-name">{d.deck}</div>
                             {/* Kept inside the card: the first deck's opens to the right, the last one's to the left */}
                             {active === d.deck && (
-                                <ColumnTip deck={d} noun={noun} align={i === 0 ? 'start' : i === decks.length - 1 ? 'end' : 'center'} />
+                                <ColumnTip deck={d} noun={noun} short={shortBy(d)} align={i === 0 ? 'start' : i === decks.length - 1 ? 'end' : 'center'} />
                             )}
                         </div>
                     );
@@ -258,7 +254,7 @@ function DeckColumns({ decks, split, noun, heading }) {
 }
 
 // The hovered column's parts (the column's own label already says all this to a screen reader)
-function ColumnTip({ deck, noun, align }) {
+function ColumnTip({ deck, noun, short, align }) {
     const count = (value) => deck.split.find((c) => c.value === value)?.count || 0;
     const perPrompt = count('prompt') && count('response') ? Math.floor((count('response') / count('prompt')) * 10) / 10 : null;
     return (
@@ -271,6 +267,7 @@ function ColumnTip({ deck, noun, align }) {
                 </div>
             ))}
             {perPrompt !== null && <div className="text-muted">{perPrompt} responses per prompt</div>}
+            {short > 0 && <div className="admin-column-tip-short">{fmt(short)} more {plural(short, 'response')} would make {RESPONSES_PER_PROMPT}</div>}
         </div>
     );
 }
@@ -291,43 +288,13 @@ function Meter({ label, done, total, compact }) {
     );
 }
 
-// 🩺 Things worth knowing about this content, worked out from today's numbers each time the page loads: each one says
-// how many more would settle it, and goes away by itself once there are enough
-const PLAYERS = 6;   // a typical game, for "will the responses last as long as the prompts?"
-const LOW_LEVEL = 15;   // a level that's less than this share of the questions or words
+// 🩺 Will the responses last as long as the prompts? Each round deals one prompt, and everyone but the judge plays a
+// response, so a deck needs RESPONSES_PER_PROMPT for each prompt. Worked out from today's numbers each time the page loads.
+const PLAYERS = 6;   // a typical game
+const RESPONSES_PER_PROMPT = PLAYERS - 1;
 
-function healthNotes(source) {
-    const notes = [];
-    if (source.tagsOnly || !source.split || !source.total) return notes;
-    if (source.split.field === 'type') {
-        // Each round deals one prompt, and everyone but the judge plays a response from their hand
-        const decks = source.decks?.length ? source.decks : [{ deck: null, split: source.split.counts }];
-        for (const d of decks) {
-            const count = (value) => d.split.find((c) => c.value === value)?.count || 0;
-            const prompts = count('prompt');
-            const responses = count('response');
-            const where = d.deck ? `The ${d.deck} deck` : 'This content';
-            if (!prompts || !responses) {
-                notes.push(`${where} has no ${prompts ? 'responses' : 'prompts'}, so it can't be played on its own.`);
-            } else if (responses / prompts < PLAYERS - 1) {
-                // Rounded down, so it never reads "5.0" while it's still short
-                const perPrompt = Math.floor((responses / prompts) * 10) / 10;
-                const more = prompts * (PLAYERS - 1) - responses;
-                notes.push(`${where} has ${perPrompt} responses per prompt. A ${PLAYERS}-player round uses ${PLAYERS - 1}: ${fmt(more)} more ${plural(more, 'response')} would cover its prompts.`);
-            }
-        }
-    }
-    if (source.split.field === 'difficulty') {
-        const total = source.split.counts.reduce((sum, c) => sum + c.count, 0);
-        for (const level of ['easy', 'medium', 'hard']) {
-            const n = source.split.counts.find((c) => c.value === level)?.count || 0;
-            if (!n) notes.push(`No ${level} ${plural(2, source.noun)} yet.`);
-            else if (share(n, total) < LOW_LEVEL) {
-                let more = 1;   // the fewest new ones at this level that bring it up to LOW_LEVEL
-                while (share(n + more, total + more) < LOW_LEVEL) more += 1;
-                notes.push(`Only ${share(n, total)}% are ${level} (${fmt(n)}): ${fmt(more)} more ${level} ${plural(more, source.noun)} would make it ${LOW_LEVEL}%.`);
-            }
-        }
-    }
-    return notes;
+// How many more responses a deck needs to have RESPONSES_PER_PROMPT for each of its prompts (0: enough, or no prompts)
+function responsesShort(split) {
+    const count = (value) => split?.find((c) => c.value === value)?.count || 0;
+    return Math.max(0, count('prompt') * RESPONSES_PER_PROMPT - count('response'));
 }
