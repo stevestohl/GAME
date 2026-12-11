@@ -186,22 +186,31 @@ const ONE_COLOR = '#2a78d6';   // content that isn't split into parts
 const colorOf = (value) => (value ? SPLIT_COLORS[value] || '#898781' : ONE_COLOR);   // gray: a level that isn't set
 const name = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 
+// Responses before prompts, in the legend, the bars and the tip; other parts (easy, medium, hard) keep the server's order
+const PART_ORDER = ['response', 'prompt'];
+const partRank = (value) => (PART_ORDER.includes(value) ? PART_ORDER.indexOf(value) : PART_ORDER.length);
+const byPart = (a, b) => partRank(a.value) - partRank(b.value);
+const countOf = (split, value) => split?.find((c) => c.value === value)?.count || 0;
+
 const PLOT = 140;   // px: the tallest bar
 const MIN_BAR = 2;   // px: even one card still shows
 
-// 📊 A group of bars per deck, biggest deck first. Each part (prompts and responses / easy, medium, hard) gets its own
-// bar, side by side on one baseline and one scale, with its count on top, so a deck that's short of one part shows
-// it straight away. A part a deck doesn't have at all shows as 0. Hovering or tapping a deck gives its shares; the
-// legend has the totals. A deck with too few responses for its prompts has its prompt count in red (checkRatio), and
-// its tip says how many more would do.
+// 📊 A group of bars per deck, biggest deck first (with prompts and responses: the most responses first). Each part
+// (responses and prompts / easy, medium, hard) gets its own bar, side by side on one baseline and one scale, with its
+// count on top, so a deck that's short of one part shows it straight away. A part a deck doesn't have at all shows as
+// 0. Hovering or tapping a deck gives its shares; the legend has the totals. A deck with too few responses for its
+// prompts has its prompt count in red (checkRatio), and its tip says how many more would do.
 function DeckColumns({ decks, split, noun, heading, checkRatio }) {
     const [hovered, setActive] = useState(null);
     // By deck name, so new numbers (another "Added by") never leave a deck lit that isn't there any more
     const active = decks.some((d) => d.deck === hovered) ? hovered : null;
     // Every deck shows every part, in the same order, so the colors line up from deck to deck
-    const values = split?.counts.map((c) => c.value) || [];
+    const counts = [...(split?.counts || [])].sort(byPart);
+    const values = counts.map((c) => c.value);
+    // The server sends the biggest deck first; a tie in responses keeps that order
+    const shown = values.includes('response') ? [...decks].sort((a, b) => countOf(b.split, 'response') - countOf(a.split, 'response')) : decks;
     const partsOf = (d) => (values.length
-        ? values.map((value) => ({ value, count: d.split.find((c) => c.value === value)?.count || 0 }))
+        ? values.map((value) => ({ value, count: countOf(d.split, value) }))
         : [{ value: null, count: d.total }]);
     const most = Math.max(...decks.flatMap((d) => partsOf(d).map((p) => p.count)), 1);
     const shortBy = (d) => (checkRatio ? responsesShort(d.split) : 0);
@@ -215,7 +224,7 @@ function DeckColumns({ decks, split, noun, heading, checkRatio }) {
                 <span className="admin-library-heading mb-0">{heading}</span>
                 {grouped && (
                     <span className="admin-legend small">
-                        {split.counts.map((c) => (
+                        {counts.map((c) => (
                             <span key={c.value}>
                                 <span className="admin-legend-swatch" style={{ background: colorOf(c.value) }} />
                                 {name(c.value)} {fmt(c.count)}
@@ -225,7 +234,7 @@ function DeckColumns({ decks, split, noun, heading, checkRatio }) {
                 )}
             </div>
             <div className="admin-columns" role="list" aria-label={`${plural(2, noun)} by deck`} onMouseLeave={() => setActive(null)}>
-                {decks.map((d, i) => {
+                {shown.map((d, i) => {
                     const parts = partsOf(d);
                     return (
                         <div key={d.deck} role="listitem" tabIndex={0} aria-label={describe(d)}
@@ -243,7 +252,7 @@ function DeckColumns({ decks, split, noun, heading, checkRatio }) {
                             <div className="admin-column-name">{d.deck}</div>
                             {/* Kept inside the card: the first deck's opens to the right, the last one's to the left */}
                             {active === d.deck && (
-                                <ColumnTip deck={d} noun={noun} short={shortBy(d)} align={i === 0 ? 'start' : i === decks.length - 1 ? 'end' : 'center'} />
+                                <ColumnTip deck={d} noun={noun} short={shortBy(d)} align={i === 0 ? 'start' : i === shown.length - 1 ? 'end' : 'center'} />
                             )}
                         </div>
                     );
@@ -260,7 +269,7 @@ function ColumnTip({ deck, noun, short, align }) {
     return (
         <div className={`admin-column-tip is-${align}`} aria-hidden="true">
             <div className="fw-bold">{deck.deck} · {fmt(deck.total)} {plural(deck.total, noun)}</div>
-            {deck.split.map((c) => (
+            {[...deck.split].sort(byPart).map((c) => (
                 <div key={c.value}>
                     <span className="admin-legend-swatch" style={{ background: colorOf(c.value) }} />
                     {name(c.value)} {fmt(c.count)} <span className="text-muted">({share(c.count, deck.total)}%)</span>
