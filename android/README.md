@@ -4,10 +4,15 @@ The Android version of the iPhone app in `ios/GameTempleCast`: the phone runs ga
 and the TV gets its own screen instead of a copy of the phone's. Starting a cast game sends its TV page to the TV
 and the phone to the join page.
 
-The TV's buttons sit at the right end of the site's nav bar, like the website's own cast button, with the site's
-🚩 flag moved left to make room. 📺 lists every TV the phone can go to: Chromecasts and Google TVs as they turn up,
-and "Roku/Other…" (Samsung's Smart View, on Samsung phones). While a TV is connected it turns gold and becomes the
-TV remote: the buttons on the TV's screen, a sound check, and Stop casting. ⏸️ sits beside it during a round.
+The TV's buttons sit at the right end of the site's nav bar, with the site's 🚩 flag moved left to make room:
+
+- **📺 The TV**: lists every TV the phone can go to, Chromecasts and Google TVs as they turn up and "Roku/Other…"
+  (Samsung's Smart View, on Samsung phones). While one is connected it turns gold and offers Stop casting, or for
+  Smart View, Smart View's own settings (the same panel as Samsung's floating Smart View button, Disconnect included).
+- **☰ The game's controls**, while a TV is connected: the buttons on the TV's screen (Play Again, Home…), Pause,
+  and a sound check. Nobody can touch a TV, so they're tapped from here.
+- **⏸️** beside them during a round, gold with ▶️ while the game is paused.
+
 The TV is either:
 
 - **A second screen**: a Samsung phone's Smart View (Miracast over Wi-Fi Direct, to a Roku or a Samsung TV), or a
@@ -21,7 +26,7 @@ The TV is either:
 | Android | iPhone app |
 |---|---|
 | `PhoneActivity.kt`: the phone's screen, its TV buttons, and watching for a TV | `PhoneViewController.swift` |
-| `NavMenu.kt`: the TV button's menus, drawn like the website's | |
+| `NavMenu.kt`: the 📺 and ☰ menus, drawn like the website's | |
 | `TV.kt`: what the coordinator and the TV buttons need from a TV, whichever kind | |
 | `TVScreen.kt`: a second screen's TV (an Android `Presentation`) | `TVViewController.swift` |
 | `CastTV.kt`: a Chromecast's TV, worked over the receiver page's channel | the website's `src/cast/castSender.js` |
