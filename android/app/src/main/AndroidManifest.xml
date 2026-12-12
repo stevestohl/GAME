@@ -3,6 +3,11 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- 📺 The TV button offers Samsung's Smart View (to a Roku or a Samsung TV) on phones that have it -->
+    <queries>
+        <package android:name="com.samsung.android.smartmirroring" />
+    </queries>
+
     <application
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
@@ -11,6 +16,11 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.GameTemple">
+
+        <!-- 📺 Google Cast: which TV app to start (CastOptionsProvider.kt) -->
+        <meta-data
+            android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
+            android:value="org.gametemple.cast.CastOptionsProvider" />
 
         <!-- Turning the phone or opening the keyboard doesn't restart the screen, so the game page isn't reloaded -->
         <activity

@@ -1,13 +1,17 @@
 [versions]
 agp = "9.5.3"
 activity = "1.13.0"
+castFramework = "22.3.1"
 core = "1.19.1"
+mediarouter = "1.9.0"
 webkit = "1.18.0"
 
 [libraries]
 androidx-activity = { group = "androidx.activity", name = "activity-ktx", version.ref = "activity" }
+androidx-mediarouter = { group = "androidx.mediarouter", name = "mediarouter", version.ref = "mediarouter" }
 androidx-core = { group = "androidx.core", name = "core-ktx", version.ref = "core" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
+cast-framework = { group = "com.google.android.gms", name = "play-services-cast-framework", version.ref = "castFramework" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

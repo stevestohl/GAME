@@ -21,7 +21,7 @@ android {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 
@@ -34,4 +34,7 @@ dependencies {
     implementation(libs.androidx.activity)
     implementation(libs.androidx.core)
     implementation(libs.androidx.webkit)
+    // 📺 Google Cast: finding Chromecasts and Google TVs (MediaRouter), and the channel to the TV's page (CastTV.kt)
+    implementation(libs.cast.framework)
+    implementation(libs.androidx.mediarouter)
 }

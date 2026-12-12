@@ -25,17 +25,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 📺 The TV: a cast game's TV page, or a "start a game on your phone" card between games. It's Android's own
- * screen for a second display (a Presentation), the way the iPhone app's TVViewController is the AirPlay screen.
- * Nobody can touch this screen, so its buttons are pressed through the phone's TV remote.
+ * 📺 The TV as a second screen: a cast game's TV page, or a "start a game on your phone" card between games. It's
+ * Android's own screen for a second display (a Presentation), the way the iPhone app's TVViewController is the
+ * AirPlay screen. Nobody can touch this screen, so its buttons are pressed through the phone's TV remote. (A
+ * Chromecast is the other kind of TV: CastTV.)
  */
 class TVScreen(
     outer: Context,
     display: Display,
     private val base: Uri,
     private val coordinator: CastCoordinator,
-) : Presentation(outer, display) {
-    data class RemoteButton(val id: String, val label: String)
+) : Presentation(outer, display), TV {
 
     private lateinit var frame: FrameLayout
     private lateinit var waiting: TextView
@@ -90,7 +90,9 @@ class TVScreen(
         frame.addView(webView, 0, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
-    fun show(url: String) {
+    override val name: String get() = display.name
+
+    override fun show(url: String) {
         retry?.let(main::removeCallbacks)
         wanted = url
         waiting.visibility = View.INVISIBLE
@@ -100,7 +102,7 @@ class TVScreen(
         main.postDelayed(soundWake, 3000)
     }
 
-    fun showWaiting() {
+    override fun showWaiting() {
         main.removeCallbacks(soundWake)
         retry?.let(main::removeCallbacks)
         wanted = null
@@ -111,7 +113,7 @@ class TVScreen(
     }
 
     /** The buttons on the TV's screen, for the phone's TV remote */
-    fun listButtons(done: (List<RemoteButton>) -> Unit) {
+    override fun listButtons(done: (List<RemoteButton>) -> Unit) {
         if (webView.visibility != View.VISIBLE) return done(emptyList())
         webView.evaluateJavascript(Site.LIST_BUTTONS) { json ->
             val rows = runCatching { JSONArray(json) }.getOrNull() ?: JSONArray()
@@ -123,19 +125,19 @@ class TVScreen(
     }
 
     /** ⏸️ Whether the TV's game can be paused or resumed right now: "Pause the game", "Resume the game", or "" (neither) */
-    fun pauseState(done: (String) -> Unit) {
+    override fun pauseState(done: (String) -> Unit) {
         if (webView.visibility != View.VISIBLE) return done("")
         webView.evaluateJavascript(Site.PAUSE_STATE) { json -> done(jsString(json)) }
     }
 
-    fun tapPause() = webView.evaluateJavascript(Site.TAP_PAUSE, null)
+    override fun tapPause() = webView.evaluateJavascript(Site.TAP_PAUSE, null)
 
-    fun tapButton(id: String) {
+    override fun tapButton(id: String) {
         Site.tapButton(id)?.let { webView.evaluateJavascript(it, null) }
     }
 
     /** 🔊 Plays a beep, then a few seconds of lobby music, from the TV's page, and reports whether each was allowed */
-    fun soundCheck(done: (String) -> Unit) {
+    override fun soundCheck(done: (String) -> Unit) {
         webView.evaluateJavascript(Site.soundCheck(Site.page(base, "audio/LobbyMusic.mp3")), null)
         var tries = 0
         val poll = object : Runnable {

@@ -1,14 +1,31 @@
 # Game Temple for Android
 
 The Android version of the iPhone app in `ios/GameTempleCast`: the phone runs game-temple.org in a web view,
-and a TV connected as a second screen (a Samsung phone's Smart View, for example) gets its own screen instead of
-a copy of the phone's. Starting a cast game sends its TV page to the TV and the phone to the join page, and the
-phone gets a ☰ TV remote and a ⏸️ Pause button. Google Cast comes later.
+and the TV gets its own screen instead of a copy of the phone's. Starting a cast game sends its TV page to the TV
+and the phone to the join page.
+
+The TV's buttons sit at the right end of the site's nav bar, like the website's own cast button, with the site's
+🚩 flag moved left to make room. 📺 lists every TV the phone can go to: Chromecasts and Google TVs as they turn up,
+and "Roku/Other…" (Samsung's Smart View, on Samsung phones). While a TV is connected it turns gold and becomes the
+TV remote: the buttons on the TV's screen, a sound check, and Stop casting. ⏸️ sits beside it during a round.
+The TV is either:
+
+- **A second screen**: a Samsung phone's Smart View (Miracast over Wi-Fi Direct, to a Roku or a Samsung TV), or a
+  cable. The phone draws the TV's page and sends it as video, so it's only as sharp as the link. The app can open
+  Smart View's own list of TVs, but only Smart View can connect or disconnect one.
+- **A Chromecast or Google TV**: the TV runs Game Temple's receiver page, `public/cast/receiver.html`, the same one
+  the website casts to, and draws the game itself. The game carries on if the phone sleeps or the app closes, and
+  opening the app again picks the cast back up (a phone on Home goes back to the game's join page). While casting,
+  a second screen waits its turn.
 
 | Android | iPhone app |
 |---|---|
 | `PhoneActivity.kt`: the phone's screen, its TV buttons, and watching for a TV | `PhoneViewController.swift` |
-| `TVScreen.kt`: the TV's screen (an Android `Presentation`) | `TVViewController.swift` |
+| `NavMenu.kt`: the TV button's menus, drawn like the website's | |
+| `TV.kt`: what the coordinator and the TV buttons need from a TV, whichever kind | |
+| `TVScreen.kt`: a second screen's TV (an Android `Presentation`) | `TVViewController.swift` |
+| `CastTV.kt`: a Chromecast's TV, worked over the receiver page's channel | the website's `src/cast/castSender.js` |
+| `CastOptionsProvider.kt`: which Cast app to start (named in the manifest) | |
 | `CastCoordinator.kt`: what each screen shows | `CastCoordinator.swift` |
 | `Site.kt`: the site's address, the web views and their scripts | `WebViews.swift` |
 
@@ -18,6 +35,16 @@ and the colours under the page at the bottom of the phone.
 - App ID `org.gametemple.cast`, the same as the iPhone app. It can't change once the app is on Google Play.
 - Kotlin, built with Gradle (the wrapper is here), the Android Gradle plugin 9.5 with its built-in Kotlin.
 - Made for Android 16 (`targetSdk 36`), runs on Android 8 and later (`minSdk 26`), built against Android 17 (`compileSdk 37`).
+- Google Cast is `play-services-cast-framework` 22.3.1: 23.0.0 needs a newer Kotlin than the Android Gradle
+  plugin's built-in one. The app lists the TVs itself (MediaRouter), not with Google's cast button and dialog.
+
+## Casting to a Chromecast
+
+The Cast app is "Game Temple" (`4EC063B0`) in the Google Cast SDK Developer Console, with the channel
+`urn:x-cast:org.gametemple.cast`. It isn't published, so the cast button only shows when a TV registered there as
+a test device is on the same Wi-Fi (the Google TV Streamer is). A TV's page always comes from game-temple.org,
+even in a debug build pointed at the Mac, so a change to the receiver page or a game's TV page needs uploading to
+iFastNet before a Chromecast shows it.
 
 ## Build and run
 

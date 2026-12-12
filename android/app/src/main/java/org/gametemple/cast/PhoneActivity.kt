@@ -7,7 +7,6 @@ import android.graphics.Color
 import android.hardware.display.DisplayManager
 import android.media.AudioManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -25,7 +24,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.LinearLayout
-import android.widget.PopupMenu
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.SystemBarStyle
@@ -33,14 +32,28 @@ import androidx.activity.enableEdgeToEdge
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.mediarouter.media.MediaRouteSelector
+import androidx.mediarouter.media.MediaRouter
+import com.google.android.gms.cast.CastMediaControlIntent
+import com.google.android.gms.cast.CastStatusCodes
+import com.google.android.gms.cast.framework.CastContext
+import com.google.android.gms.cast.framework.CastSession
+import com.google.android.gms.cast.framework.CastState
+import com.google.android.gms.cast.framework.CastStateListener
+import com.google.android.gms.cast.framework.SessionManagerListener
+import java.util.concurrent.Executors
 import kotlin.math.max
 
 /**
- * 📱 Game Temple, as an Android app. The phone runs the website, and when a TV is connected as a second screen
- * (a Samsung phone's Smart View, for example), the TV gets its own screen instead of a copy of the phone's: the
- * cast game's TV page goes there, and the phone becomes the host's player controller. See CastCoordinator for how
- * a game moves to the TV. While a TV is connected the phone has two round buttons in the lower left: ☰ lists the
- * buttons on the TV's screen (Play Again, Home...) and taps them, and ⏸️ pauses the game.
+ * 📱 Game Temple, as an Android app. The phone runs the website, and the TV gets its own screen instead of a copy of
+ * the phone's: the cast game's TV page goes there, and the phone becomes the host's player controller. The TV is
+ * either a second screen (a Samsung phone's Smart View, or a cable) or a Chromecast or Google TV the phone casts to.
+ * See CastCoordinator for how a game moves to the TV.
+ *
+ * The TV's buttons sit at the right end of the site's nav bar, like the website's own cast button: 📺 lists the TVs
+ * the phone can go to (Chromecasts and Google TVs as they turn up, and Smart View on a Samsung phone), and while a TV
+ * is connected it turns gold and becomes the TV remote: the buttons on the TV's screen (Play Again, Home...), a sound
+ * check, and Stop casting. ⏸️ sits beside it whenever the TV's game can be paused.
  */
 class PhoneActivity : ComponentActivity(), PhoneScreen {
     private lateinit var base: Uri
@@ -58,10 +71,12 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         override fun handleOnBackPressed() = webView.goBack()
     }
 
-    // The TV's buttons on the phone
-    private lateinit var tvButtons: LinearLayout
-    private lateinit var remoteButton: ImageButton
+    // The TV's buttons in the nav bar
+    private lateinit var navButtons: LinearLayout
+    private lateinit var tvButton: ImageButton
     private lateinit var pauseButton: ImageButton
+    /** The room the site's nav buttons leave for them, in dp (-1: not set on this page yet) */
+    private var navSpace = -1
     /** What the pause button was last set to show ("Pause the game", "Resume the game", or "" for hidden) */
     private var shownPauseState: String? = null
 
@@ -93,7 +108,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         onBackPressedDispatcher.addCallback(this, backAPage)
 
         showWebView()
-        addTVButtons()
+        addNavButtons()
         load(Site.page(base, "home"))
         if (BuildConfig.DEBUG) {
             // --es GTStartPath "/couchcast?room=TEST&role=caster": a moment after Home, go to another page,
@@ -105,6 +120,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
 
         displays = getSystemService(DisplayManager::class.java)
         displays.registerDisplayListener(displayWatch, main)
+        startCast()
     }
 
     override fun onStart() {
@@ -120,9 +136,16 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
 
     override fun onDestroy() {
         displays.unregisterDisplayListener(displayWatch)
+        // Casting carries on without the app: opening it again picks the cast back up
+        castContext?.let {
+            it.sessionManager.removeSessionManagerListener(castWatch, CastSession::class.java)
+            it.removeCastStateListener(castStateWatch)
+        }
+        castTV?.detach()
+        menu.dismiss()
         main.removeCallbacksAndMessages(null)
         coordinator.stop()
-        coordinator.tv?.dismiss()
+        (coordinator.tv as? TVScreen)?.dismiss()
         webView.destroy()
         super.onDestroy()
     }
@@ -154,17 +177,21 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
 
     /**
      * Gives the connected TV its own screen, or lets go of one that's gone. Android lists a TV connected as a second
-     * screen (Smart View, a cable, or the emulator's simulated display) as a "presentation" display.
+     * screen (Smart View, a cable, or the emulator's simulated display) as a "presentation" display. While the phone
+     * casts to a Chromecast, that's the TV, and a second screen waits until casting stops.
      */
     private fun updateTV() {
         // Android only lets an app that's on screen put something on the TV; onStart comes back here
         if (!onScreen) return
-        val display = displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
-        val tv = coordinator.tv
-        if (tv != null) {
+        val display = if (castTV != null) null else displays.getDisplays(DisplayManager.DISPLAY_CATEGORY_PRESENTATION).firstOrNull()
+        when (val tv = coordinator.tv) {
             // Still the same TV, or one that's already on its way out (its dismiss listener comes back here)
-            if (tv.display.displayId != display?.displayId) tv.dismiss()
-            return
+            is TVScreen -> {
+                if (tv.display.displayId != display?.displayId) tv.dismiss()
+                return
+            }
+            null -> {}
+            else -> return   // casting
         }
         display ?: return
         val screen = TVScreen(this, display, base, coordinator)
@@ -182,56 +209,258 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
     }
 
     override fun tvConnectionChanged() {
-        tvButtons.visibility = if (coordinator.isTVConnected) View.VISIBLE else View.GONE
+        // A list of TVs, or the remote of one that's gone, is out of date
+        menu.dismiss()
+        updateTVButton()
         watchPauseButton()
     }
 
-    // MARK: - ☰ ⏸️ The TV's buttons on the phone
+    // MARK: - 📺 Casting to a Chromecast or Google TV
 
-    /** In the lower left: the game's pages keep the room code in the lower right */
-    private fun addTVButtons() {
-        remoteButton = roundButton(R.drawable.ic_tv_menu, "TV menu").apply { setOnClickListener { showTVMenu() } }
-        pauseButton = roundButton(R.drawable.ic_tv_pause, null).apply {
+    private var castContext: CastContext? = null
+    /** The Chromecast the phone is casting to (from the moment casting starts, before it has said what it shows) */
+    private var castTV: CastTV? = null
+
+    /** Google Cast needs Google Play services: without them (or before they answer) the TV button has no Chromecasts */
+    private fun startCast() {
+        CastContext.getSharedInstance(this, Executors.newSingleThreadExecutor())
+            .addOnSuccessListener(this) { context ->
+                castContext = context
+                context.addCastStateListener(castStateWatch)
+                updateTVButton()
+                context.sessionManager.addSessionManagerListener(castWatch, CastSession::class.java)
+                // Casting from before the app was last closed (it carries on without the app)
+                context.sessionManager.currentCastSession?.takeIf { it.isConnected }?.let(::castStarted)
+            }
+            .addOnFailureListener(this) { e -> Log.w(TAG, "No Google Cast on this phone", e) }
+    }
+
+    /** A Chromecast or Google TV that can run Game Temple turned up, or the last one went */
+    private val castStateWatch = CastStateListener { updateTVButton() }
+
+    private val castWatch = object : SessionManagerListener<CastSession> {
+        override fun onSessionStarted(session: CastSession, sessionId: String) = castStarted(session)
+        override fun onSessionResumed(session: CastSession, wasSuspended: Boolean) = castStarted(session)
+        override fun onSessionEnded(session: CastSession, error: Int) = castEnded()
+        override fun onSessionStartFailed(session: CastSession, error: Int) {
+            Log.w(TAG, "Casting didn't start: ${CastStatusCodes.getStatusCodeString(error)}")
+        }
+        // A moment offline usually comes straight back (onSessionResumed): the game carries on meanwhile
+        override fun onSessionSuspended(session: CastSession, reason: Int) {}
+        override fun onSessionStarting(session: CastSession) {}
+        override fun onSessionEnding(session: CastSession) {}
+        override fun onSessionResuming(session: CastSession, sessionId: String) {}
+        override fun onSessionResumeFailed(session: CastSession, error: Int) {}
+    }
+
+    /** Casting started (or came back): the Chromecast becomes the TV once it has said what it's showing */
+    private fun castStarted(session: CastSession) {
+        castTV?.let { old ->
+            if (old.session === session) {
+                old.listen()
+                return
+            }
+            castEnded()
+        }
+        val tv = CastTV(session, base)
+        castTV = tv
+        Log.i(TAG, "Casting to ${tv.name}")
+        updateTVButton()
+        // A second screen makes way for the Chromecast (its game comes across in tvDidConnect)
+        updateTV()
+        tv.onLeftGame = { coordinator.tvLeftGame(tv) }
+        tv.start { showing ->
+            if (castTV === tv) coordinator.tvDidConnect(tv, showing)
+        }
+    }
+
+    private fun castEnded() {
+        val tv = castTV ?: return
+        castTV = null
+        Log.i(TAG, "Stopped casting")
+        tv.detach()
+        coordinator.tvDidDisconnect(tv)
+        updateTVButton()
+        // A second screen can take over again
+        updateTV()
+    }
+
+    // MARK: - 📺 ⏸️ The TV's buttons in the nav bar
+
+    private companion object {
+        // The site's nav bar (.gt-nav-inner and .gt-key in cards.css), in web pixels, which are dp in the app
+        const val NAV_HEIGHT = 64
+        const val NAV_WIDTH = 960
+        const val NAV_PADDING = 16
+        const val NAV_BUTTON = 38
+        const val NAV_GAP = 8
+    }
+
+    private val menu by lazy { NavMenu(this) }
+    private val router by lazy { MediaRouter.getInstance(this) }
+    /** Chromecasts and Google TVs that can run Game Temple */
+    private val castSelector by lazy {
+        MediaRouteSelector.Builder().addControlCategory(CastMediaControlIntent.categoryForCast(CastTV.APP_ID)).build()
+    }
+    /** Samsung's Smart View: its own list of TVs it can mirror the phone to (a Roku, a Samsung TV) */
+    private val smartView = Intent().setClassName("com.samsung.android.smartmirroring", "com.samsung.android.smartmirroring.CastingDialog")
+    private val hasSmartView by lazy { packageManager.resolveActivity(smartView, 0) != null }
+    /** The TV whose remote is open, to fill in its buttons when it answers */
+    private var remoteOpenFor: TV? = null
+
+    /**
+     * At the right end of the site's nav bar, where the website has its sign-in key (which the app leaves out), with
+     * the site's own buttons (the 🚩 flag) moved left to make room (Site.NAV_SPACE). The same size and look as theirs.
+     */
+    private fun addNavButtons() {
+        tvButton = navButton(R.drawable.ic_nav_cast).apply {
+            contentDescription = "Play on a TV"
+            visibility = View.GONE
+            setOnClickListener { tapTVButton() }
+        }
+        pauseButton = navButton(R.drawable.ic_nav_pause).apply {
             visibility = View.GONE
             setOnClickListener { tapPause() }
         }
-        val gap = dp(10)
-        tvButtons = LinearLayout(this).apply {
+        navButtons = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            visibility = View.GONE
-            addView(remoteButton, LinearLayout.LayoutParams(dp(52), dp(52)).apply { setMargins(gap, gap, 0, gap) })
-            addView(pauseButton, LinearLayout.LayoutParams(dp(52), dp(52)).apply { setMargins(gap, gap, 0, gap) })
+            addView(pauseButton, LinearLayout.LayoutParams(dp(NAV_BUTTON), dp(NAV_BUTTON)).apply { marginStart = dp(NAV_GAP) })
+            addView(tvButton, LinearLayout.LayoutParams(dp(NAV_BUTTON), dp(NAV_BUTTON)).apply { marginStart = dp(NAV_GAP) })
         }
-        frame.addView(tvButtons, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.BOTTOM or Gravity.START).apply {
-            setMargins(dp(2), 0, 0, dp(2))
+        frame.addView(navButtons, FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.TOP or Gravity.END).apply {
+            topMargin = dp((NAV_HEIGHT - NAV_BUTTON) / 2)
+            marginEnd = dp(NAV_PADDING)
         })
+        frame.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeNavButtons() }
     }
 
-    /** White icons on round dark glass with a white rim and a shadow, big enough to hit easily */
-    private fun roundButton(icon: Int, label: String?) = ImageButton(this).apply {
+    private fun navButton(icon: Int) = ImageButton(this).apply {
         setImageResource(icon)
-        setBackgroundResource(R.drawable.tv_button_background)
-        contentDescription = label
-        elevation = dp(6).toFloat()
+        imageTintList = getColorStateList(R.color.nav_button_icon)
+        setBackgroundResource(R.drawable.nav_button_background)
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    /** The TV's menu right now: the buttons on the TV's screen (which nobody can tap), then a sound check */
-    private fun showTVMenu() {
-        val tv = coordinator.tv ?: return
+    /**
+     * The site's nav bar is at most 960 wide, in the middle of a wider screen (a tablet, or a phone turned sideways),
+     * with 16 inside each end: the buttons line up with its right end
+     */
+    private fun placeNavButtons() {
+        val width = (frame.width - frame.paddingLeft - frame.paddingRight) / resources.displayMetrics.density
+        val end = dp(max(0, ((width - NAV_WIDTH) / 2).toInt()) + NAV_PADDING)
+        val params = navButtons.layoutParams as FrameLayout.LayoutParams
+        if (params.marginEnd == end) return
+        params.marginEnd = end
+        navButtons.post { navButtons.layoutParams = params }
+    }
+
+    /** The TV button shows whenever there's a TV to go to, or one is connected (then it's gold) */
+    private fun updateTVButton() {
+        val chromecastAround = castContext?.let { it.castState != CastState.NO_DEVICES_AVAILABLE } ?: false
+        val show = coordinator.isTVConnected || castTV != null || chromecastAround || hasSmartView
+        tvButton.visibility = if (show) View.VISIBLE else View.GONE
+        tvButton.isActivated = coordinator.isTVConnected
+        tvButton.contentDescription = coordinator.tv?.let { "On ${it.name}: the TV remote" } ?: "Play on a TV"
+        leaveNavSpace()
+    }
+
+    /** Moves the site's own nav buttons left by as much room as these take */
+    private fun leaveNavSpace(always: Boolean = false) {
+        val space = listOf(tvButton, pauseButton).count { it.visibility == View.VISIBLE } * (NAV_BUTTON + NAV_GAP)
+        if (space == navSpace && !always) return
+        navSpace = space
+        webView.evaluateJavascript(Site.navSpace(space), null)
+    }
+
+    private fun tapTVButton() {
+        if (menu.isShowing) {
+            menu.dismiss()
+            return
+        }
+        val tv = coordinator.tv
+        val cast = castTV
+        when {
+            tv != null -> showRemote(tv)
+            // Casting has started, and the Chromecast hasn't said what it's showing yet
+            cast != null -> menu.show(tvButton, listOf(
+                NavMenu.Title("📺 Connecting to ${cast.name}…"),
+                NavMenu.Item("Stop casting") { stopCasting() },
+            ))
+            else -> showTVList()
+        }
+    }
+
+    /** The TVs the phone can go to: Chromecasts and Google TVs as they turn up, and Smart View */
+    private fun showTVList() {
+        // Looks hard for Chromecasts while the list is open
+        router.addCallback(castSelector, routeWatch, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN or MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+        menu.show(tvButton, tvList()) { router.removeCallback(routeWatch) }
+    }
+
+    private val routeWatch = object : MediaRouter.Callback() {
+        override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = menu.update(tvList())
+        override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = menu.update(tvList())
+        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = menu.update(tvList())
+    }
+
+    private fun tvList(): List<NavMenu.Row> {
+        val rows = mutableListOf<NavMenu.Row>(NavMenu.Title("📺 Play on a TV"))
+        if (castContext != null) {
+            rows += NavMenu.Heading("Chromecast or Google TV")
+            val tvs = router.routes.filter { !it.isDefault && !it.isBluetooth && it.isEnabled && it.matchesSelector(castSelector) }
+            if (tvs.isEmpty()) rows += NavMenu.Note("Looking for one on this Wi-Fi…")
+            // Choosing one starts casting to it (Google Cast takes it from there: castStarted)
+            for (route in tvs) rows += NavMenu.Item(route.name) { route.select() }
+        }
+        if (hasSmartView) {
+            rows += NavMenu.Heading("Smart View")
+            rows += NavMenu.Item("Roku/Other…") { openSmartView() }
+        }
+        return rows
+    }
+
+    /** While a TV is connected: the TV remote. Nobody can touch a TV, so its buttons are tapped from here. */
+    private fun showRemote(tv: TV) {
+        fun rows(buttons: List<RemoteButton>?): List<NavMenu.Row> {
+            val rows = mutableListOf<NavMenu.Row>(NavMenu.Title(if (tv is CastTV) "📺 Casting to ${tv.name}" else "📺 On ${tv.name}"))
+            val pause = shownPauseState.orEmpty()
+            if (pause.isNotEmpty()) {
+                rows += NavMenu.Item(if (pause.startsWith("Resume")) "▶️ Resume the game" else "⏸️ Pause the game") { tapPause() }
+            }
+            rows += NavMenu.Heading("The TV's buttons")
+            when {
+                buttons == null -> rows += NavMenu.Note("Asking the TV…")
+                buttons.isEmpty() -> rows += NavMenu.Note("None on the TV right now")
+                else -> for (button in buttons) rows += NavMenu.Item(button.label) { tv.tapButton(button.id) }
+            }
+            rows += NavMenu.Divider
+            rows += NavMenu.Item("🔊 Sound check") { runSoundCheck(tv) }
+            when {
+                tv is CastTV -> rows += NavMenu.Item("Stop casting") { stopCasting() }
+                // Only Smart View itself can end Smart View
+                hasSmartView -> rows += NavMenu.Item("Stop Smart View…") { openSmartView() }
+            }
+            return rows
+        }
+        menu.show(tvButton, rows(null)) { remoteOpenFor = null }
+        remoteOpenFor = tv
         tv.listButtons { buttons ->
             Log.i(TAG, "TV menu: ${buttons.size} buttons on the TV")
-            val menu = PopupMenu(this, remoteButton, Gravity.TOP)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) menu.menu.setGroupDividerEnabled(true)
-            if (buttons.isEmpty()) {
-                menu.menu.add(1, 0, 0, "Nothing to tap on the TV right now").isEnabled = false
-            }
-            buttons.forEachIndexed { i, button ->
-                menu.menu.add(1, i + 1, i, button.label).setOnMenuItemClickListener { tv.tapButton(button.id); true }
-            }
-            menu.menu.add(2, 1000, 1000, "Sound check").setOnMenuItemClickListener { runSoundCheck(tv); true }
-            menu.show()
+            if (remoteOpenFor === tv) menu.update(rows(buttons))
+        }
+    }
+
+    private fun stopCasting() {
+        castContext?.sessionManager?.endCurrentSession(true)
+    }
+
+    private fun openSmartView() {
+        try {
+            startActivity(smartView)
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't open Smart View", e)
+            Toast.makeText(this, "Open Smart View from the quick panel (swipe down from the top)", Toast.LENGTH_LONG).show()
         }
     }
 
@@ -248,12 +477,16 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         if (coordinator.isTVConnected) main.post(pauseWatch) else showPause("")
     }
 
+    /** Gold with ▶️ while the game is paused, like the website's */
     private fun showPause(state: String) {
         if (state == shownPauseState) return
         shownPauseState = state
-        pauseButton.setImageResource(if (state.startsWith("Resume")) R.drawable.ic_tv_play else R.drawable.ic_tv_pause)
+        val paused = state.startsWith("Resume")
+        pauseButton.setImageResource(if (paused) R.drawable.ic_nav_play else R.drawable.ic_nav_pause)
+        pauseButton.isActivated = paused
         pauseButton.contentDescription = state.ifEmpty { null }
         pauseButton.visibility = if (state.isEmpty()) View.GONE else View.VISIBLE
+        leaveNavSpace()
     }
 
     private fun tapPause() {
@@ -264,11 +497,12 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
     }
 
     /** Plays a test sound from the TV's page, then shows what happened */
-    private fun runSoundCheck(tv: TVScreen) {
+    private fun runSoundCheck(tv: TV) {
         tv.soundCheck { report ->
+            // A second screen plays the phone's sound, at the phone's media volume; a Chromecast has its own
             val audio = getSystemService(AudioManager::class.java)
-            val volume = "${audio.getStreamVolume(AudioManager.STREAM_MUSIC)} of ${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}"
-            val message = "You should have heard a beep, then a few seconds of music, on the TV.\n\n$report\nMedia volume: $volume"
+            val volume = if (tv is TVScreen) "\nMedia volume: ${audio.getStreamVolume(AudioManager.STREAM_MUSIC)} of ${audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)}" else ""
+            val message = "You should have heard a beep, then a few seconds of music, on the TV.\n\n$report$volume"
             Log.i(TAG, "Sound check: $message")
             if (!isFinishing) AlertDialog.Builder(this).setTitle("Sound check").setMessage(message).setPositiveButton("OK", null).show()
         }
@@ -294,6 +528,11 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
                 }
             }
             return true
+        }
+
+        /** A new page (not the site's own page changes, which keep the room): leave the nav buttons room on it */
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            if (view === webView) leaveNavSpace(always = true)
         }
 
         /** The site changes pages without reloading: this follows its address either way */

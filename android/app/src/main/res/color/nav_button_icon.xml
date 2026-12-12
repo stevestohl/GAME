@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The nav buttons' icons: soft white, or dark on gold when on (like the website's .gt-key and .gt-key.is-on) -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_activated="true" android:color="#2A2006" />
+    <item android:color="#C7FFFFFF" />
+</selector>

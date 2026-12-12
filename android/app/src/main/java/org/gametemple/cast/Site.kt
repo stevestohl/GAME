@@ -68,6 +68,7 @@ object Site {
             // The TV's lobby doesn't need "Cast now to screen!" either: it's already on the TV
             WebViewCompat.addDocumentStartJavaScript(webView, tidy(if (isTV) ".cc-cast-now, .cc-lobby-tip" else ".cc-lobby-tip"), origins)
             if (isTV) WebViewCompat.addDocumentStartJavaScript(webView, TV_VIEWPORT, origins)
+            else WebViewCompat.addDocumentStartJavaScript(webView, NAV_SPACE, origins)
         }
         return webView
     }
@@ -110,6 +111,26 @@ object Site {
             else document.addEventListener('DOMContentLoaded', add, { once: true });
         })();
     """
+
+    /**
+     * 🧭 The phone's TV button and ⏸️ sit in the site's nav bar, at its right end (PhoneActivity's nav buttons). This
+     * leaves them room there: the site's own nav buttons (the 🚩 flag during a game) move left by as much as
+     * PhoneActivity sets --gt-app-nav-space to, which is nothing while it shows no buttons.
+     */
+    private const val NAV_SPACE = """
+        (() => {
+            const add = () => {
+                const style = document.createElement('style');
+                style.textContent = '.gt-nav-buttons { margin-right: var(--gt-app-nav-space, 0px); }';
+                (document.head || document.documentElement).appendChild(style);
+            };
+            if (document.documentElement) add();
+            else document.addEventListener('DOMContentLoaded', add, { once: true });
+        })();
+    """
+
+    /** Sets the room NAV_SPACE leaves, in web pixels (dp in the app) */
+    fun navSpace(px: Int) = "document.documentElement && document.documentElement.style.setProperty('--gt-app-nav-space', '${px}px')"
 
     /**
      * 📐 The game's TV screens were made for a phone turned sideways and mirrored to the TV: the page is laid out at
