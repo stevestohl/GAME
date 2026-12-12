@@ -611,8 +611,12 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         if (connectGuide != null) return
         menu.dismiss()
         val guide = ConnectTVView(this, hasCast = castContext != null, hasSmartView = hasSmartView)
-        // Choosing one starts casting to it (Google Cast takes it from there: castStarted)
-        guide.onPickChromecast = { route -> route.select() }
+        // Choosing one starts casting to it (Google Cast takes it from there: castStarted). The Chromecast takes a
+        // few seconds to answer, so say so straight away.
+        guide.onPickChromecast = { route ->
+            guide.showConnecting(route.name)
+            route.select()
+        }
         guide.onSmartView = ::openSmartView
         guide.onUsePhone = {
             coordinator.playOnPhone(room)
