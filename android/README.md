@@ -79,6 +79,29 @@ ADB=/opt/homebrew/share/android-commandlinetools/platform-tools/adb
 $ADB install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
+### A release build to share
+
+Friends and family can install the app from a file (an APK) until it's on Google Play. A release build is shrunk
+(about 1 MB) and signed with the app's own key, the one Google Play will take later too, so their copies can be
+updated by any later release (a debug build is signed with this Mac's throwaway debug key instead).
+
+```bash
+cd android
+GT_RELEASE_STORE_PASSWORD="$(security find-generic-password -s 'Game Temple Android release key' -w)" JAVA_HOME=/opt/homebrew/opt/openjdk@21 ./gradlew assembleRelease
+cp app/build/outputs/apk/release/app-release.apk dist/GameTemple-beta.apk
+```
+
+- The key is `~/Documents/GameTemple-keys/android-release.jks` (alias `gametemple`), never in the repo. Its
+  password is only in this Mac's Keychain, as "Game Temple Android release key". **Back up both**: without the
+  key, nobody's copy can be updated, and Google Play needs it as the upload key.
+- Each new release for friends needs a higher `versionCode` in `app/build.gradle.kts`, or Android won't update it.
+- A phone with a debug build has to uninstall it before a release build will install (different keys), and the
+  other way round. That clears the app's saved data (the remembered name and avatar).
+- Friends tap the file, allow their browser or Files app to "install unknown apps" once, and may see a Play
+  Protect check for an app it hasn't seen before.
+- Their Chromecasts only show up in 📺 once the Cast app is published in the Google Cast SDK Developer Console
+  (or each one is registered there as a test device). Smart View to a Roku works for anyone.
+
 ### Against the test server on this Mac
 
 Debug builds take the site's address for one launch, like the iPhone app's `-GTBaseURL`:

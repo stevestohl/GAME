@@ -11,3 +11,5 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
+# Release builds copied out to share (README: "A release build to share")
+dist/

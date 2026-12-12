@@ -17,8 +17,26 @@ android {
         versionName = "1.0"
     }
 
+    // 🔑 The release key, which signs every copy given out (friends' copies, and later Google Play's upload key). It
+    // lives outside the repo, and its password is only in this Mac's Keychain: the release build takes it from
+    // GT_RELEASE_STORE_PASSWORD (README: "A release build to share"). Without it, a release build comes out unsigned.
+    val releaseStore = file(
+        providers.environmentVariable("GT_RELEASE_STORE").orNull
+            ?: "${System.getProperty("user.home")}/Documents/GameTemple-keys/android-release.jks",
+    )
+    val releasePassword = providers.environmentVariable("GT_RELEASE_STORE_PASSWORD").orNull
+    signingConfigs {
+        create("release") {
+            storeFile = releaseStore
+            storePassword = releasePassword
+            keyAlias = "gametemple"
+            keyPassword = releasePassword
+        }
+    }
+
     buildTypes {
         release {
+            if (releasePassword != null && releaseStore.exists()) signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
