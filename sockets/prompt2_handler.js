@@ -3,6 +3,8 @@ import { randomUUID } from "crypto";
 import { drawCards, normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { recordPromptRound } from "../db/recordPromptRound.js";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { handleBotLobby, botLater, between } from "./bots.js";
+import { botCard, botPrompt, botWinner } from "./couchcastBot.js";
 
 const activePrompt2Rooms = {}; 
 
@@ -63,6 +65,182 @@ export default function registerPrompt2Namespace(promptNS) {
             gameState: room.gameState,
             submissions: anonymousSubmissions
         });
+        room.submissions = anonymousSubmissions;   // for a phone that comes back mid-judging
+        botJudge(roomCode, room);
+    };
+
+    // ===================== 🤖 BOTS =====================
+    // The judge's phone runs this game (it picks the prompt, the winner and when the next round starts), so when a bot
+    // is the judge the server does those steps for it. Every other bot plays a card from a hand dealt like a phone's.
+    const MIN_OF_EACH_KIND = 2;   // the same mix as a phone's hand (controllers/prompt2_controller.js)
+    const HAND_SIZE = 7;
+
+    // A bot's move, if the game is still at that part of that round
+    const botStep = (roomCode, room, state, ms, move) => {
+        const round = room.currentRound;
+        botLater(room, ms, () => {
+            if (activePrompt2Rooms[roomCode] !== room || room.gameState !== state || room.currentRound !== round) return;
+            move();
+        });
+    };
+
+    const botHand = async (expansion) => {
+        const hand = [];
+        for (const kind of ['action', 'thing']) {
+            hand.push(...await drawCards('response', expansion, MIN_OF_EACH_KIND, hand.map((c) => c._id), { kinds: kind }));
+        }
+        hand.push(...await drawCards('response', expansion, HAND_SIZE - hand.length, hand.map((c) => c._id)));
+        return hand;
+    };
+
+    // Writing: each bot but the judge plays a card after a moment (there's no clock in this game, so it never holds anyone up)
+    const botsAnswer = (roomCode, room) => {
+        Object.values(room.players).filter((p) => p.isBot && p.id !== room.hostId).forEach((bot) => {
+            botStep(roomCode, room, 'writing', between(4000, 12000), async () => {
+                let hand = [];
+                try {
+                    hand = await botHand(room.expansion);
+                } catch (err) {
+                    console.error('[Prompt 2] Could not deal a bot its hand:', err.message);
+                }
+                if (activePrompt2Rooms[roomCode] !== room || room.gameState !== 'writing') return;
+                const play = botCard(hand, room.currentPrompt?.slot || 'any');
+                takeAnswer(roomCode, room, bot, play ? play.card : { text: 'Something I found under the couch' });
+            });
+        });
+    };
+
+    // The judge is a bot: pick a prompt, crown a winner, or start the next round, whichever comes next
+    const botJudge = (roomCode, room) => {
+        const judge = room.players[room.hostId];
+        if (!judge?.isBot) return;
+        if (room.gameState === 'prompt_selection') {
+            botStep(roomCode, room, 'prompt_selection', between(3000, 5000), async () => {
+                let options = [];
+                try {
+                    options = await drawCards('prompt', room.expansion, 3);
+                } catch (err) {
+                    console.error('[Prompt 2] Could not draw prompts for a bot judge:', err.message);
+                }
+                if (activePrompt2Rooms[roomCode] !== room || room.gameState !== 'prompt_selection') return;
+                selectPrompt(roomCode, room, botPrompt(options) || { text: 'The best thing about this couch is ____.' });
+            });
+        } else if (room.gameState === 'judging') {
+            botStep(roomCode, room, 'judging', between(7000, 11000), () => {
+                const winnerId = botWinner(room.submissions);
+                if (winnerId) pickWinner(roomCode, room, winnerId, 'random');
+            });
+        } else if (room.gameState === 'winner_reveal') {
+            botStep(roomCode, room, 'winner_reveal', between(6000, 9000), () => startNextRound(roomCode, room));
+        }
+    };
+
+    // --- The judge picked a prompt (on their phone, or a bot did): everyone else answers ---
+    const selectPrompt = (roomCode, room, selectedPrompt) => {
+        room.gameState = 'writing';
+        room.currentPrompt = selectedPrompt;
+        room.writingStartedAt = Date.now();   // for response times in the saved stats
+        Object.values(room.players).forEach(p => {
+            p.hasSubmitted = false;
+            p.currentAnswer = "";
+            p.answeredAt = null;
+        });
+        promptNS.to(roomCode).emit('writing_phase_started', {
+            gameState: room.gameState,
+            prompt: room.currentPrompt
+        });
+        promptNS.to(roomCode).emit('room_updated', room);
+        botsAnswer(roomCode, room);
+    };
+
+    // --- A player's answer: a card object from their hand, or their one write-in ---
+    const takeAnswer = (roomCode, room, player, answer) => {
+        if (!room || !player || player.id === room.hostId) return;
+        // ✍️ One write-in per game, cleaned up by the server
+        if (answer?.isWriteIn) {
+            const text = String(answer.text || '').trim().slice(0, MAX_WRITE_IN);
+            if (!text || player.hasUsedWriteIn) return;
+            player.hasUsedWriteIn = true;
+            answer = { text, isWriteIn: true };
+        }
+        player.currentAnswer = answer;
+        player.hasSubmitted = true;
+        player.answeredAt = Date.now();
+
+        judgeIfEveryoneAnswered(roomCode, room);
+        promptNS.to(roomCode).emit('room_updated', room);
+    };
+
+    // --- The judge picked the funniest answer (or a bot judge did, at random) ---
+    const pickWinner = (roomCode, room, winningPlayerId, pickedBy = 'judge') => {
+        // 📊 Save the round for later analysis (promptanswers collection), before the judge changes. No bots in it.
+        const judge = room.players[room.hostId];
+        recordPromptRound({
+            game: 'prompt2',
+            room,
+            judge: judge?.isBot ? null : judge,
+            players: Object.values(room.players).filter(p => p.id !== room.hostId && !p.isBot),
+            winningPlayerId,
+            pickedBy,
+            pointsForWin: 100,
+        });
+
+        // 1. Calculate next host index
+        const playerIds = Object.keys(room.players);
+        room.currentHostIndex = (room.currentHostIndex + 1) % playerIds.length;
+        const nextHostId = playerIds[room.currentHostIndex];
+        const nextHost = room.players[nextHostId];
+
+        // 2. Award points
+        if (room.players[winningPlayerId]) {
+            room.players[winningPlayerId].score += 100;
+        }
+
+        // 3. Determine if game is over (the host chose how many rounds)
+        const isGameOver = room.currentRound >= (room.totalRounds || 3);
+
+        // 4. Update Game State
+        if (isGameOver) {
+            room.gameState = 'scoreboard';
+        } else {
+            room.gameState = 'winner_reveal';
+            room.currentRound += 1; // Only increment if we are continuing
+        }
+
+        // 5. Update host info
+        Object.values(room.players).forEach(player => {
+            player.isPlayerHost = (player.id === nextHostId);
+        });
+        room.hostId = nextHostId;
+
+        // 6. Emit result
+        room.roundResults = {
+            gameState: room.gameState,
+            winner: room.players[winningPlayerId],
+            nextHostName: nextHost.name,
+            isGameOver: isGameOver // <--- Your client-side listener uses this!
+        };
+        promptNS.to(roomCode).emit('round_ended', room.roundResults);
+
+        promptNS.to(roomCode).emit('room_updated', room);
+        botJudge(roomCode, room);
+    };
+
+    // --- The judge starts the next round (from the winner screen) ---
+    const startNextRound = async (roomCode, room, judgeSocket = null) => {
+        room.gameState = 'prompt_selection';
+
+        Object.values(room.players).forEach(p => {
+            p.hasSubmitted = false;
+            p.currentAnswer = "";
+        });
+
+        if (judgeSocket) {
+            const randomPrompts = await drawCards('prompt', room.expansion, 3);
+            judgeSocket.emit('prompt_options', { prompts: randomPrompts });
+        }
+        promptNS.to(roomCode).emit('room_updated', room);
+        botJudge(roomCode, room);
     };
 
     // 🚪 The leader removed a player (see safety.js)
@@ -191,42 +369,13 @@ export default function registerPrompt2Namespace(promptNS) {
         // --- Event: Host Selects 1 of the 3 Prompts ---
         socket.on('select_prompt', ({ roomCode, selectedPrompt }) => {
             const room = activePrompt2Rooms[roomCode];
-            if (room && socket.id === room.hostId) {
-                room.gameState = 'writing';
-                room.currentPrompt = selectedPrompt;
-                room.writingStartedAt = Date.now();   // for response times in the saved stats
-                Object.values(room.players).forEach(p => {
-                    p.hasSubmitted = false;
-                    p.currentAnswer = "";
-                    p.answeredAt = null;
-                });
-                promptNS.to(roomCode).emit('writing_phase_started', {
-                    gameState: room.gameState,
-                    prompt: room.currentPrompt
-                });
-                promptNS.to(roomCode).emit('room_updated', room);
-            }
+            if (room && socket.id === room.hostId) selectPrompt(roomCode, room, selectedPrompt);
         });
 
         // --- Event: Player Submits Their Answer ---
-        socket.on('submit_answer', ({ roomCode, answer }) => {
+        socket.on('submit_answer', ({ roomCode, answer } = {}) => {
             const room = activePrompt2Rooms[roomCode];
-            const player = room?.players[socket.id];
-            if (player && socket.id !== room.hostId) {
-                // ✍️ One write-in per game, cleaned up by the server
-                if (answer?.isWriteIn) {
-                    const text = String(answer.text || '').trim().slice(0, MAX_WRITE_IN);
-                    if (!text || player.hasUsedWriteIn) return;
-                    player.hasUsedWriteIn = true;
-                    answer = { text, isWriteIn: true };
-                }
-                player.currentAnswer = answer;
-                player.hasSubmitted = true;
-                player.answeredAt = Date.now();
-                
-                judgeIfEveryoneAnswered(roomCode, room);
-                promptNS.to(roomCode).emit('room_updated', room);
-            }
+            takeAnswer(roomCode, room, room?.players[socket.id], answer);
         });
 
         // --- 🔄 Event: A player pays for new answer cards (their phone deals itself a new hand) ---
@@ -251,55 +400,7 @@ export default function registerPrompt2Namespace(promptNS) {
         socket.on('pick_winner', ({ roomCode, winningPlayerId }) => {
             const room = activePrompt2Rooms[roomCode];
             if (!room || socket.id !== room.hostId) return;
-
-            // 📊 Save the round for later analysis (promptanswers collection), before the judge changes
-            recordPromptRound({
-                game: 'prompt2',
-                room,
-                judge: room.players[room.hostId],
-                players: Object.values(room.players).filter(p => p.id !== room.hostId),
-                winningPlayerId,
-                pickedBy: 'judge',
-                pointsForWin: 100,
-            });
-
-            // 1. Calculate next host index
-            const playerIds = Object.keys(room.players);
-            room.currentHostIndex = (room.currentHostIndex + 1) % playerIds.length;
-            const nextHostId = playerIds[room.currentHostIndex];
-            const nextHost = room.players[nextHostId];
-
-            // 2. Award points
-            if (room.players[winningPlayerId]) {
-                room.players[winningPlayerId].score += 100; 
-            }
-
-            // 3. Determine if game is over (the host chose how many rounds)
-            const isGameOver = room.currentRound >= (room.totalRounds || 3);
-
-            // 4. Update Game State
-            if (isGameOver) {
-                room.gameState = 'scoreboard';
-            } else {
-                room.gameState = 'winner_reveal';
-                room.currentRound += 1; // Only increment if we are continuing
-            }
-
-            // 5. Update host info
-            Object.values(room.players).forEach(player => {
-                player.isPlayerHost = (player.id === nextHostId);
-            });
-            room.hostId = nextHostId; 
-
-            // 6. Emit result
-            promptNS.to(roomCode).emit('round_ended', {
-                gameState: room.gameState,
-                winner: room.players[winningPlayerId],
-                nextHostName: nextHost.name,
-                isGameOver: isGameOver // <--- Your client-side listener uses this!
-            });
-
-            promptNS.to(roomCode).emit('room_updated', room);
+            pickWinner(roomCode, room, winningPlayerId);
         });
 
         // --- Event: Host Starts the Next Round ---
@@ -307,23 +408,20 @@ export default function registerPrompt2Namespace(promptNS) {
             const room = activePrompt2Rooms[roomCode];
             if (room && socket.id === room.hostId) {
                 try {
-                    room.gameState = 'prompt_selection';
-                    
-                    Object.values(room.players).forEach(p => {
-                        p.hasSubmitted = false;
-                        p.currentAnswer = "";
-                    });
-
-                    const randomPrompts = await drawCards('prompt', room.expansion, 3);
-                    
-                    socket.emit('prompt_options', { prompts: randomPrompts });
-                    promptNS.to(roomCode).emit('room_updated', room);
-                    
+                    await startNextRound(roomCode, room, socket);
                     console.log(`[BACKEND] Next round started for ${roomCode}.`);
                 } catch (err) {
                     console.error("Error starting next round:", err);
                 }
             }
+        });
+
+        // --- 🤖 Events: The host adds and removes bots in the lobby ---
+        handleBotLobby(socket, {
+            rooms: activePrompt2Rooms,
+            canControl: (room, sock) => sock.id === room.hostId,
+            fields: () => ({ score: 0, hasSubmitted: false, currentAnswer: "", hasUsedWriteIn: false }),
+            changed: (code, room) => promptNS.to(code).emit('room_updated', room),
         });
 
         // --- Event: Handle Disconnection ---

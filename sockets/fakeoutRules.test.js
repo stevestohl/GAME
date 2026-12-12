@@ -231,3 +231,55 @@ test('whoever has the top score leads (ties share it)', () => {
     assert.deepEqual(leadersOf([{ name: 'a', score: 0 }]), []);
     assert.deepEqual(leadersOf([{ name: 'a', score: 300 }, { name: 'b', score: 300 }, { name: 'c', score: 50 }]).map((p) => p.name), ['a', 'b']);
 });
+
+// ===================== 🤖 BOTS =====================
+import { botFake, botPick, botFunny, nearMiss, BOT_TRUTH_CHANCE } from './fakeoutRules.js';
+
+test('a bot writes one of the question\'s house fakes, never one already written or the truth', () => {
+    const q = SAMPLES[0];
+    for (let i = 0; i < 50; i++) assert.ok(q.fakes.includes(botFake(q, [])));
+    assert.equal(botFake(q, ['mischief', 'scramble']), 'slink');
+    assert.equal(botFake(q, ['Mischief!', 'scrambles']), 'slink');   // written a little differently still counts as taken
+    // House fakes all used up: a stand-by, still not the truth or a repeat
+    const taken = [...q.fakes];
+    for (let i = 0; i < 10; i++) {
+        const fake = botFake(q, taken);
+        assert.ok(fake && !isTruth(fake, q) && !taken.some((t) => isSameAnswer(t, fake)), fake);
+        taken.push(fake);
+    }
+    // A house fake that turns out to be the truth (a bad question) is skipped
+    assert.notEqual(botFake({ q: 'x _____', a: 'cat', fakes: ['cat'] }, []), 'cat');
+});
+
+test('a number answer runs out of house fakes into a near miss', () => {
+    const q = { q: 'The oldest cat lived to _____.', a: '38 years', accept: [], fakes: ['22 years', '41 years', '29 years'] };
+    const fake = botFake(q, q.fakes);
+    assert.match(fake, /^\d+ years$/);
+    assert.ok(!isTruth(fake, q));
+    assert.equal(nearMiss('no numbers here'), null);
+    assert.match(nearMiss('about 2,000 miles'), /^about [\d,]+ miles$/);
+    assert.notEqual(nearMiss('68', () => 0.999), '68');
+});
+
+test('a bot picks the truth some of the time, and never its own fake', () => {
+    const options = buildOptions(SAMPLES[1], [{ key: 'bot', text: 'triangles' }, { key: 'amy', text: 'hearts' }]);
+    const truthId = options.find((o) => o.kind === 'truth').id;
+    const ownId = ownOption(options, 'bot').id;
+    let truths = 0;
+    for (let i = 0; i < 4000; i++) {
+        const pick = botPick(options, 'bot');
+        assert.notEqual(pick, ownId);
+        assert.ok(options.some((o) => o.id === pick));
+        if (pick === truthId) truths++;
+    }
+    assert.ok(Math.abs(truths / 4000 - BOT_TRUTH_CHANCE) < 0.04, String(truths));
+});
+
+test('a bot\'s funniest pick is someone else\'s fake, or none', () => {
+    const options = buildOptions(SAMPLES[1], [{ key: 'bot', text: 'triangles' }, { key: 'amy', text: 'hearts' }]);
+    const amyId = ownOption(options, 'amy').id;
+    const seen = new Set();
+    for (let i = 0; i < 200; i++) seen.add(botFunny(options, 'bot'));
+    assert.deepEqual([...seen].sort(), [amyId, null].sort());
+    assert.equal(botFunny(buildOptions(SAMPLES[1], [{ key: 'bot', text: 'triangles' }]), 'bot'), null);
+});

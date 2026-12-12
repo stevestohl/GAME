@@ -202,6 +202,10 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
                         {player.isPlayerHost && (
                           <Badge bg="primary" className="rounded-pill px-2 py-1 shadow-sm" style={{ fontSize: `${Math.max(11, sizes.font * 0.55)}px` }}>Host</Badge>
                         )}
+                        {/* 🤖 A computer player the leader added */}
+                        {player.isBot && (
+                          <Badge bg="secondary" className="rounded-pill px-2 py-1 shadow-sm" style={{ fontSize: `${Math.max(11, sizes.font * 0.55)}px` }}>🤖 Bot</Badge>
+                        )}
                       </ListGroupItem>
                     ))}
                     {activePlayers.length === 0 && (

@@ -17,6 +17,8 @@ import { newSnake, snakeEat, snakeCrash, snakePlayerGone } from "./snakeGame.js"
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
+import { botBids, botBuilds, botNight } from "./townBot.js";
 
 const activeTownRooms = {};
 
@@ -183,6 +185,7 @@ const getSafeRoom = (room) => {
             avatar: p.avatar || null,
             seat: p.joinOrder,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             joinOrder: p.joinOrder,
@@ -315,11 +318,13 @@ export default function registerTownNamespace(TNS) {
     const allPlayers = (room) => Object.values(room.players).filter((p) => !p.isCaster);
     const playerCount = (room) => activePlayers(room).length;
     const byKey = (room, key) => allPlayers(room).find((p) => p.key === key) || null;
+    const activePeople = (room) => activePlayers(room).filter((p) => !p.isBot);   // the room leader is one of these
+    const roomBots = (room) => activePlayers(room).filter((p) => p.isBot);
 
     // Each phone's private bits: its own bids and where it's going tonight
     const sendPrivateState = (socket, room) => {
         const player = room.players[socket.id];
-        if (!player || player.isCaster) return;
+        if (!player || player.isCaster || player.isBot) return;
         socket.emit('my_state', { bids: player.bids || {}, night: player.night || null });
     };
 
@@ -378,6 +383,7 @@ export default function registerTownNamespace(TNS) {
         schedule(roomCode, room, 'auction', AUCTION_TIME + GRACE, () => resolveAuction(roomCode));
         broadcast(roomCode);
         TNS.in(roomCode).fetchSockets().then((sockets) => sockets.forEach((s) => sendPrivateState(s, room)));
+        botsBid(roomCode, room);
         if (activePlayers(room).every((p) => p.hasSubmitted)) resolveAuction(roomCode);
     };
 
@@ -436,6 +442,7 @@ export default function registerTownNamespace(TNS) {
         room.endTime = Date.now() + BUILD_TIME;
         schedule(roomCode, room, 'build', BUILD_TIME + GRACE, () => startNight(roomCode));
         broadcast(roomCode);
+        botsBuild(roomCode, room);
     };
 
     // ===================== NIGHT OUT =====================
@@ -451,6 +458,63 @@ export default function registerTownNamespace(TNS) {
         schedule(roomCode, room, 'night', NIGHT_TIME + GRACE, () => payday(roomCode));
         broadcast(roomCode);
         TNS.in(roomCode).fetchSockets().then((sockets) => sockets.forEach((s) => sendPrivateState(s, room)));
+        botsGoOut(roomCode, room);
+    };
+
+    // ===================== 🤖 BOTS =====================
+    // Each bot works out its move from the town as it stands, a little way into the clock, like a person thinking it over.
+    const ownedHoods = (room, player) => {
+        const counts = {};
+        room.lots.forEach((l) => { if (l.ownerKey === player.key) counts[l.hood] = (counts[l.hood] || 0) + 1; });
+        return counts;
+    };
+    // A bot's move, if the game is still at that part of that round
+    const botStep = (roomCode, room, state, ms, move) => {
+        const round = room.currentRound;
+        botLater(room, ms, () => {
+            if (activeTownRooms[roomCode] !== room || room.gameState !== state || room.currentRound !== round) return;
+            move();
+        });
+    };
+
+    const botsBid = (roomCode, room) => {
+        roomBots(room).filter((bot) => !bot.hasSubmitted).forEach((bot) => {
+            botStep(roomCode, room, 'auction', between(AUCTION_TIME * 0.25, AUCTION_TIME * 0.6), () => {
+                if (bot.hasSubmitted) return;
+                const forSale = room.round.forSale.map((id) => room.lots.find((l) => l.id === id)).filter(Boolean)
+                    .map((l) => ({ id: l.id, price: l.price, hood: l.hood }));
+                const bids = botBids({ cash: bot.cash, forSale, ownedHoods: ownedHoods(room, bot), round: room.currentRound, totalRounds: room.totalRounds });
+                takeBids(roomCode, room, bot, bids);
+            });
+        });
+    };
+
+    const botsBuild = (roomCode, room) => {
+        roomBots(room).filter((bot) => !bot.hasSubmitted).forEach((bot) => {
+            botStep(roomCode, room, 'build', between(BUILD_TIME * 0.2, BUILD_TIME * 0.45), () => {
+                if (bot.hasSubmitted) return;
+                const lots = room.lots.filter((l) => l.ownerKey === bot.key)
+                    .map((l) => ({ id: l.id, hood: l.hood, level: l.level, cost: buildCost(room, l) }));
+                const plan = botBuilds({ cash: bot.cash, lots, ownedHoods: ownedHoods(room, bot), round: room.currentRound, totalRounds: room.totalRounds });
+                // One building at a time, so they go up one after another on the TV, then done
+                plan.forEach((lotId, i) => botStep(roomCode, room, 'build', i * between(700, 1200), () => takeBuild(roomCode, room, bot, lotId)));
+                botStep(roomCode, room, 'build', plan.length * 1300 + between(400, 900), () => takeBuildDone(roomCode, room, bot));
+            });
+        });
+    };
+
+    const botsGoOut = (roomCode, room) => {
+        roomBots(room).forEach((bot) => {
+            botStep(roomCode, room, 'night', between(NIGHT_TIME * 0.2, NIGHT_TIME * 0.55), () => {
+                const hoods = HOODS.map((h) => ({
+                    id: h.id,
+                    payout: payoutFor(room, h.id),
+                    bill: billFor(room, h.id, bot.key).reduce((sum, b) => sum + b.amount, 0),
+                }));
+                const others = activePlayers(room).filter((p) => p !== bot).length;
+                takeNight(roomCode, room, bot, botNight({ hoods, homePay: homePay(room), others }));
+            });
+        });
     };
 
     // ===================== PAYDAY =====================
@@ -517,6 +581,66 @@ export default function registerTownNamespace(TNS) {
         });
     };
 
+    // ===================== MOVES (a phone's or a bot's) =====================
+    // Each returns a problem to tell the phone about, if there is one
+
+    /** Secret bids, { lotId: amount }, locked in once */
+    const takeBids = (roomCode, room, player, bids) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'auction' || player.hasSubmitted) return null;
+        const clean = {};
+        let total = 0;
+        if (player.cash > 0 && bids && typeof bids === 'object') {
+            room.round.forSale.forEach((lotId) => {
+                const lot = room.lots.find((l) => l.id === lotId);
+                const amount = Math.floor(Number(bids[lotId]) / BID_STEP) * BID_STEP;
+                if (!Number.isFinite(amount) || amount < lot.price) return;
+                clean[lotId] = amount;
+                total += amount;
+            });
+        }
+        // You can't bid more than you have, all together
+        if (total > player.cash) return "Those bids add up to more cash than you have.";
+        player.bids = clean;
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+        return null;
+    };
+
+    /** One upgrade at a time, paid for straight away */
+    const takeBuild = (roomCode, room, player, lotId) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'build' || player.hasSubmitted) return null;
+        const lot = room.lots.find((l) => l.id === lotId);
+        if (!lot || lot.ownerKey !== player.key || lot.level >= 2) return null;
+        const cost = buildCost(room, lot);
+        if (player.cash < cost) return "You can't afford that yet.";
+        player.cash -= cost;
+        lot.level += 1;
+        // Nothing else they can afford: they're done
+        if (!canBuildSomething(room, player)) player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+        return null;
+    };
+
+    const takeBuildDone = (roomCode, room, player) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'build' || player.hasSubmitted) return;
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+    };
+
+    /** A neighborhood (or 'home'), locked in once. True if it counted. */
+    const takeNight = (roomCode, room, player, where) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'night' || player.hasSubmitted) return false;
+        if (where !== 'home' && !HOOD_BY_ID[where]) return false;
+        player.night = where;
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+        return true;
+    };
+
     // --- Done early? Move on as soon as everyone still here has finished ---
     const checkEveryoneDone = (roomCode) => {
         const room = activeTownRooms[roomCode];
@@ -537,17 +661,18 @@ export default function registerTownNamespace(TNS) {
         player.isConnected = false;
         console.log(`[Temple Town] ${player.name} left room ${roomCode}`);
 
-        if (Object.values(room.players).every((p) => !p.isConnected)) {
+        if (nobodyLeft(room.players)) {   // bots don't count
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Temple Town] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearBotTimers(room);
                 delete activeTownRooms[roomCode];
             }, 5 * 60 * 1000);
         }
 
         // The room leader left: hand the start button to the next player
         if (socketId === room.hostId) {
-            const next = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+            const next = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
             if (next) {
                 room.hostId = next.id;
                 Object.values(room.players).forEach((p) => { p.isPlayerHost = p.id === next.id; });
@@ -566,6 +691,7 @@ export default function registerTownNamespace(TNS) {
         const room = activeTownRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Temple Town] Room ${roomCode} closed: ${message}`);
         TNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -596,11 +722,12 @@ export default function registerTownNamespace(TNS) {
         const room = activeTownRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
         Object.keys(room.players).forEach((id) => {
             const p = room.players[id];
             if (!p.isCaster && !p.isConnected) delete room.players[id];
         });
-        const leader = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+        const leader = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!leader && p.id === leader.id; });
         room.hostId = leader ? leader.id : null;
         room.gameId = randomUUID();
@@ -729,7 +856,7 @@ export default function registerTownNamespace(TNS) {
                 delete room.players[existingKey];
                 room.players[socket.id] = player;
             } else {
-                const isFirstPlayer = !Object.values(room.players).some((p) => !p.isCaster && p.isConnected);
+                const isFirstPlayer = !Object.values(room.players).some((p) => !p.isCaster && !p.isBot && p.isConnected);
                 player = {
                     playerId,
                     key: randomUUID().slice(0, 8),   // who owns what: stays the same through refreshes
@@ -781,64 +908,34 @@ export default function registerTownNamespace(TNS) {
         // ---------- Land Grab: secret bids, { lotId: amount }, locked in once ----------
         socket.on('submit_bids', ({ roomCode, bids } = {}) => {
             const room = activeTownRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'auction' || player.hasSubmitted) return;
-            const clean = {};
-            let total = 0;
-            if (player.cash > 0 && bids && typeof bids === 'object') {
-                room.round.forSale.forEach((lotId) => {
-                    const lot = room.lots.find((l) => l.id === lotId);
-                    const amount = Math.floor(Number(bids[lotId]) / BID_STEP) * BID_STEP;
-                    if (!Number.isFinite(amount) || amount < lot.price) return;
-                    clean[lotId] = amount;
-                    total += amount;
-                });
-            }
-            // You can't bid more than you have, all together
-            if (total > player.cash) return socket.emit('town_error', "Those bids add up to more cash than you have.");
-            player.bids = clean;
-            player.hasSubmitted = true;
-            sendPrivateState(socket, room);
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            const problem = takeBids(roomCode, room, room?.players[socket.id], bids);
+            if (problem) return socket.emit('town_error', problem);
+            if (room?.players[socket.id]) sendPrivateState(socket, room);
         });
 
         // ---------- Build: one upgrade at a time, paid for straight away ----------
         socket.on('build', ({ roomCode, lotId } = {}) => {
             const room = activeTownRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'build' || player.hasSubmitted) return;
-            const lot = room.lots.find((l) => l.id === lotId);
-            if (!lot || lot.ownerKey !== player.key || lot.level >= 2) return;
-            const cost = buildCost(room, lot);
-            if (player.cash < cost) return socket.emit('town_error', "You can't afford that yet.");
-            player.cash -= cost;
-            lot.level += 1;
-            // Nothing else they can afford: they're done
-            if (!canBuildSomething(room, player)) player.hasSubmitted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            const problem = takeBuild(roomCode, room, room?.players[socket.id], lotId);
+            if (problem) socket.emit('town_error', problem);
         });
         socket.on('build_done', ({ roomCode } = {}) => {
             const room = activeTownRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'build') return;
-            player.hasSubmitted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            takeBuildDone(roomCode, room, room?.players[socket.id]);
         });
 
         // ---------- Night Out: a neighborhood (or 'home'), locked in once ----------
         socket.on('go_out', ({ roomCode, where } = {}) => {
             const room = activeTownRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'night' || player.hasSubmitted) return;
-            if (where !== 'home' && !HOOD_BY_ID[where]) return;
-            player.night = where;
-            player.hasSubmitted = true;
-            sendPrivateState(socket, room);
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            if (takeNight(roomCode, room, room?.players[socket.id], where)) sendPrivateState(socket, room);
+        });
+
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeTownRooms,
+            canControl,
+            fields: () => ({ cash: START_CASH, worthAtStart: START_CASH, bids: {}, night: null, hasSubmitted: false }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- ⏸️ Event: The caster pauses (or un-pauses) a running game ----------

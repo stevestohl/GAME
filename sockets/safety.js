@@ -72,13 +72,13 @@ const nameKey = (name) => String(name || '').trim().toLowerCase();
 // Everyone playing in a room, whatever shape the game keeps its players in (never the TV, never a bot)
 const playersIn = (room) => {
     if (!room) return [];
-    if (Array.isArray(room.players)) return room.players.map((p) => ({ id: p.id, name: p.name }));
+    if (Array.isArray(room.players)) return room.players.filter((p) => p && !p.isBot).map((p) => ({ id: p.id, name: p.name }));
     if (room.players && typeof room.players === 'object') {
         return Object.entries(room.players)
             .filter(([, p]) => p && !p.isCaster && !p.isBot)
             .map(([id, p]) => ({ id, name: p.name, avatar: p.avatar || null }));
     }
-    return [[room.hostId, room.hostName], [room.guestId, room.guestName]]
+    return [[room.hostId, room.hostName], [room.guestIsBot ? null : room.guestId, room.guestName]]
         .filter(([id]) => id)
         .map(([id, name]) => ({ id, name }));
 };

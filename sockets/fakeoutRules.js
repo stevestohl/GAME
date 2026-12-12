@@ -281,3 +281,61 @@ export const leadersOf = (players) => {
     const top = Math.max(0, ...players.map((p) => p.score || 0));
     return top > 0 ? players.filter((p) => (p.score || 0) === top) : [];
 };
+
+// ===================== 🤖 BOTS =====================
+// A computer player (sockets/bots.js) writes one of the question's own house fakes (every question has at least
+// MIN_HOUSE_FAKES, written to sound true). With more bots than house fakes, a number answer gets a near miss and
+// anything else gets a silly stand-by. When it picks, it finds the truth some of the time, like a person would.
+
+export const BOT_TRUTH_CHANCE = 0.4;   // how often a bot picks the real answer
+export const BOT_FUNNY_CHANCE = 0.6;   // how often it picks a funniest fake (otherwise "none of them")
+// Stand-by fakes for when the house fakes run out: silly enough to fit (or not) most blanks
+export const BOT_SPARE_FAKES = ['a rubber chicken', 'Belgium', 'spaghetti', 'a very confused goose', 'Tuesday', 'Grandma',
+    'a haunted toaster', 'the 1970s', 'cheese', 'a lighthouse keeper', 'jazz', 'Ohio', 'penguins', 'a tiny hat', 'glitter',
+    'a wizard', 'pickles', 'bubble wrap', 'the moon', 'meatloaf'];
+
+// The truth with its number moved a little: "68 years" -> "52 years". Null when there's no number in it.
+export const nearMiss = (answer, rng = Math.random) => {
+    const match = String(answer || '').match(/\d[\d,]*(\.\d+)?/);
+    if (!match) return null;
+    const value = Number(match[0].replace(/,/g, ''));
+    if (!Number.isFinite(value)) return null;
+    const factor = rng() < 0.5 ? 0.55 + rng() * 0.3 : 1.2 + rng() * 0.6;
+    let next = value * factor;
+    next = value >= 1000 ? Math.round(next / 100) * 100 : value >= 20 ? Math.round(next) : Math.max(1, Math.round(next));
+    if (next === value) next = value + 1 + Math.floor(rng() * 3);
+    const shown = match[0].includes(',') ? next.toLocaleString('en-US') : String(next);
+    return answer.replace(match[0], shown);
+};
+
+/**
+ * A bot's fake for this question: a house fake nobody's written yet, else a near miss or a stand-by.
+ * `taken`: the fakes already in this round (people's and other bots').
+ */
+export const botFake = (question, taken = [], rng = Math.random) => {
+    const fresh = (text) => text && !isTruth(text, question) && !taken.some((t) => isSameAnswer(t, text));
+    const house = shuffle((question.fakes || []).map(cleanFake), rng).find(fresh);
+    if (house) return house;
+    for (let tries = 0; tries < 5; tries++) {
+        const near = nearMiss(question.a, rng);
+        if (near && fresh(cleanFake(near))) return cleanFake(near);
+    }
+    return shuffle(BOT_SPARE_FAKES, rng).find(fresh) || null;
+};
+
+/** The answer a bot picks as the truth: an option id (never its own fake) */
+export const botPick = (options, ownKey, rng = Math.random) => {
+    const choices = (options || []).filter((o) => !(o.kind === 'fake' && o.authorKey === ownKey));
+    if (!choices.length) return null;
+    const truth = choices.find((o) => o.kind === 'truth');
+    const others = choices.filter((o) => o.kind !== 'truth');
+    if (truth && (rng() < BOT_TRUTH_CHANCE || !others.length)) return truth.id;
+    return others[Math.floor(rng() * others.length)].id;
+};
+
+/** The fake a bot picks as the funniest (someone else's), or null for "none of them" */
+export const botFunny = (options, ownKey, rng = Math.random) => {
+    const fakes = (options || []).filter((o) => o.kind === 'fake' && o.authorKey !== ownKey);
+    if (!fakes.length || rng() >= BOT_FUNNY_CHANCE) return null;
+    return fakes[Math.floor(rng() * fakes.length)].id;
+};

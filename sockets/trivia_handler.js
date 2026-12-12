@@ -1,6 +1,8 @@
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { drawTriviaQuestions, normalizeExpansion, normalizeLevel, normalizeRounds } from "../db/drawCards.js";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { MAX_BOTS, newBot, botLater, between } from "./bots.js";
+import { botAnswer } from "./triviaBot.js";
 /**
  * trivia_handler.js
  * Manages game state, answer validation, and score tracking.
@@ -29,6 +31,7 @@ const createRoomLogic = (socket, roomsObject, expansion, totalRounds, level) => 
         expansion: expansion,       // which deck of questions
         level: level,               // easy, medium, hard or mixed
         totalRounds: totalRounds,   // how many questions
+        creatorId: socket.id,       // the host's phone (it runs the game: start, next question...)
         players: []
     };
     
@@ -42,6 +45,49 @@ const createRoomLogic = (socket, roomsObject, expansion, totalRounds, level) => 
 // 1. Primary Real-Time Namespace Handler (Default Export)
 // ============================================================
 export default function registerTriviaNamespace(namespace) {
+    // --- An answer (a phone's or a bot's): 10 points if it's right; once everyone's answered, the scores ---
+    const takeAnswer = (code, currentRoom, playerId, answer) => {
+        if (!currentRoom || currentRoom.phase !== 'QUESTION') return;
+        currentRoom.playerAnswers = currentRoom.playerAnswers || {};
+        const player = currentRoom.players.find(p => p.id === playerId);
+        if (player?.isBot && currentRoom.playerAnswers[playerId] !== undefined) return;   // a bot answers once
+
+        // Record this player's answer text
+        currentRoom.playerAnswers[playerId] = answer;
+
+        // Evaluate correctness using the current round's question
+        const currentQuestion = currentRoom.questions[currentRoom.currentRound];
+        if (currentQuestion && currentQuestion.correct_answer === answer && player) {
+            player.score = (player.score || 0) + 10; // Award 10 points
+        }
+
+        // Game Logic Check: Have all players locked in an answer?
+        const totalPlayers = currentRoom.players.length;
+        const totalAnswers = Object.keys(currentRoom.playerAnswers).length;
+
+        if (totalAnswers === totalPlayers) {
+            console.log(`🏁 All players have answered in Room ${code}. Advancing to SCOREBOARD.`);
+            currentRoom.phase = 'SCOREBOARD';
+        }
+
+        // Sync the fresh state back out to all clients in the room
+        namespace.to(code).emit('roomStateUpdated', currentRoom);
+    };
+
+    // 🤖 A question is up: each bot taps an answer after a few seconds (there's no clock, so it never holds anyone up)
+    const botsAnswer = (code, currentRoom) => {
+        const round = currentRoom.currentRound;
+        currentRoom.players.filter((p) => p.isBot).forEach((bot) => {
+            botLater(currentRoom, between(3000, 9000), () => {
+                if (activeRooms[code] !== currentRoom || currentRoom.phase !== 'QUESTION' || currentRoom.currentRound !== round) return;
+                const question = currentRoom.questions[currentRoom.currentRound];
+                if (!question) return;
+                const options = [...[].concat(question.incorrect_answers || []).flat(), question.correct_answer];
+                takeAnswer(code, currentRoom, bot.id, botAnswer(options, question.correct_answer, question.difficulty));
+            });
+        });
+    };
+
     // 🧹 Close rooms that are empty or idle
     startRoomJanitor({
         label: 'Trivia',
@@ -178,6 +224,7 @@ export default function registerTriviaNamespace(namespace) {
                 currentRoom.phase = 'QUESTION';
                 console.log(`🔄 Broadcasting phase transition 'QUESTION' to room: ${code}`);
                 namespace.to(code).emit('roomStateUpdated', currentRoom);
+                botsAnswer(code, currentRoom);
             } else {
                 console.log(`❌ Failed 'nextRound': Room ${code} not found in activeRooms.`);
                 socket.emit('errorMsg', 'Cannot start round. Room not found.');
@@ -188,34 +235,34 @@ export default function registerTriviaNamespace(namespace) {
         socket.on('submitAnswer', ({ roomCode, answer }) => {
             if (!roomCode) return;
             const code = roomCode.trim().toUpperCase();
-            const currentRoom = activeRooms[code];
+            takeAnswer(code, activeRooms[code], socket.id, answer);
+        });
 
-            if (!currentRoom) return;
-
-            // Record this player's answer text
-            currentRoom.playerAnswers[socket.id] = answer;
-
-            // Evaluate correctness using the current round's question
-            const currentQuestion = currentRoom.questions[currentRoom.currentRound];
-            if (currentQuestion && currentQuestion.correct_answer === answer) {
-                // Find the player profile in the array and update score
-                const player = currentRoom.players.find(p => p.id === socket.id);
-                if (player) {
-                    player.score = (player.score || 0) + 10; // Award 10 points
-                }
+        // --- 🤖 Events: The host adds and removes bots in the lobby (before the game starts) ---
+        const lobbyRoom = (roomCode) => {
+            const code = String(roomCode || '').trim().toUpperCase();
+            const room = activeRooms[code];
+            if (!room || room.phase) return [code, null];
+            const leader = room.players.find((p) => !p.isBot);
+            if (socket.id !== room.creatorId && socket.id !== leader?.id) return [code, null];
+            return [code, room];
+        };
+        socket.on('add_bot', ({ roomCode } = {}) => {
+            const [code, room] = lobbyRoom(roomCode);
+            if (!room) return;
+            if (room.players.filter((p) => p.isBot).length >= MAX_BOTS) {
+                return socket.emit('bot_error', `That's the most bots a room can have (${MAX_BOTS}).`);
             }
-
-            // Game Logic Check: Have all players locked in an answer?
-            const totalPlayers = currentRoom.players.length;
-            const totalAnswers = Object.keys(currentRoom.playerAnswers).length;
-
-            if (totalAnswers === totalPlayers) {
-                console.log(`🏁 All players have answered in Room ${code}. Advancing to SCOREBOARD.`);
-                currentRoom.phase = 'SCOREBOARD';
-            }
-
-            // Sync the fresh state back out to all clients in the room
-            namespace.to(code).emit('roomStateUpdated', currentRoom);
+            const bot = newBot(room.players, { score: 0 });
+            room.players.push(bot);
+            console.log(`[Bots] Room ${code}: ${bot.name} joined.`);
+            namespace.to(code).emit('roomUpdated', { roomCode: code, players: room.players });
+        });
+        socket.on('remove_bot', ({ roomCode, botId } = {}) => {
+            const [code, room] = lobbyRoom(roomCode);
+            if (!room || !room.players.some((p) => p.id === botId && p.isBot)) return;
+            room.players = room.players.filter((p) => p.id !== botId);
+            namespace.to(code).emit('roomUpdated', { roomCode: code, players: room.players });
         });
 
         // --- Event: Host Advancing from Scoreboard ---
@@ -243,6 +290,7 @@ export default function registerTriviaNamespace(namespace) {
 
             // Sync state across everyone's devices
             namespace.to(code).emit('roomStateUpdated', currentRoom);
+            if (currentRoom.phase === 'QUESTION') botsAnswer(code, currentRoom);
         });
 
         // --- Event: Disconnect Cleanup ---

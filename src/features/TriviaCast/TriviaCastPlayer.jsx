@@ -13,6 +13,7 @@ import { roundKicker } from './TriviaCastScreensTV.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -140,6 +141,9 @@ export default function TriviaCastPlayer({ roomCode, playerName }) {
             return (
                 <LobbyGameCard
                     isLeader={me.isPlayerHost}
+                    bots={botsOf(room.players)}
+                    onAddBot={() => socket.emit('add_bot', { roomCode })}
+                    onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
                     onStart={() => socket.emit('startGame', { roomCode })}
                     waitingFor={leader?.name}
                     game={<WhackAnAvatar socket={socket} roomCode={roomCode} room={room} />}

@@ -7,6 +7,7 @@ import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import AvatarBreakout from './AvatarBreakout.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx';
 import { PauseIcon, PlayIcon, AgainIcon, HomeIcon, ClockIcon } from '../Menu/LineIcons.jsx';
 import { Avatar, getMyAvatar } from '../../avatars.jsx';
@@ -221,6 +222,9 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
                     players={people}
                     meId={socket.id}
                     onStart={isLeader ? start : undefined}
+                    onAddBot={isLeader ? () => socket.emit('add_bot', { roomCode }) : undefined}
+                    onRemoveBot={isLeader ? (botId) => socket.emit('remove_bot', { roomCode, botId }) : undefined}
+                    canAddBot={people.length < (room.maxPlayers || Infinity)}
                     canStart={room.canStart}
                     startLabel="All in!"
                     startDisabledLabel={needMore}
@@ -233,6 +237,10 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
         return (
             <LobbyGameCard
                 isLeader={isLeader}
+                bots={botsOf(room.players)}
+                onAddBot={() => socket.emit('add_bot', { roomCode })}
+                onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
+                canAddBot={people.length < (room.maxPlayers || Infinity)}
                 onStart={start}
                 canStart={room.canStart}
                 startDisabledLabel={needMore}

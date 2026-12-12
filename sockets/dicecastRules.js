@@ -125,3 +125,93 @@ export function autoBox(card, dice) {
     const box = GIVE_UP_ORDER.find((id) => options[id] !== undefined) || open[0];
     return { box, points: options[box] };
 }
+
+// ===================== 🤖 BOTS =====================
+// A computer player (sockets/bots.js) plays like a sensible person, not a perfect one: it chases what its dice are
+// already close to, stops rolling when it has something good, and fills the box that's worth the most for the card.
+
+// About what a box is usually worth by the end of a game: a box scores well when it beats this, and a zero costs this
+export const BOX_PAR = {
+    ones: 2, twos: 5, threes: 8, fours: 11, fives: 14, sixes: 17,
+    threeKind: 18, fourKind: 9, fullHouse: 16, smallRun: 20, bigRun: 14, fullCast: 8, chance: 22,
+};
+const GOOD_ENOUGH = 20;   // a box this far above par: stop rolling and take it
+
+/** How good it would be to put these dice in this box now (points above or below par, plus the top bonus) */
+export function boxValue(card, box, dice) {
+    const points = scoreBox(box, dice);
+    let value = points - BOX_PAR[box];
+    const numberBox = NUMBER_BOXES.find((b) => b.id === box);
+    if (numberBox) {
+        const { top } = cardTotals(card);
+        if (top < TOP_BONUS_AT && top + points >= TOP_BONUS_AT) value += TOP_BONUS;
+    }
+    return value;
+}
+
+/** The box a bot fills with these dice: the one worth the most against its par. Returns { box, points } */
+export function botBox(card, dice) {
+    const open = BOX_IDS.filter((id) => card[id] === undefined);
+    if (!open.length || !isDice(dice)) return null;
+    const box = open.reduce((best, id) => (boxValue(card, id, dice) > boxValue(card, best, dice) ? id : best), open[0]);
+    return { box, points: scoreBox(box, dice) };
+}
+
+// The longest run of different faces in a row these dice hold, as [face, face, ...]
+const longestRun = (dice) => {
+    const faces = new Set(dice);
+    let best = [];
+    for (let start = 1; start <= 6; start++) {
+        const run = [];
+        for (let f = start; f <= 6 && faces.has(f); f++) run.push(f);
+        if (run.length > best.length) best = run;
+    }
+    return best;
+};
+
+// Hold one die of each of these faces
+const holdFaces = (dice, faces) => {
+    const left = [...faces];
+    return dice.map((d) => {
+        const i = left.indexOf(d);
+        if (i < 0) return false;
+        left.splice(i, 1);
+        return true;
+    });
+};
+
+/**
+ * What a bot does after a roll: { stop: true } to fill a box now, or { stop: false, held } to roll the rest again.
+ * `rollsLeft`: how many rolls the turn still has.
+ */
+export function botHolds(card, dice, rollsLeft) {
+    if (!isDice(dice) || rollsLeft <= 0) return { stop: true };
+    const open = new Set(BOX_IDS.filter((id) => card[id] === undefined));
+    const best = botBox(card, dice);
+    if (!best) return { stop: true };
+    if (boxValue(card, best.box, dice) >= GOOD_ENOUGH) return { stop: true };
+
+    const counts = countsOf(dice);
+    const run = longestRun(dice);
+    const wantsRun = open.has('bigRun') || open.has('smallRun');
+
+    // Four in a row: go for the big run (or take the small one if that's all that's left)
+    if (run.length >= 4 && wantsRun) {
+        if (!open.has('bigRun')) return { stop: true };
+        return { stop: false, held: holdFaces(dice, run.slice(0, 4)) };
+    }
+
+    // The most of one face (the higher face on a tie) is usually the way to go
+    let face = 6;
+    for (let f = 6; f >= 1; f--) if (counts[f] > counts[face]) face = f;
+    const most = counts[face];
+
+    // A full house it still needs: keep it
+    if (open.has('fullHouse') && counts.includes(3) && counts.includes(2)) return { stop: true };
+    // Three in a row and no pair: try for a run
+    if (most < 2 && run.length === 3 && wantsRun) return { stop: false, held: holdFaces(dice, run) };
+    if (most >= 2) return { stop: false, held: dice.map((d) => d === face) };
+    // Nothing yet: keep the highest die and try again
+    const high = Math.max(...dice);
+    return { stop: false, held: holdFaces(dice, [high]) };
+}

@@ -136,3 +136,67 @@ test('an away turn takes the most points, Chance only when nothing else scores',
     assert.deepEqual(autoBox(allButTwo, [2, 3, 4, 6, 6]), { box: 'ones', points: 0 });
     assert.equal(autoBox(Object.fromEntries(BOX_IDS.map((id) => [id, 0])), [1, 1, 1, 1, 1]), null);
 });
+
+// ===================== 🤖 BOTS =====================
+import { botBox, botHolds, boxValue } from './dicecastRules.js';
+
+const fill = (except) => Object.fromEntries(BOX_IDS.filter((id) => !except.includes(id)).map((id) => [id, 0]));
+
+test('a bot takes the big prizes when it rolls them', () => {
+    assert.deepEqual(botBox({}, [4, 4, 4, 4, 4]), { box: 'fullCast', points: 50 });
+    assert.deepEqual(botBox({}, [2, 3, 4, 5, 6]), { box: 'bigRun', points: 40 });
+    assert.deepEqual(botBox({}, [3, 3, 5, 5, 5]), { box: 'fullHouse', points: 25 });
+    assert.deepEqual(botBox({ bigRun: 40 }, [1, 2, 3, 4, 6]), { box: 'smallRun', points: 30 });
+});
+
+test('a bot puts a zero where it hurts least, and only fills boxes that are open', () => {
+    // Nothing fits: Ones (worth little) rather than Chance or a combination it can still make
+    const pick = botBox({ fullCast: 0, chance: 20 }, [1, 2, 4, 4, 6]);
+    assert.ok(['ones', 'twos', 'fours', 'sixes'].includes(pick.box));
+    const onlyTwo = fill(['twos', 'bigRun']);
+    assert.ok(['twos', 'bigRun'].includes(botBox(onlyTwo, [1, 3, 3, 5, 6]).box));
+    assert.equal(botBox(fill([]), [1, 1, 1, 1, 1]), null);
+});
+
+test('the top bonus counts when a number box would reach it', () => {
+    const card = { ones: 3, twos: 6, threes: 9, fours: 12, fives: 15 };   // 45 so far: sixes needs 18
+    assert.ok(boxValue(card, 'sixes', [6, 6, 6, 1, 2]) > boxValue(card, 'threeKind', [6, 6, 6, 1, 2]));
+    assert.equal(botBox(card, [6, 6, 6, 1, 2]).box, 'sixes');
+});
+
+test('a bot holds what it is close to, and stops when it has something good', () => {
+    assert.deepEqual(botHolds({}, [5, 5, 5, 5, 5], 2), { stop: true });
+    assert.deepEqual(botHolds({}, [1, 2, 3, 4, 5], 2), { stop: true });
+    // Four in a row with the big run open: keep the run, roll the odd one
+    assert.deepEqual(botHolds({}, [2, 3, 4, 5, 2], 2), { stop: false, held: [true, true, true, true, false] });
+    // A pair: keep the pair
+    assert.deepEqual(botHolds({}, [6, 1, 6, 3, 2], 2), { stop: false, held: [true, false, true, false, false] });
+    // Three of a kind: keep going for more
+    assert.deepEqual(botHolds({}, [4, 4, 1, 4, 2], 1), { stop: false, held: [true, true, false, true, false] });
+    // No rolls left: it has to stop
+    assert.deepEqual(botHolds({}, [1, 3, 5, 2, 6], 0), { stop: true });
+    // Whatever it holds, it always rolls at least one die
+    for (let i = 0; i < 500; i++) {
+        const dice = rollDice(null, []);
+        const move = botHolds({}, dice, 2);
+        if (!move.stop) assert.ok(move.held.some((h) => !h));
+    }
+});
+
+test('a bot always finishes its card with a real score', () => {
+    for (let game = 0; game < 50; game++) {
+        const card = {};
+        for (let round = 0; round < ROUNDS; round++) {
+            let dice = rollDice(null, []);
+            for (let rollsLeft = 2; rollsLeft > 0; rollsLeft--) {
+                const move = botHolds(card, dice, rollsLeft);
+                if (move.stop) break;
+                dice = rollDice(dice, move.held);
+            }
+            const { box, points } = botBox(card, dice);
+            assert.equal(card[box], undefined);
+            card[box] = points;
+        }
+        assert.equal(cardTotals(card).filled, ROUNDS);
+    }
+});

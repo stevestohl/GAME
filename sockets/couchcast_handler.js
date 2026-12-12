@@ -12,6 +12,8 @@ import ReshuffledCard from "../models/ReshuffledCard.js"
 import ReshuffledPromptVote from "../models/ReshuffledPromptVote.js"
 import { startRoomJanitor } from "./roomJanitor.js";
 import { cleanText } from "./wordFilter.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
+import { botCard, botPrompt, botWinner } from "./couchcastBot.js";
 // 🏗️ Tower Party, the old lobby game, is switched off for now (Avatar Attack took its place). Uncomment its lines to bring it back.
 // import { newTower, towerRosterChanged, towerDrop, towerStop, towerReset } from "./towerParty.js";
 import { newAttack, attackHit, attackPlayerGone } from "./avatarAttack.js";
@@ -260,6 +262,12 @@ export default function registerCCNamespace(CCNS) {
                 console.log(`[Judging Timeout] Room ${roomCode}: picking a random winner.`);
                 crownWinner(roomCode, randomPick.playerId, 'random');
             }, JUDGING_TIME_LIMIT + JUDGING_GRACE);
+            // 🤖 A bot judge "reads" the answers for a bit, then crowns one (at random: it has no sense of humor)
+            if (room.players[room.hostId]?.isBot) {
+                botStep(roomCode, room, 'judging', between(9000, 15000), () => {
+                    crownWinner(roomCode, botWinner(room.promptSubmissions), 'random');
+                });
+            }
         }
 
         CCNS.to(roomCode).emit('start_judging', {
@@ -304,6 +312,37 @@ export default function registerCCNamespace(CCNS) {
             console.log(`[Prompt Timeout] Room ${roomCode}: picking a prompt for the judge.`);
             startWriting(roomCode, options[Math.floor(Math.random() * options.length)], true);
         }, PROMPT_TIME_LIMIT + PROMPT_GRACE);
+        // 🤖 A bot judge picks one of the three after a moment
+        if (room.players[room.hostId]?.isBot) {
+            botStep(roomCode, room, 'prompt_selection', between(3000, 6000), () => {
+                const pick = botPrompt(room.promptOptions);
+                if (pick) startWriting(roomCode, pick);
+            });
+        }
+    };
+
+    // ===================== 🤖 BOTS =====================
+    // A bot's move, if the game is still at that part of that round
+    const botStep = (roomCode, room, state, ms, move) => {
+        const round = room.currentRound;
+        botLater(room, ms, () => {
+            if (activeCCRooms[roomCode] !== room || room.gameState !== state || room.currentRound !== round) return;
+            move();
+        });
+    };
+
+    // Writing: every bot but the judge gets its hand topped up (like a phone asking for it) and plays a card that fits
+    const botsPlayCards = (roomCode, room) => {
+        Object.values(room.players).filter((p) => p.isBot && p.id !== room.hostId).forEach((bot) => {
+            const deal = (room.dealQueue || Promise.resolve()).then(() => dealHand(room, bot.id));
+            room.dealQueue = deal.catch(() => {});
+            deal.then(() => {
+                botStep(roomCode, room, 'writing', between(WRITING_TIME_LIMIT * 0.25, WRITING_TIME_LIMIT * 0.65), () => {
+                    const play = botCard(room.hands[bot.id], room.currentPrompt?.slot || 'any');
+                    if (play) takeAnswer(roomCode, room, bot, { answer: play.text, cardId: String(play.card._id) });
+                });
+            }).catch((err) => console.error('[Couch Cast] Could not deal a bot its hand:', err));
+        });
     };
 
     // --- HELPER: A prompt was picked (by the judge, or for them): start the writing clock ---
@@ -338,6 +377,58 @@ export default function registerCCNamespace(CCNS) {
             autoPicked: room.promptAutoPicked
         });
         CCNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+        botsPlayCards(roomCode, room);
+    };
+
+    // --- A player plays their answer: a card from their hand, or their one write-in (a phone's or a bot's) ---
+    const takeAnswer = (roomCode, room, player, { answer, usedWriteIn, cardId } = {}) => {
+        if (!room || !player || player.id === room.hostId || player.isCaster || room.gameState !== 'writing' || room.isPaused) return;
+        // One write-in per game
+        if (usedWriteIn && player.hasUsedWriteIn) return;
+
+        // A played card leaves the hand and is replaced next round (a write-in costs no card)
+        let playedText = answer;
+        player.currentCardId = null;
+        if (!usedWriteIn) {
+            const hand = room.hands[player.id] || [];
+            const card = hand.find((c) => String(c._id) === String(cardId)) || hand.find((c) => c.text === answer);
+            if (card) {
+                room.playedCards[player.id] = String(card._id);
+                markResponseUsed(room, card);
+                player.currentCardId = String(card._id);
+
+                // 🔀 A card can be played in any of its own wordings (its forms or an alternate's),
+                // but nothing else: that's what the write-in is for
+                const wordings = [card, ...(card.alternates || [])]
+                    .flatMap((v) => [v.text, v.forms?.verb, v.forms?.bare])
+                    .filter(Boolean);
+                if (!wordings.includes(answer)) playedText = card.text;
+            }
+        }
+        // Anything that isn't one of their cards was typed
+        if (!player.currentCardId) playedText = cleanText(String(playedText ?? ''));
+
+        player.currentAnswer = playedText;
+        player.hasSubmitted = true;
+        player.answeredAt = Date.now();
+        player.currentIsWriteIn = !!usedWriteIn;
+
+        // Flags writin answer as used
+        if (usedWriteIn) {
+            player.hasUsedWriteIn = true;
+        }
+
+        const activeRegularPlayers = Object.keys(room.players).filter(
+            id => id !== room.hostId && !room.players[id].isCaster && room.players[id].isConnected
+        );
+
+        const allSubmitted = activeRegularPlayers.every(id => room.players[id].hasSubmitted);
+
+        if (allSubmitted && activeRegularPlayers.length > 0) {
+            advanceToJudging(roomCode);
+        } else {
+            CCNS.to(roomCode).emit('room_updated', getSafeRoom(room));
+        }
     };
 
     // --- HELPER: Deal a player's hand. Cards they kept stay; only the card they played
@@ -418,12 +509,14 @@ export default function registerCCNamespace(CCNS) {
     };
 
     // --- HELPER: Save this round's answers for later analysis (promptanswers collection) ---
+    // 🤖 Bots stay out of it: their answers aren't saved, and a bot judge is saved as no judge
     const saveRound = (room, winningPlayerId, pickedBy) => {
+        const judge = room.players[room.hostId];
         recordPromptRound({
             game: 'couchcast',
             room,
-            judge: room.players[room.hostId],
-            players: Object.values(room.players).filter(p => !p.isCaster && p.id !== room.hostId),
+            judge: judge?.isBot ? null : judge,
+            players: Object.values(room.players).filter(p => !p.isCaster && !p.isBot && p.id !== room.hostId),
             winningPlayerId,
             pickedBy,
             timeLimitMs: WRITING_TIME_LIMIT,
@@ -539,12 +632,11 @@ export default function registerCCNamespace(CCNS) {
         console.log(`[Disconnect] ${disconnectedPlayer.name} left room ${roomCode}`);
     
         // 1. If TV disconnects, don't break the game, but start a self-destruct timer
-        const activePlayers = Object.values(room.players).filter(p => p.isConnected);
-        
-        if (activePlayers.length === 0) {
+        if (nobodyLeft(room.players)) {   // bots don't count
             console.log(`[Room Cleanup] Room ${roomCode} is empty. Setting 5-min destroy timer.`);
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Room Cleanup] Destroying abandoned room ${roomCode}`);
+                clearBotTimers(room);
                 delete activeCCRooms[roomCode];
             }, 5 * 60 * 1000); // 5 minutes
         }
@@ -562,9 +654,10 @@ export default function registerCCNamespace(CCNS) {
     
         // 3. Host Migration: If the Judge left, give the crown to someone else
         if (socketId === room.hostId) {
+            // A person if there's one (they lead the lobby); a bot only if nobody else is here
             const connectedPlayers = Object.values(room.players)
                 .filter(p => !p.isCaster && p.isConnected)
-                .sort((a, b) => a.joinOrder - b.joinOrder);
+                .sort((a, b) => !!a.isBot - !!b.isBot || a.joinOrder - b.joinOrder);
                 
             if (connectedPlayers.length > 0) {
                 const newHost = connectedPlayers[0];
@@ -590,6 +683,7 @@ export default function registerCCNamespace(CCNS) {
 
         if (room.timerId) clearTimeout(room.timerId);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
+        clearBotTimers(room);
         // towerStop(room);
         if (room.attackTimer) clearTimeout(room.attackTimer);
 
@@ -609,8 +703,9 @@ export default function registerCCNamespace(CCNS) {
         room.timerFn = null;
         room.isPaused = false;
         room.pausedAt = null;
+        clearBotTimers(room);
 
-        // Players who left during the last game don't come along
+        // Players who left during the last game don't come along (the bots do)
         Object.keys(room.players).forEach((id) => {
             const p = room.players[id];
             if (!p.isCaster && !p.isConnected) delete room.players[id];
@@ -628,7 +723,7 @@ export default function registerCCNamespace(CCNS) {
 
         // The first player still here leads again (they get the "All in!" button)
         const leader = Object.values(room.players)
-            .filter((p) => !p.isCaster)
+            .filter((p) => !p.isCaster && !p.isBot)
             .sort((a, b) => a.joinOrder - b.joinOrder)[0];
         if (leader) leader.isPlayerHost = true;
         room.hostId = leader ? leader.id : null;
@@ -779,7 +874,8 @@ export default function registerCCNamespace(CCNS) {
 
                 } else {
                     console.log(`[New Player] ${playerName} joined.`);
-                    const isFirstActualPlayer = Object.keys(currentRoom.players).length === 1; // 1 because of the Caster
+                    // Nobody but the TV (and any bots it added) yet
+                    const isFirstActualPlayer = !Object.values(currentRoom.players).some((p) => !p.isCaster && !p.isBot);
                     
                     currentRoom.players[socket.id] = {
                         playerId: playerId,
@@ -800,6 +896,7 @@ export default function registerCCNamespace(CCNS) {
 
                     if (isFirstActualPlayer) {
                         currentRoom.hostId = socket.id;
+                        Object.values(currentRoom.players).forEach((p) => { p.isPlayerHost = p.id === socket.id; });
                     }
                 }
 
@@ -933,59 +1030,19 @@ export default function registerCCNamespace(CCNS) {
         });
 
         // --- Event: Player Submits Their Answer ---
-        socket.on('submit_answer', ({ roomCode, answer, usedWriteIn, cardId }) => { // 👈 Catch it here
+        socket.on('submit_answer', ({ roomCode, answer, usedWriteIn, cardId } = {}) => {
             const room = activeCCRooms[roomCode];
-            const player = room?.players[socket.id];
-            
-            if (player && socket.id !== room.hostId && !player.isCaster && room.gameState === 'writing' && !room.isPaused) {
-                // One write-in per game
-                if (usedWriteIn && player.hasUsedWriteIn) return;
-
-                // A played card leaves the hand and is replaced next round (a write-in costs no card)
-                let playedText = answer;
-                player.currentCardId = null;
-                if (!usedWriteIn) {
-                    const hand = room.hands[socket.id] || [];
-                    const card = hand.find((c) => String(c._id) === String(cardId)) || hand.find((c) => c.text === answer);
-                    if (card) {
-                        room.playedCards[socket.id] = String(card._id);
-                        markResponseUsed(room, card);
-                        player.currentCardId = String(card._id);
-
-                        // 🔀 A card can be played in any of its own wordings (its forms or an alternate's),
-                        // but nothing else: that's what the write-in is for
-                        const wordings = [card, ...(card.alternates || [])]
-                            .flatMap((v) => [v.text, v.forms?.verb, v.forms?.bare])
-                            .filter(Boolean);
-                        if (!wordings.includes(answer)) playedText = card.text;
-                    }
-                }
-                // Anything that isn't one of their cards was typed
-                if (!player.currentCardId) playedText = cleanText(String(playedText ?? ''));
-
-                player.currentAnswer = playedText;
-                player.hasSubmitted = true;
-                player.answeredAt = Date.now();
-                player.currentIsWriteIn = !!usedWriteIn;
-
-                // Flags writin answer as used
-                if (usedWriteIn) {
-                    player.hasUsedWriteIn = true; 
-                }
-                
-                const activeRegularPlayers = Object.keys(room.players).filter(
-                    id => id !== room.hostId && !room.players[id].isCaster && room.players[id].isConnected
-                );
-                
-                const allSubmitted = activeRegularPlayers.every(id => room.players[id].hasSubmitted);
-                
-                if (allSubmitted && activeRegularPlayers.length > 0) {
-                    advanceToJudging(roomCode);
-                } else {
-                    CCNS.to(roomCode).emit('room_updated', getSafeRoom(room));
-                }
-            }
+            takeAnswer(roomCode, room, room?.players[socket.id], { answer, usedWriteIn, cardId });
         });
+
+        // --- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ---
+        handleBotLobby(socket, {
+            rooms: activeCCRooms,
+            canControl: (room, sock) => sock.id === room.hostId || !!room.players[sock.id]?.isCaster,
+            fields: () => ({ score: 0, hasSubmitted: false, currentAnswer: "", hasUsedWriteIn: false }),
+            changed: (code, room) => CCNS.to(code).emit('room_updated', getSafeRoom(room)),
+        });
+
         // --- ⏸️ Event: The caster pauses (or un-pauses) the game: every clock stops, and nobody can play ---
         socket.on('set_paused', ({ roomCode, paused } = {}) => {
             const room = activeCCRooms[roomCode];

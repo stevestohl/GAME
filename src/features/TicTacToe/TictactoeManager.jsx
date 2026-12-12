@@ -132,7 +132,9 @@ export default function TictactoeManager() {
 
     // Determine roles dynamically using socket ID vs server-stored IDs
     const isHost = roomData?.hostSocketId === socket.id || playerRole === 'host';
-    const currentOpponentName = isHost ? (roomData?.guestName || 'Waiting...') : (roomData?.hostName || 'Host');
+    const currentOpponentName = isHost
+        ? (roomData?.guestIsBot ? `${roomData.guestName} 🤖` : roomData?.guestName || 'Waiting...')
+        : (roomData?.hostName || 'Host');
 
     return (
         <>
@@ -146,6 +148,7 @@ export default function TictactoeManager() {
                 <TTTLobby 
                     roomCode={roomCode} 
                     playerName={playerName} 
+                    isHost={isHost}
                 />
             ) : (
                 <TictactoeGameScreen 

@@ -1,5 +1,7 @@
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { startRoomJanitor } from "./roomJanitor.js";
+import { botLater, between, pickBotName } from "./bots.js";
+import { botMove, winnerOf } from "./tictactoeBot.js";
 // In-memory state storage for Tic-Tac-Toe game rooms
 const activeTictactoeRooms = {};
 
@@ -19,6 +21,21 @@ const generateTttRoomCode = () => {
 export default function registerTicTacToeNamespace(namespace) {
   // 🧹 Close rooms that are empty or idle
   startRoomJanitor({ label: 'Tic-Tac-Toe', namespace, rooms: activeTictactoeRooms });
+
+  // 🤖 Playing the computer: it's O, so it moves after each of the host's X's (after a moment's "thought")
+  const botTurn = (code, room) => {
+    if (!room.guestIsBot || room.isNext || winnerOf(room.board)) return;
+    const board = [...room.board];
+    botLater(room, between(600, 1400), () => {
+      // Still the same game, and still its turn on the same board
+      if (activeTictactoeRooms[code] !== room || room.isNext || room.board.join(',') !== board.join(',')) return;
+      const square = botMove(room.board, 'O');
+      if (square === null || square === undefined || room.board[square]) return;
+      room.board = room.board.map((cell, i) => (i === square ? 'O' : cell));
+      room.isNext = true;
+      namespace.to(code).emit('roomUpdate', room);
+    });
+  };
 
   namespace.on('connection', (socket) => {
     console.log("SERVER: A client reached the Tic-Tac-Toe engine!");
@@ -74,13 +91,31 @@ export default function registerTicTacToeNamespace(namespace) {
       }
     });
 
+    // 🤖 The host would rather play the computer than wait for someone to join
+    socket.on('play_computer', ({ roomCode } = {}) => {
+      const code = roomCode?.trim().toUpperCase();
+      const room = code && activeTictactoeRooms[code];
+      if (!room || room.hostId !== socket.id || room.status !== 'waiting') return;
+      room.status = 'playing';
+      room.guestName = pickBotName([room.hostName]);
+      room.guestId = `bot-${code}`;
+      room.guestIsBot = true;
+      room.board = Array(9).fill('');
+      room.isNext = true;
+      namespace.to(code).emit('roomUpdate', room);
+    });
+
     // 3. Gameplay Listeners
     socket.on('makeMove', ({ roomCode, board, isNext }) => {
       const code = roomCode?.trim().toUpperCase();
       if (code && activeTictactoeRooms[code]) {
-        activeTictactoeRooms[code].board = board;
-        activeTictactoeRooms[code].isNext = isNext;
-        namespace.to(code).emit('roomUpdate', activeTictactoeRooms[code]);
+        const room = activeTictactoeRooms[code];
+        // Against the computer, only the host's own X moves come from a phone
+        if (room.guestIsBot && (socket.id !== room.hostId || !room.isNext)) return;
+        room.board = board;
+        room.isNext = isNext;
+        namespace.to(code).emit('roomUpdate', room);
+        botTurn(code, room);
       }
     });
 

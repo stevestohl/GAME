@@ -7,6 +7,8 @@ import { randomUUID } from "crypto";
 import { drawTriviaQuestions, normalizeExpansion, normalizeLevel, normalizeRounds } from "../db/drawCards.js";
 import TriviaAnswer from "../models/TriviaAnswer.js";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft } from "./bots.js";
+import { botAnswer, answerDelay } from "./triviaBot.js";
 
 const activeTCRooms = {};
 
@@ -47,6 +49,7 @@ const getSafeRoom = (room) => {
             avatar: p.avatar || null,
             score: p.score,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             joinOrder: p.joinOrder,
@@ -141,7 +144,8 @@ const makeRoomCode = () => {
 // 📊 Save how everyone answered this question (the triviaanswers collection).
 // Runs in the background: a database hiccup must never hold up the game.
 const recordAnswers = (room, question) => {
-    const players = Object.values(room.players).filter(p => !p.isCaster && (p.isConnected || p.hasAnswered));
+    // 🤖 Bots' answers aren't real players' answers: they stay out of the stats
+    const players = Object.values(room.players).filter(p => !p.isCaster && !p.isBot && (p.isConnected || p.hasAnswered));
 
     const rows = players.map((p) => ({
         gameId: room.gameId,
@@ -184,6 +188,38 @@ export default function registerTriviaCastNamespace(TCNS) {
     };
 
     const answeringPlayers = (room) => Object.values(room.players).filter(p => !p.isCaster && p.isConnected);
+    // The people (not bots) still here: the room leader is always one of them
+    const leaderCandidates = (room) => answeringPlayers(room).filter(p => !p.isBot);
+
+    // --- A player taps an answer (a phone, or a bot) ---
+    const takeAnswer = (roomCode, player, answer) => {
+        const room = activeTCRooms[roomCode];
+        if (!room || !player || player.isCaster) return;
+        if (room.gameState !== 'question' || player.hasAnswered || room.isPaused) return;
+        if (!room.options.includes(answer)) return;
+
+        player.currentAnswer = answer;
+        player.answeredAt = Date.now();
+        player.hasAnswered = true;
+
+        if (answeringPlayers(room).every(p => p.hasAnswered)) {
+            revealAnswer(roomCode);
+        } else {
+            broadcast(roomCode);
+        }
+    };
+
+    // 🤖 Each bot taps an answer a while into the question (the same question: a late tap for an old one is dropped)
+    const botsAnswer = (roomCode, room) => {
+        const question = room.questions[room.questionIndex];
+        const index = room.questionIndex;
+        Object.values(room.players).filter((p) => p.isBot).forEach((bot) => {
+            botLater(room, answerDelay(QUESTION_TIME), () => {
+                if (activeTCRooms[roomCode] !== room || room.gameState !== 'question' || room.questionIndex !== index) return;
+                takeAnswer(roomCode, bot, botAnswer(room.options, question.correct_answer, question.difficulty));
+            });
+        });
+    };
 
     // --- Put the next question on screen and start the clock ---
     const startQuestion = (roomCode) => {
@@ -209,6 +245,7 @@ export default function registerTriviaCastNamespace(TCNS) {
         setRoomTimer(room, () => revealAnswer(roomCode), QUESTION_TIME + 500);
 
         broadcast(roomCode);
+        botsAnswer(roomCode, room);
     };
 
     // --- Time's up (or everyone answered): score it and show the right answer ---
@@ -286,11 +323,12 @@ export default function registerTriviaCastNamespace(TCNS) {
         player.isConnected = false;
         console.log(`[Trivia Cast] ${player.name} left room ${roomCode}`);
 
-        // Nobody left at all: tidy the room away after 5 minutes
-        if (Object.values(room.players).every(p => !p.isConnected)) {
+        // Nobody left at all (bots don't count): tidy the room away after 5 minutes
+        if (nobodyLeft(room.players)) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Trivia Cast] Destroying abandoned room ${roomCode}`);
                 if (room.timerId) clearTimeout(room.timerId);
+                clearBotTimers(room);
                 delete activeTCRooms[roomCode];
             }, 5 * 60 * 1000);
         }
@@ -303,7 +341,7 @@ export default function registerTriviaCastNamespace(TCNS) {
 
         // The room leader left: hand the start button to the next player
         if (socketId === room.hostId) {
-            const next = answeringPlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+            const next = leaderCandidates(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
             if (next) {
                 room.hostId = next.id;
                 Object.values(room.players).forEach(p => { p.isPlayerHost = p.id === next.id; });
@@ -319,6 +357,7 @@ export default function registerTriviaCastNamespace(TCNS) {
         if (!room) return;
         if (room.timerId) clearTimeout(room.timerId);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
+        clearBotTimers(room);
 
         console.log(`[Trivia Cast] Room ${roomCode} closed: ${message}`);
         TCNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -333,8 +372,9 @@ export default function registerTriviaCastNamespace(TCNS) {
 
         if (room.timerId) clearTimeout(room.timerId);
         room.timerId = null;
+        clearBotTimers(room);
 
-        // Players who left during the last game don't come along
+        // Players who left during the last game don't come along (the bots do)
         Object.keys(room.players).forEach((id) => {
             const p = room.players[id];
             if (!p.isCaster && !p.isConnected) delete room.players[id];
@@ -352,7 +392,7 @@ export default function registerTriviaCastNamespace(TCNS) {
 
         // The first player still here leads again (they get the "Everyone's in!" button)
         const leader = Object.values(room.players)
-            .filter((p) => !p.isCaster)
+            .filter((p) => !p.isCaster && !p.isBot)
             .sort((a, b) => a.joinOrder - b.joinOrder)[0];
         if (leader) leader.isPlayerHost = true;
         room.hostId = leader ? leader.id : null;
@@ -484,7 +524,7 @@ export default function registerTriviaCastNamespace(TCNS) {
                 delete room.players[existingKey];
                 room.players[socket.id] = player;
             } else {
-                const isFirstPlayer = !Object.values(room.players).some(p => !p.isCaster && p.isConnected);
+                const isFirstPlayer = !Object.values(room.players).some(p => !p.isCaster && !p.isBot && p.isConnected);
                 room.players[socket.id] = {
                     playerId,
                     avatar: cleanAvatar,
@@ -632,20 +672,15 @@ export default function registerTriviaCastNamespace(TCNS) {
         // ---------- Event: A player taps an answer ----------
         socket.on('submit_answer', ({ roomCode, answer } = {}) => {
             const room = activeTCRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster) return;
-            if (room.gameState !== 'question' || player.hasAnswered || room.isPaused) return;
-            if (!room.options.includes(answer)) return;
+            takeAnswer(roomCode, room?.players[socket.id], answer);
+        });
 
-            player.currentAnswer = answer;
-            player.answeredAt = Date.now();
-            player.hasAnswered = true;
-
-            if (answeringPlayers(room).every(p => p.hasAnswered)) {
-                revealAnswer(roomCode);
-            } else {
-                broadcast(roomCode);
-            }
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeTCRooms,
+            canControl: (room, s) => s.id === room.hostId || !!room.players[s.id]?.isCaster,
+            fields: () => ({ score: 0, hasAnswered: false, currentAnswer: null, lastCorrect: null, lastPoints: 0 }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- Event: Leave / Disconnect ----------

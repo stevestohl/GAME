@@ -13,6 +13,7 @@ import { RoundCard, CardChip, cardWritingTip } from './ListCards.jsx';
 import '../../styles/lists.css';
 import { getMyAvatar } from '../../avatars.jsx';
 import TempleWaitingRoom from '../Menu/TempleWaitingRoom.jsx';
+import BotControls, { botsOf } from '../Menu/BotControls.jsx';
 import CouchCastScoreboard, { preloadBurglar } from '../CouchCast/CouchCastScoreboard.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 
@@ -246,6 +247,11 @@ export default function ListPlayer({ roomCode, playerName, mode }) {
                     >
                         {canStart ? "Everyone's in!" : 'Waiting for more players...'}
                     </Button>
+                    <BotControls
+                        bots={botsOf(room.players)}
+                        onAdd={() => socket.emit('add_bot', { roomCode })}
+                        onRemove={(botId) => socket.emit('remove_bot', { roomCode, botId })}
+                    />
                 </div>
             ) : (
                 <div className="p-3 border border-dashed rounded bg-light text-muted">
@@ -272,6 +278,8 @@ export default function ListPlayer({ roomCode, playerName, mode }) {
                     meId={me.id}
                     leaderId={leader?.id}
                     onStart={me.isPlayerHost ? () => socket.emit('startGame', { roomCode }) : undefined}
+                    onAddBot={me.isPlayerHost ? () => socket.emit('add_bot', { roomCode }) : undefined}
+                    onRemoveBot={me.isPlayerHost ? (botId) => socket.emit('remove_bot', { roomCode, botId }) : undefined}
                     canStart={canStart}
                     startLabel="Everyone's in!"
                     startDisabledLabel="Waiting for more players..."

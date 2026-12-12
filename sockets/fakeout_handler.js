@@ -23,8 +23,9 @@ import { startRoomJanitor } from "./roomJanitor.js";
 import {
     MIN_PLAYERS, MAX_PLAYERS, isRounds, isWriteTime, DEFAULT_ROUNDS, DEFAULT_WRITE_TIME, pickSeconds, hasFunnyPick,
     FUNNY_SECONDS, isTruth, isSameAnswer, cleanFake, buildOptions, ownOption, scoreRound, revealDuration, truthOutcome,
-    fillBlank, truthBeatMs,
+    fillBlank, truthBeatMs, voteSeconds, botFake, botPick, botFunny,
 } from "./fakeoutRules.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
 
 const activeFakeOutRooms = {};
 
@@ -49,6 +50,7 @@ const makeRoomCode = () => {
 
 const people = (room) => Object.values(room.players).filter((p) => !p.isCaster);
 const here = (room) => people(room).filter((p) => p.isConnected);
+const bots = (room) => people(room).filter((p) => p.isBot);
 const byJoinOrder = (a, b) => a.joinOrder - b.joinOrder;
 const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object || {}, key);
 // 😂 Done picking: the truth, then (when the round has one) the funniest fake, or "none of them"
@@ -67,6 +69,7 @@ const getSafeRoom = (room) => {
             name: p.name,
             avatar: p.avatar || null,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             joinOrder: p.joinOrder,
@@ -224,6 +227,78 @@ export default function registerFakeOutNamespace(FNS) {
         console.log(`[Fake Out] Room ${roomCode}: round ${room.round} of ${room.rounds}: "${question.q}" (${question.a}).`);
         broadcast(roomCode);
         schedule(roomCode, room, inState(room, 'write'), room.writeTime * SECOND, () => startVoting(roomCode));
+        botsWrite(roomCode, room);
+    };
+
+    // ✍️ A fake from a player (a phone, or a bot). Returns what the phone is told: { ok, text } or { ok: false, reason, message }
+    const takeFake = (roomCode, room, player, text) => {
+        const fake = cleanFake(text);
+        if (!fake) return { ok: false, reason: 'empty', message: 'Write something first!' };
+        // 🎯 They wrote the real answer: tell them (only them), and keep it out of the game
+        if (isTruth(fake, room.question)) {
+            console.log(`[Fake Out] Room ${roomCode}: ${player.name} wrote the real answer and was asked for a fake.`);
+            return { ok: false, reason: 'truth', message: "That's actually the real answer! Nice one, but you need to write a fake. Try another answer." };
+        }
+        const taken = Object.entries(room.fakes).some(([key, other]) => key !== player.key && isSameAnswer(fake, other));
+        if (taken) return { ok: false, reason: 'taken', message: 'Someone else already wrote that one. Try something different!' };
+        room.fakes[player.key] = fake;
+        if (!checkRoundDone(roomCode, room)) broadcast(roomCode);
+        return { ok: true, text: fake };
+    };
+
+    // 🤖 Each bot writes one of the question's house fakes, a while into the clock (always well before it runs out)
+    const botsWrite = (roomCode, room) => {
+        const round = room.round;
+        const writeMs = room.writeTime * SECOND;
+        bots(room).forEach((bot) => {
+            botLater(room, between(writeMs * 0.2, writeMs * 0.6), () => {
+                if (activeFakeOutRooms[roomCode] !== room || room.gameState !== 'write' || room.round !== round || room.fakes[bot.key]) return;
+                const others = Object.entries(room.fakes).filter(([key]) => key !== bot.key).map(([, text]) => text);
+                const fake = botFake(room.question, others);
+                if (fake) takeFake(roomCode, room, bot, fake);
+            });
+        });
+    };
+
+    // 🔎 A player's pick for the truth, then (when the round has one) the funniest fake (optionId null: none of them)
+    const takeVote = (roomCode, room, player, optionId) => {
+        if (room.votes[player.key]) return false;
+        const option = room.options.find((o) => o.id === optionId);
+        if (!option || ownOption(room.options, player.key)?.id === option.id) return false;
+        room.votes[player.key] = option.id;
+        sendYourVote(room, player);
+        checkRoundDone(roomCode, room);
+        broadcast(roomCode);
+        return true;
+    };
+    const takeFunny = (roomCode, room, player, optionId) => {
+        if (!room.funnyOn || !room.votes[player.key] || hasOwn(room.funny, player.key)) return false;
+        if (optionId !== null) {
+            const option = room.options.find((o) => o.id === optionId);
+            if (!option || ownOption(room.options, player.key)?.id === option.id) return false;
+        }
+        room.funny[player.key] = optionId;
+        sendYourVote(room, player);
+        checkRoundDone(roomCode, room);
+        broadcast(roomCode);
+        return true;
+    };
+
+    // 🤖 Each bot reads the answers for a moment, picks one, then (if the round has it) the funniest
+    const botsVote = (roomCode, room, seconds) => {
+        const round = room.round;
+        const stillVoting = () => activeFakeOutRooms[roomCode] === room && room.gameState === 'vote' && room.round === round;
+        const readMs = Math.min(voteSeconds(room.options.length), seconds) * SECOND;
+        bots(room).forEach((bot) => {
+            botLater(room, between(Math.min(4000, readMs * 0.3), readMs * 0.6), () => {
+                if (!stillVoting()) return;
+                takeVote(roomCode, room, bot, botPick(room.options, bot.key));
+                if (!room.funnyOn) return;
+                botLater(room, between(2000, 6000), () => {
+                    if (stillVoting()) takeFunny(roomCode, room, bot, botFunny(room.options, bot.key));
+                });
+            });
+        });
     };
 
     const everyoneWrote = (room) => {
@@ -255,6 +330,7 @@ export default function registerFakeOutNamespace(FNS) {
         broadcast(roomCode);
         people(room).forEach((p) => sendYourFake(room, p));
         schedule(roomCode, room, inState(room, 'vote'), seconds * SECOND, () => startReveal(roomCode));
+        botsVote(roomCode, room, seconds);
     };
 
     // 🎭 Who fell for what, and the truth
@@ -314,6 +390,7 @@ export default function registerFakeOutNamespace(FNS) {
 
     const newGame = (room) => {
         clearTimer(room);
+        clearBotTimers(room);
         room.lineSeed = Math.floor(Math.random() * 1000);
         room.round = 0;
         room.question = null;
@@ -337,7 +414,7 @@ export default function registerFakeOutNamespace(FNS) {
     };
 
     const handLeaderOn = (room) => {
-        const next = here(room).sort(byJoinOrder)[0];
+        const next = here(room).filter((p) => !p.isBot).sort(byJoinOrder)[0];
         room.hostId = next ? next.id : null;
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!next && p.id === next.id; });
     };
@@ -369,10 +446,11 @@ export default function registerFakeOutNamespace(FNS) {
         player.isConnected = false;
         console.log(`[Fake Out] ${player.name} left room ${roomCode}`);
 
-        if (Object.values(room.players).every((p) => !p.isConnected)) {
+        if (nobodyLeft(room.players)) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Fake Out] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearBotTimers(room);
                 delete activeFakeOutRooms[roomCode];
             }, 5 * 60 * 1000);
         }
@@ -391,6 +469,7 @@ export default function registerFakeOutNamespace(FNS) {
         const room = activeFakeOutRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Fake Out] Room ${roomCode} closed: ${message}`);
         FNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -545,7 +624,7 @@ export default function registerFakeOutNamespace(FNS) {
                 room.players[socket.id] = player;
                 if (!player.isCaster) handLeaderOn(room);
             } else {
-                const isFirstPlayer = !here(room).length;
+                const isFirstPlayer = !here(room).some((p) => !p.isBot);
                 player = {
                     playerId,
                     key: randomUUID().slice(0, 8),
@@ -618,20 +697,9 @@ export default function registerFakeOutNamespace(FNS) {
             const room = activeFakeOutRooms[roomCode];
             const player = playerIn(room, socket, 'write', round);
             if (!player) return;
-            const fake = cleanFake(text);
-            const reply = (result) => socket.emit('fake_result', { round: room.round, ...result });
-            if (!fake) return reply({ ok: false, reason: 'empty', message: 'Write something first!' });
-            // 🎯 They wrote the real answer: tell them (only them), and keep it out of the game
-            if (isTruth(fake, room.question)) {
-                console.log(`[Fake Out] Room ${roomCode}: ${player.name} wrote the real answer and was asked for a fake.`);
-                return reply({ ok: false, reason: 'truth', message: "That's actually the real answer! Nice one, but you need to write a fake. Try another answer." });
-            }
-            const taken = Object.entries(room.fakes).some(([key, other]) => key !== player.key && isSameAnswer(fake, other));
-            if (taken) return reply({ ok: false, reason: 'taken', message: 'Someone else already wrote that one. Try something different!' });
-            room.fakes[player.key] = fake;
-            reply({ ok: true, text: fake });
-            if (checkRoundDone(roomCode, room)) return;
-            broadcast(roomCode);
+            const thisRound = room.round;
+            const result = takeFake(roomCode, room, player, text);
+            socket.emit('fake_result', { round: thisRound, ...result });
         });
 
         // ---------- Taking a fake back to change it (before everyone's in) ----------
@@ -647,28 +715,23 @@ export default function registerFakeOutNamespace(FNS) {
         socket.on('submit_vote', ({ roomCode, round, optionId } = {}) => {
             const room = activeFakeOutRooms[roomCode];
             const player = playerIn(room, socket, 'vote', round);
-            if (!player || room.votes[player.key]) return;
-            const option = room.options.find((o) => o.id === optionId);
-            if (!option || ownOption(room.options, player.key)?.id === option.id) return;
-            room.votes[player.key] = option.id;
-            sendYourVote(room, player);
-            checkRoundDone(roomCode, room);
-            broadcast(roomCode);
+            if (player) takeVote(roomCode, room, player, optionId);
         });
 
         // ---------- 😂 Then the one that made them laugh (optionId null: none of them did) ----------
         socket.on('submit_funny', ({ roomCode, round, optionId = null } = {}) => {
             const room = activeFakeOutRooms[roomCode];
             const player = playerIn(room, socket, 'vote', round);
-            if (!player || !room.funnyOn || !room.votes[player.key] || hasOwn(room.funny, player.key)) return;
-            if (optionId !== null) {
-                const option = room.options.find((o) => o.id === optionId);
-                if (!option || ownOption(room.options, player.key)?.id === option.id) return;
-            }
-            room.funny[player.key] = optionId;
-            sendYourVote(room, player);
-            checkRoundDone(roomCode, room);
-            broadcast(roomCode);
+            if (player) takeFunny(roomCode, room, player, optionId);
+        });
+
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeFakeOutRooms,
+            canControl,
+            maxPlayers: () => MAX_PLAYERS,
+            fields: () => ({ score: 0, roundPoints: 0, fooled: 0, found: 0, laughs: 0 }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- The leader (or the TV) moves on from the reveal ----------

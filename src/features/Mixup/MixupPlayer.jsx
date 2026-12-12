@@ -16,6 +16,7 @@ import '../../styles/mixup.css';
 import { getMyAvatar } from '../../avatars.jsx';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
@@ -156,6 +157,9 @@ export default function MixupPlayer({ roomCode, playerName }) {
             return (
                 <LobbyGameCard
                     isLeader={isLeader}
+                    bots={botsOf(room.players)}
+                    onAddBot={() => socket.emit('add_bot', { roomCode })}
+                    onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
                     onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
                     canStart={players.length >= room.minPlayers}
                     startDisabledLabel={`Need ${room.minPlayers} players (${players.length} so far)`}

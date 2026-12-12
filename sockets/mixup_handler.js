@@ -28,6 +28,9 @@ import { findGame } from "../db/gameCatalog.js";
 import { pickMemes, pickPictionaryPrompts, markMemeUsed, markPromptUsed } from "../db/drawMixup.js";
 import { normalizeItem, isSameItem, compareLists, getCard } from "./listMatching.js";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
+import { botCaption, botMemeVote, botGuessPlan } from "./mixupBot.js";
+import { botAnswer, answerDelay } from "./triviaBot.js";
 
 const activeMixupRooms = {};
 
@@ -175,6 +178,7 @@ const getSafeRoom = (room) => {
             score: p.score,
             seat: p.joinOrder,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             joinOrder: p.joinOrder,
@@ -332,12 +336,14 @@ export default function registerMixupNamespace(MNS) {
 
     const activePlayers = (room) => Object.values(room.players).filter((p) => !p.isCaster && p.isConnected);
     const playerCount = (room) => activePlayers(room).length;
+    const activePeople = (room) => activePlayers(room).filter((p) => !p.isBot);   // the leader, the artists and the judges
+    const roomBots = (room) => activePlayers(room).filter((p) => p.isBot);
 
     // Each phone's private bits: its own caption id while voting, and the word if it's drawing
     const sendPrivateState = (socket, room) => {
         const player = room.players[socket.id];
         const round = room.round;
-        if (!player || player.isCaster || !round) return;
+        if (!player || player.isCaster || player.isBot || !round) return;
         socket.emit('my_state', {
             caption: player.caption || '',
             myCaptionId: round.type === 'meme' ? (round.captions || []).find((c) => c.playerId === player.id)?.id || null : null,
@@ -391,9 +397,9 @@ export default function registerMixupNamespace(MNS) {
             p.triviaCorrect = false;
         });
 
-        // Pictionary: the next player in turn draws (everyone gets a go)
+        // Pictionary: the next player in turn draws (every person gets a go: bots don't draw)
         if (room.round.type === 'draw') {
-            const order = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder);
+            const order = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder);
             const drawer = order[room.drawCount % Math.max(1, order.length)];
             room.drawCount += 1;
             room.round.drawerId = drawer?.id || null;
@@ -406,7 +412,7 @@ export default function registerMixupNamespace(MNS) {
 
         // Threefold: a judge for the matches, picking up the turns where Pictionary left off, so the jobs go round everyone
         if (room.round.type === 'match') {
-            const order = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder);
+            const order = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder);
             const judge = order[(room.drawCount + room.judgeCount) % Math.max(1, order.length)];
             room.judgeCount += 1;
             room.round.judgeId = judge?.id || null;
@@ -456,6 +462,103 @@ export default function registerMixupNamespace(MNS) {
 
         // The drawer's phone gets the word privately
         if (round.type === 'draw' && round.drawerId) MNS.to(round.drawerId).emit('my_state', { drawWord: round.prompt.text });
+        botsPlay(roomCode, room);
+    };
+
+    // ===================== 🤖 BOTS =====================
+    // A bot's move, if the game is still at that part of that round
+    const botStep = (roomCode, room, state, ms, move) => {
+        const round = room.round;
+        botLater(room, ms, () => {
+            if (activeMixupRooms[roomCode] !== room || room.gameState !== state || room.round !== round) return;
+            move();
+        });
+    };
+
+    // The round has started: each bot writes its caption, answers the question, or guesses at the drawing
+    const botsPlay = (roomCode, room) => {
+        const round = room.round;
+        roomBots(room).forEach((bot) => {
+            if (round.type === 'meme') {
+                botStep(roomCode, room, 'meme_write', between(MEME_WRITE_TIME * 0.25, MEME_WRITE_TIME * 0.65), () => {
+                    const taken = Object.values(room.players).map((p) => p.caption).filter(Boolean);
+                    takeCaption(roomCode, room, bot, botCaption(round.meme, taken) || 'I have no words');
+                });
+            } else if (round.type === 'trivia') {
+                botStep(roomCode, room, 'trivia_question', answerDelay(TRIVIA_QUESTION_TIME), () => {
+                    takeTrivia(roomCode, room, bot, botAnswer(round.options, round.correctAnswer, round.question?.difficulty));
+                });
+            } else if (round.type === 'draw' && round.drawerId) {
+                // A few wrong guesses, and now and then the right word late on (only if there's a drawing to go on)
+                botGuessPlan(round.prompt.text, DRAW_TIME, (text) => isRightGuess(text, round.prompt)).forEach((guess) => {
+                    botStep(roomCode, room, 'draw', guess.at, () => {
+                        const hasDrawing = (round.pointCount || 0) >= 30;
+                        if (guess.right && !hasDrawing) return;
+                        takeGuess(roomCode, room, bot, guess.right ? round.prompt.text : guess.text);
+                    });
+                });
+            }
+        });
+    };
+
+    // Voting on the captions: each bot picks someone else's
+    const botsVote = (roomCode, room) => {
+        roomBots(room).forEach((bot) => {
+            botStep(roomCode, room, 'meme_vote', between(MEME_VOTE_TIME * 0.2, MEME_VOTE_TIME * 0.55), () => {
+                const pick = botMemeVote(room.round.captions, bot.id);
+                if (pick) takeVote(roomCode, room, bot, pick);
+            });
+        });
+    };
+
+    // ===================== MOVES (a phone's or a bot's) =====================
+    const takeCaption = (roomCode, room, player, caption) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'meme_write') return;
+        const text = String(caption || '').replace(/\s+/g, ' ').trim().slice(0, MAX_CAPTION);
+        if (!text) return;
+        player.caption = text;
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+    };
+
+    /** A vote (never for your own caption) */
+    const takeVote = (roomCode, room, player, captionId) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'meme_vote' || player.hasVoted) return;
+        const caption = room.round.captions.find((c) => c.id === captionId);
+        if (!caption || caption.playerId === player.id) return;
+        player.vote = caption.id;
+        player.hasVoted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+    };
+
+    /** A guess at the drawing: true if it was right (the first right one ends the round), false if not, null if it didn't count */
+    const takeGuess = (roomCode, room, player, guess) => {
+        const round = room?.round;
+        if (!room || !player || player.isCaster || room.gameState !== 'draw' || round.drawerId === player.id) return null;
+        const text = String(guess || '').replace(/\s+/g, ' ').trim().slice(0, MAX_GUESS);
+        if (!text) return null;
+
+        if (isRightGuess(text, round.prompt)) {
+            endDrawing(roomCode, player.id);
+            return true;
+        }
+        // Wrong guesses show up on the TV (it's half the fun)
+        round.guesses.push({ name: player.name, text });
+        if (round.guesses.length > 30) round.guesses.shift();
+        broadcast(roomCode);
+        return false;
+    };
+
+    /** Quiz It: one tap, one answer (no changing it) */
+    const takeTrivia = (roomCode, room, player, answer) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'trivia_question' || player.hasSubmitted) return;
+        if (typeof answer !== 'string' || !(room.round.options || []).includes(answer)) return;
+        player.triviaAnswer = answer;
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
     };
 
     // ===================== MEMES =====================
@@ -489,6 +592,7 @@ export default function registerMixupNamespace(MNS) {
         schedule(roomCode, room, 'meme_vote', MEME_VOTE_TIME + GRACE, () => showMemeResults(roomCode));
         broadcast(roomCode);
         MNS.in(roomCode).fetchSockets().then((sockets) => sockets.forEach((s) => sendPrivateState(s, room)));
+        botsVote(roomCode, room);
     };
 
     const showMemeResults = (roomCode) => {
@@ -576,7 +680,7 @@ export default function registerMixupNamespace(MNS) {
     const pickJudge = (room) => {
         const chosen = room.players[room.round.judgeId];
         if (chosen && !chosen.isCaster && chosen.isConnected) return chosen;
-        const here = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder);
+        const here = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder);
         return (chosen && here.find((p) => p.joinOrder > chosen.joinOrder)) || here[0] || null;
     };
 
@@ -710,18 +814,19 @@ export default function registerMixupNamespace(MNS) {
         player.isConnected = false;
         console.log(`[Mix Up] ${player.name} left room ${roomCode}`);
 
-        // Nobody left at all: tidy the room away after 5 minutes
-        if (Object.values(room.players).every((p) => !p.isConnected)) {
+        // Nobody left at all (bots don't count): tidy the room away after 5 minutes
+        if (nobodyLeft(room.players)) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Mix Up] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearBotTimers(room);
                 delete activeMixupRooms[roomCode];
             }, 5 * 60 * 1000);
         }
 
         // The room leader left: hand the start button to the next player
         if (socketId === room.hostId) {
-            const next = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+            const next = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
             if (next) {
                 room.hostId = next.id;
                 Object.values(room.players).forEach((p) => { p.isPlayerHost = p.id === next.id; });
@@ -749,6 +854,7 @@ export default function registerMixupNamespace(MNS) {
         const room = activeMixupRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
         console.log(`[Mix Up] Room ${roomCode} closed: ${message}`);
         MNS.to(roomCode).emit('room_closed', { roomCode, message });
@@ -761,6 +867,7 @@ export default function registerMixupNamespace(MNS) {
         const room = activeMixupRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
 
         Object.keys(room.players).forEach((id) => {
             const p = room.players[id];
@@ -778,7 +885,7 @@ export default function registerMixupNamespace(MNS) {
             p.triviaCorrect = false;
             p.lastCorrect = false;
         });
-        const leader = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+        const leader = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!leader && p.id === leader.id; });
         room.hostId = leader ? leader.id : null;
 
@@ -958,7 +1065,7 @@ export default function registerMixupNamespace(MNS) {
                 delete room.players[existingKey];
                 room.players[socket.id] = player;
             } else {
-                const isFirstPlayer = !Object.values(room.players).some((p) => !p.isCaster && p.isConnected);
+                const isFirstPlayer = !Object.values(room.players).some((p) => !p.isCaster && !p.isBot && p.isConnected);
                 player = {
                     playerId,
                     avatar: cleanAvatar,
@@ -1021,27 +1128,13 @@ export default function registerMixupNamespace(MNS) {
         // ---------- Memes: a caption ----------
         socket.on('submit_caption', ({ roomCode, caption } = {}) => {
             const room = activeMixupRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'meme_write') return;
-            const text = String(caption || '').replace(/\s+/g, ' ').trim().slice(0, MAX_CAPTION);
-            if (!text) return;
-            player.caption = text;
-            player.hasSubmitted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            takeCaption(roomCode, room, room?.players[socket.id], caption);
         });
 
         // ---------- Memes: a vote (never for your own caption) ----------
         socket.on('submit_vote', ({ roomCode, captionId } = {}) => {
             const room = activeMixupRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'meme_vote' || player.hasVoted) return;
-            const caption = room.round.captions.find((c) => c.id === captionId);
-            if (!caption || caption.playerId === socket.id) return;
-            player.vote = caption.id;
-            player.hasVoted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            takeVote(roomCode, room, room?.players[socket.id], captionId);
         });
 
         // ---------- Pictionary: the drawer's pen (streamed in small batches) ----------
@@ -1125,33 +1218,25 @@ export default function registerMixupNamespace(MNS) {
         // ---------- Pictionary: a guess (the first right one ends the round) ----------
         socket.on('submit_guess', ({ roomCode, guess } = {}) => {
             const room = activeMixupRooms[roomCode];
-            const player = room?.players[socket.id];
-            const round = room?.round;
-            if (!room || !player || player.isCaster || room.gameState !== 'draw' || round.drawerId === socket.id) return;
-            const text = String(guess || '').replace(/\s+/g, ' ').trim().slice(0, MAX_GUESS);
-            if (!text) return;
-
-            if (isRightGuess(text, round.prompt)) {
-                socket.emit('guess_result', { correct: true });
-                return endDrawing(roomCode, socket.id);
-            }
-            // Wrong guesses show up on the TV (it's half the fun)
-            round.guesses.push({ name: player.name, text });
-            if (round.guesses.length > 30) round.guesses.shift();
-            socket.emit('guess_result', { correct: false });
-            broadcast(roomCode);
+            const result = takeGuess(roomCode, room, room?.players[socket.id], guess);
+            if (result !== null) socket.emit('guess_result', { correct: result });
         });
 
         // ---------- ❓ Quiz It: one tap, one answer (no changing it) ----------
         socket.on('submit_trivia', ({ roomCode, answer } = {}) => {
             const room = activeMixupRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'trivia_question' || player.hasSubmitted) return;
-            if (typeof answer !== 'string' || !(room.round.options || []).includes(answer)) return;
-            player.triviaAnswer = answer;
-            player.hasSubmitted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            takeTrivia(roomCode, room, room?.players[socket.id], answer);
+        });
+
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeMixupRooms,
+            canControl,
+            fields: () => ({
+                score: 0, roundPoints: 0, caption: '', hasSubmitted: false, vote: null, hasVoted: false,
+                matchList: [], triviaAnswer: null, triviaCorrect: false,
+            }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- Threefold: answers, saved as they're typed, then locked in ----------

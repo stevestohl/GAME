@@ -14,6 +14,7 @@ import { CouchCastPausedOverlay } from '../CouchCast/CouchCastCasterControls.jsx
 import { RollIcon, PauseIcon, PlayIcon, AgainIcon, HomeIcon, TrophyIcon } from './DiceCastIcons.jsx';
 import { playDiceRattle, playFullCastFanfare } from './diceSound.js';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 import {
     useCountdown, clockText, turnClockLabel, boxName, plural, placeText, turnPlayerOf, scoredLine, autoLine,
     ROUNDS, ROLLS_PER_TURN, TOP_BONUS, TOP_BONUS_AT,
@@ -171,6 +172,9 @@ export default function DiceCastPlayer({ roomCode, playerName }) {
                         meId={socket.id}
                         leaderId={room.hostId}
                         onStart={isLeader ? start : undefined}
+                        onAddBot={isLeader ? () => socket.emit('add_bot', { roomCode }) : undefined}
+                        onRemoveBot={isLeader ? (botId) => socket.emit('remove_bot', { roomCode, botId }) : undefined}
+                        canAddBot={people.length < (room.maxPlayers || Infinity)}
                         startLabel={people.length > 1 ? `Start (${people.length} players)` : 'Start (just me for now)'}
                         status={isLeader ? `${settings}. Start when everyone's in.` : `Waiting for ${leaderName} to start...`}
                     />
@@ -181,6 +185,10 @@ export default function DiceCastPlayer({ roomCode, playerName }) {
         return (
             <LobbyGameCard
                 isLeader={isLeader}
+                bots={botsOf(room.players)}
+                onAddBot={() => socket.emit('add_bot', { roomCode })}
+                onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
+                canAddBot={people.length < (room.maxPlayers || Infinity)}
                 onStart={start}
                 waitingFor={leaderName}
                 game={<Copycat socket={socket} roomCode={roomCode} room={room} />}

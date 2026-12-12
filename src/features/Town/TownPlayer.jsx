@@ -14,6 +14,7 @@ import {
 import '../../styles/town.css';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 
 /**
  * 📱 Temple Town on a player's phone: bid on lots, build, and pick where to go out.
@@ -125,6 +126,9 @@ export default function TownPlayer({ roomCode, playerName }) {
             return (
                 <LobbyGameCard
                     isLeader={isLeader}
+                    bots={botsOf(room.players)}
+                    onAddBot={() => socket.emit('add_bot', { roomCode })}
+                    onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
                     onStart={() => { setError(''); socket.emit('startGame', { roomCode }); }}
                     canStart={here.length >= room.minPlayers}
                     startDisabledLabel={`Need ${room.minPlayers} players (${here.length} so far)`}

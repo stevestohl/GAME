@@ -23,6 +23,7 @@ import AvatarAttack from '../TriviaCast/AvatarAttack.jsx';
 import CouchCastCredits, { crewThemeFor } from './CouchCastCredits.jsx';
 import CouchCastRoundIntro from './CouchCastRoundIntro.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
+import { botsOf } from '../Menu/BotControls.jsx';
 
 // 🏆 Every phone shows this round's winning card, but not before the TV's drum roll is over
 function PhoneWinner({ roundResults, prompt, myId }) {
@@ -307,6 +308,9 @@ useEffect(() => {
                 return (
                     <LobbyGameCard
                         isLeader={isHost}
+                        bots={botsOf(roomData.players)}
+                        onAddBot={() => socket.emit('add_bot', { roomCode })}
+                        onRemoveBot={(botId) => socket.emit('remove_bot', { roomCode, botId })}
                         onStart={handleStartGame}
                         waitingFor={hostName}
                         game={roomData.players && <AvatarAttack socket={socket} roomCode={roomCode} room={roomData} />}

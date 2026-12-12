@@ -3,6 +3,7 @@ import { Card, Button, Spinner } from 'react-bootstrap';
 import { QRCodeSVG } from 'qrcode.react';
 import { Avatar } from '../../avatars.jsx';
 import { JOIN_ADDRESS } from '../../joinAddress.js';
+import { AddBotButton, BotTag, botsOf } from './BotControls.jsx';
 
 /**
  * 🏛️ The waiting room for the games played on just phones (Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic, Fake Out and Tic-Tac-Toe, no TV):
@@ -11,14 +12,15 @@ import { JOIN_ADDRESS } from '../../joinAddress.js';
  *
  *   game:      which picture ('trivia', 'prompt2', 'listopia', 'tictactoe', 'wordweave', 'dicecast', 'hotmic', 'fakeout')
  *   players:   [{ id, name, avatar }]; `meId` marks yours
- *   onStart:   the leader's button (leave it out for no button: Tic-Tac-Toe starts by itself)
+ *   onStart:   the leader's button (leave it out for no button; Tic-Tac-Toe's is "Play the computer")
  *   startLabel, startDisabledLabel: its words, ready and not ready; `canStart` says which
  *   status:    the line for everyone else ("Waiting for Ann to start the game...")
  *   children:  anything a game adds under the players (Hot Mic: the two teams)
+ *   🤖 onAddBot, onRemoveBot(botId), canAddBot: the leader's computer players (bots show in the players with a "bot" tag)
  *
  * 📢 data-gt-ad-spot="lobby": the iPhone app's ads test build may show a banner under the page here (see LobbyGameCard.jsx)
  */
-export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status, children }) {
+export default function TempleWaitingRoom({ game, title, roomCode, players = [], meId, onStart, canStart = true, startLabel = 'Start Game', startDisabledLabel, status, children, onAddBot, onRemoveBot, canAddBot = true }) {
     const [copied, setCopied] = useState(false);
     const joinUrl = `${window.location.origin}/join?room=${roomCode || ''}`;
     const Picture = PICTURES[game];
@@ -68,9 +70,14 @@ export default function TempleWaitingRoom({ game, title, roomCode, players = [],
                                 <div key={p.id} className={`tw-player ${p.id === meId ? 'is-me' : ''}`}>
                                     <Avatar id={p.avatar} name={p.name} size={30} />
                                     <span className="tw-player-name">{p.name}{p.id === meId ? ' (you)' : ''}</span>
+                                    {p.isBot && <BotTag />}
+                                    {p.isBot && onRemoveBot && (
+                                        <button type="button" className="gt-bot-remove" onClick={() => onRemoveBot(p.id)} aria-label={`Remove ${p.name}`}>✕</button>
+                                    )}
                                 </div>
                             ))}
                         </div>
+                        {onAddBot && <div className="text-start"><AddBotButton bots={botsOf(players)} onAdd={onAddBot} canAdd={canAddBot} /></div>}
 
                         {children}
 

@@ -22,6 +22,8 @@ import { normalizeExpansion, normalizeRounds } from "../db/drawCards.js";
 import { drawListCategories } from "../db/listCategories.js";
 import { compareLists, resolveVotes, drawCardTypes, getCard } from "./listMatching.js";
 import { startRoomJanitor } from "./roomJanitor.js";
+import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
+import { botList, botBallot } from "./listBot.js";
 
 const activeListRooms = {};
 
@@ -62,6 +64,7 @@ const getSafeRoom = (room) => {
             score: p.score,
             seat: p.joinOrder,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             joinOrder: p.joinOrder,
@@ -137,6 +140,67 @@ export default function registerListsNamespace(LNS) {
     };
 
     const activePlayers = (room) => Object.values(room.players).filter(p => !p.isCaster && p.isConnected);
+    const activePeople = (room) => activePlayers(room).filter(p => !p.isBot);   // the room leader is one of these
+    const roomBots = (room) => activePlayers(room).filter(p => p.isBot);
+
+    // --- A player's list: as it's typed, then locked in ("I'm done"). A phone's or a bot's. ---
+    const takeList = (roomCode, room, player, items, done) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'writing' || player.hasSubmitted) return;
+        const before = (player.list || []).filter(Boolean).length;
+        player.list = cleanList(items, getCard(room.card).listSize);
+        if (!done) {
+            // Only bother the other screens when the answer count changes
+            if (player.list.filter(Boolean).length !== before) broadcast(roomCode);
+            return;
+        }
+        player.hasSubmitted = true;
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+    };
+
+    // --- A player's votes: the answers they say DON'T count ---
+    const takeBallot = (roomCode, room, player, ballot) => {
+        if (!room || !player || player.isCaster || room.gameState !== 'voting' || player.hasVoted) return;
+        if (!room.voterSeats.includes(player.joinOrder)) return;
+
+        // Only answers up for a vote that aren't the voter's own can be voted down
+        const allowed = new Set();
+        room.board.forEach((entry) => entry.items.forEach((item) => {
+            if (item.voteKey && !(item.voteSeats || []).includes(player.joinOrder)) allowed.add(item.voteKey);
+        }));
+        player.ballot = Array.isArray(ballot) ? [...new Set(ballot)].filter(id => allowed.has(id)) : [];
+        player.hasVoted = true;
+
+        broadcast(roomCode);
+        checkEveryoneDone(roomCode);
+    };
+
+    // 🤖 Bots write their lists a few answers at a time (the TV counts them going up), and lock in before time's up
+    const botsWrite = (roomCode, room, writingTime) => {
+        const round = room.currentRound;
+        const still = () => activeListRooms[roomCode] === room && room.gameState === 'writing' && room.currentRound === round;
+        roomBots(room).forEach((bot) => {
+            const list = botList(room.category, room.card);
+            const doneAt = between(writingTime * 0.4, writingTime * 0.75);
+            const steps = Math.max(1, Math.min(4, list.length));
+            for (let i = 1; i <= steps; i++) {
+                const at = i === steps ? doneAt : Math.round((doneAt * i) / (steps + 1));
+                const items = list.slice(0, Math.ceil((list.length * i) / steps));
+                botLater(room, at, () => { if (still()) takeList(roomCode, room, bot, items, i === steps); });
+            }
+        });
+    };
+
+    // 🤖 ...and vote a little way into the vote (letting nearly everything count)
+    const botsVote = (roomCode, room) => {
+        const round = room.currentRound;
+        roomBots(room).filter((bot) => room.voterSeats.includes(bot.joinOrder)).forEach((bot) => {
+            botLater(room, between(VOTING_TIME * 0.15, VOTING_TIME * 0.45), () => {
+                if (activeListRooms[roomCode] !== room || room.gameState !== 'voting' || room.currentRound !== round) return;
+                takeBallot(roomCode, room, bot, botBallot(room.board, bot.joinOrder));
+            });
+        });
+    };
 
     // --- A new round: reveal the card, then the category and the clock ---
     const startRound = (roomCode) => {
@@ -174,6 +238,7 @@ export default function registerListsNamespace(LNS) {
 
         LNS.to(roomCode).emit('round_started', { round: room.currentRound });
         broadcast(roomCode);
+        botsWrite(roomCode, room, writingTime);
     };
 
     // --- Pencils down: compare the lists and cross out the matches ---
@@ -220,6 +285,7 @@ export default function registerListsNamespace(LNS) {
         room.endTime = Date.now() + VOTING_TIME;
         schedule(roomCode, room, 'voting', VOTING_TIME + GRACE, () => showResults(roomCode));
         broadcast(roomCode);
+        botsVote(roomCode, room);
     };
 
     // --- Count the votes and hand out the points ---
@@ -290,18 +356,19 @@ export default function registerListsNamespace(LNS) {
         player.isConnected = false;
         console.log(`[Lists] ${player.name} left room ${roomCode}`);
 
-        // Nobody left at all: tidy the room away after 5 minutes
-        if (Object.values(room.players).every(p => !p.isConnected)) {
+        // Nobody left at all (bots don't count): tidy the room away after 5 minutes
+        if (nobodyLeft(room.players)) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Lists] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
+                clearBotTimers(room);
                 delete activeListRooms[roomCode];
             }, 5 * 60 * 1000);
         }
 
         // The room leader left: hand the start button to the next player
         if (socketId === room.hostId) {
-            const next = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+            const next = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
             if (next) {
                 room.hostId = next.id;
                 Object.values(room.players).forEach(p => { p.isPlayerHost = p.id === next.id; });
@@ -317,6 +384,7 @@ export default function registerListsNamespace(LNS) {
         const room = activeListRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
         if (room.destroyTimer) clearTimeout(room.destroyTimer);
 
         console.log(`[Lists] Room ${roomCode} closed: ${message}`);
@@ -330,8 +398,9 @@ export default function registerListsNamespace(LNS) {
         const room = activeListRooms[roomCode];
         if (!room) return;
         clearTimer(room);
+        clearBotTimers(room);
 
-        // Players who left during the last game don't come along
+        // Players who left during the last game don't come along (the bots do)
         Object.keys(room.players).forEach((id) => {
             const p = room.players[id];
             if (!p.isCaster && !p.isConnected) delete room.players[id];
@@ -347,7 +416,7 @@ export default function registerListsNamespace(LNS) {
         });
 
         // The first player still here leads again (they get the start button)
-        const leader = activePlayers(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
+        const leader = activePeople(room).sort((a, b) => a.joinOrder - b.joinOrder)[0];
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!leader && p.id === leader.id; });
         room.hostId = leader ? leader.id : null;
 
@@ -481,7 +550,7 @@ export default function registerListsNamespace(LNS) {
                 delete room.players[existingKey];
                 room.players[socket.id] = player;
             } else {
-                const isFirstPlayer = !Object.values(room.players).some(p => !p.isCaster && p.isConnected);
+                const isFirstPlayer = !Object.values(room.players).some(p => !p.isCaster && !p.isBot && p.isConnected);
                 player = {
                     playerId,
                     avatar: cleanAvatar,
@@ -569,44 +638,27 @@ export default function registerListsNamespace(LNS) {
         // ---------- Event: A phone sends its list as it's typed (so time-up never loses answers) ----------
         socket.on('update_list', ({ roomCode, items } = {}) => {
             const room = activeListRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'writing' || player.hasSubmitted) return;
-
-            const before = (player.list || []).filter(Boolean).length;
-            player.list = cleanList(items, getCard(room.card).listSize);
-            // Only bother the other screens when the answer count changes
-            if (player.list.filter(Boolean).length !== before) broadcast(roomCode);
+            takeList(roomCode, room, room?.players[socket.id], items, false);
         });
 
         // ---------- Event: "I'm done" — lock the list in ----------
         socket.on('submit_list', ({ roomCode, items } = {}) => {
             const room = activeListRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'writing' || player.hasSubmitted) return;
-
-            player.list = cleanList(items, getCard(room.card).listSize);
-            player.hasSubmitted = true;
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+            takeList(roomCode, room, room?.players[socket.id], items, true);
         });
 
         // ---------- Event: A player's votes: the answers they say DON'T count ----------
         socket.on('submit_votes', ({ roomCode, ballot } = {}) => {
             const room = activeListRooms[roomCode];
-            const player = room?.players[socket.id];
-            if (!room || !player || player.isCaster || room.gameState !== 'voting' || player.hasVoted) return;
-            if (!room.voterSeats.includes(player.joinOrder)) return;
+            takeBallot(roomCode, room, room?.players[socket.id], ballot);
+        });
 
-            // Only answers up for a vote that aren't the voter's own can be voted down
-            const allowed = new Set();
-            room.board.forEach((entry) => entry.items.forEach((item) => {
-                if (item.voteKey && !(item.voteSeats || []).includes(player.joinOrder)) allowed.add(item.voteKey);
-            }));
-            player.ballot = Array.isArray(ballot) ? [...new Set(ballot)].filter(id => allowed.has(id)) : [];
-            player.hasVoted = true;
-
-            broadcast(roomCode);
-            checkEveryoneDone(roomCode);
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeListRooms,
+            canControl,
+            fields: () => ({ score: 0, list: [], hasSubmitted: false, ballot: [], hasVoted: false, roundPoints: 0 }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- Event: Leave / Disconnect ----------

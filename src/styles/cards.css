@@ -4244,3 +4244,14 @@ html.cast-screen {
 [data-gt-theme="jeffinitely"] .cc-round-intro-phone .cc-round-intro-title { color: #b5179e; font-style: italic; }
 [data-gt-theme="jeffinitely"] .cc-scores-points { color: #7b3fd1; }
 [data-gt-theme="jeffinitely"] .cc-mascot-cassette { filter: drop-shadow(0 0 8px rgba(255, 79, 216, 0.6)); }
+
+/* 🤖 Bots in the lobby (src/features/Menu/BotControls.jsx): the leader's Add a bot button, a bot's tag and its ✕ */
+.gt-bots { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.35rem; margin-top: 0.75rem; }
+.gt-bot-chip { display: inline-flex; align-items: center; gap: 0.3rem; max-width: 100%; padding: 2px 4px 2px 3px; border-radius: 999px; background: #eef1fb; font-size: 0.85rem; font-weight: 700; color: #14246a; }
+.gt-bot-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gt-bot-remove { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 999px; font-size: 0.72rem; font-weight: 900; line-height: 1; color: #5a6690; background: rgba(58, 83, 196, 0.12); }
+.gt-bot-remove:hover, .gt-bot-remove:focus-visible { color: #fff; background: #e5484d; }
+.gt-bot-add { margin-top: 0.6rem; padding: 0.3rem 0.9rem; border: 2px dashed #93a7f0; border-radius: 999px; font-size: 0.85rem; font-weight: 800; color: #22348f; background: #fff; }
+.gt-bots .gt-bot-add { margin-top: 0; }
+.gt-bot-add:disabled { opacity: 0.55; }
+.gt-bot-tag { padding: 0 0.4rem; border-radius: 999px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: #7b8bd6; }

@@ -13,6 +13,8 @@ export default function TriviaWaitingRoom({ roomCode, role, players = [], socket
             meId={socketId}
             leaderId={players[0]?.id}
             onStart={isHost ? () => socket.emit('startGame', { roomCode }) : undefined}
+            onAddBot={isHost ? () => socket.emit('add_bot', { roomCode }) : undefined}
+            onRemoveBot={isHost ? (botId) => socket.emit('remove_bot', { roomCode, botId }) : undefined}
             status={isHost ? null : 'Waiting for the host to start the game...'}
         />
     );

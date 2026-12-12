@@ -16,8 +16,9 @@ import { guardCreateRoom } from '../db/gameVisibility.js';
 import { randomUUID } from "crypto";
 import { startRoomJanitor } from "./roomJanitor.js";
 import {
-    DICE, ROLLS_PER_TURN, ROUNDS, isBox, scoreBox, optionsFor, cardTotals, rollDice, autoBox, isFullCast,
+    DICE, ROLLS_PER_TURN, ROUNDS, isBox, scoreBox, optionsFor, cardTotals, rollDice, autoBox, isFullCast, botHolds, botBox,
 } from "./dicecastRules.js";
+import { handleBotLobby, nobodyLeft, between } from "./bots.js";
 
 const activeDiceCastRooms = {};
 
@@ -39,6 +40,11 @@ const SCORED_TIME = 2600;          // the filled box shows on every screen, then
 const ROLL_SETTLE = 1600;          // an away player's roll tumbles before their box is filled
 const AWAY_WAIT = 20 * SECOND;     // the player whose turn it is has dropped out: wait this long for them
 const AWAY_WAIT_AGAIN = 5 * SECOND;   // ...and only this long once they've already missed a turn
+// 🤖 A bot's turn: a moment before it rolls, a look at the dice once they've landed, and a moment on the box it picks
+const BOT_START = [1200, 2000];
+const BOT_LOOK = [700, 1300];
+const BOT_HOLD = [700, 1200];
+const BOT_EYE = [900, 1500];
 
 const makeRoomCode = () => {
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -52,6 +58,7 @@ const makeRoomCode = () => {
 
 const people = (room) => Object.values(room.players).filter((p) => !p.isCaster);
 const here = (room) => people(room).filter((p) => p.isConnected);
+const herePeople = (room) => here(room).filter((p) => !p.isBot);   // the room leader is always one of these
 const byJoinOrder = (a, b) => a.joinOrder - b.joinOrder;
 const byKey = (room, key) => people(room).find((p) => p.key === key) || null;
 // In the game: on the turn order and hasn't left for good
@@ -78,6 +85,7 @@ const getSafeRoom = (room) => {
             name: p.name,
             avatar: p.avatar || null,
             isCaster: p.isCaster,
+            isBot: !!p.isBot,
             isPlayerHost: p.isPlayerHost,
             isConnected: p.isConnected,
             hasLeft: !!p.hasLeft,
@@ -216,6 +224,12 @@ export default function registerDiceCastNamespace(DNS) {
     const startTurnClock = (roomCode, room) => {
         const { turn } = room;
         const player = byKey(room, turn.key);
+        if (player?.isBot) {
+            turn.isAway = false;
+            room.endTime = null;
+            botTurn(roomCode, room);
+            return;
+        }
         if (!player?.isConnected && !here(room).length) {
             // Nobody's here at all: the turn waits for someone to come back, rather than playing itself
             turn.isAway = true;
@@ -239,6 +253,34 @@ export default function registerDiceCastNamespace(DNS) {
             room.endTime = null;
             clearTimer(room);
         }
+    };
+
+    // 🤖 A bot plays its turn: rolls, keeps what it likes (the TV shows the dice it holds), rolls again, then fills a box
+    const botTurn = (roomCode, room) => {
+        const { turn } = room;
+        const player = byKey(room, turn.key);
+        const due = whileTurn(room, turn.id, 'rolling');
+        const later = (range, next) => schedule(roomCode, room, due, between(...range), next);
+        const rolled = (held) => {
+            doRoll(room, held);
+            broadcast(roomCode);
+            later([ROLL_SETTLE + BOT_LOOK[0], ROLL_SETTLE + BOT_LOOK[1]], step);
+        };
+        const step = () => {
+            if (!turn.rolls) return rolled(null);
+            const move = botHolds(player.card, turn.dice, ROLLS_PER_TURN - turn.rolls);
+            if (move.stop) {
+                const pick = botBox(player.card, turn.dice);
+                if (!pick) return nextTurn(roomCode);
+                turn.eyeing = pick.box;
+                broadcast(roomCode);
+                return later(BOT_EYE, () => scoreTurn(roomCode, room, player, pick.box));
+            }
+            turn.held = move.held;
+            broadcast(roomCode);
+            return later(BOT_HOLD, () => rolled(move.held));
+        };
+        later(BOT_START, step);
     };
 
     const beginTurn = (roomCode, room, key) => {
@@ -373,7 +415,7 @@ export default function registerDiceCastNamespace(DNS) {
     };
 
     const handLeaderOn = (room) => {
-        const next = here(room).sort(byJoinOrder)[0];
+        const next = herePeople(room).sort(byJoinOrder)[0];
         room.hostId = next ? next.id : null;
         Object.values(room.players).forEach((p) => { p.isPlayerHost = !!next && p.id === next.id; });
     };
@@ -386,7 +428,7 @@ export default function registerDiceCastNamespace(DNS) {
         player.isConnected = false;
         console.log(`[Dice Cast] ${player.name} ${forGood ? 'left' : 'dropped out of'} room ${roomCode}`);
 
-        if (Object.values(room.players).every((p) => !p.isConnected)) {
+        if (nobodyLeft(room.players)) {
             room.destroyTimer = setTimeout(() => {
                 console.log(`[Dice Cast] Destroying abandoned room ${roomCode}`);
                 clearTimer(room);
@@ -596,7 +638,7 @@ export default function registerDiceCastNamespace(DNS) {
                 if (!player.isCaster) handLeaderOn(room);
                 if (player.hasLeft && room.gameState === 'playing') player.hasLeft = false;
             } else {
-                const isFirstPlayer = !here(room).length;
+                const isFirstPlayer = !herePeople(room).length;
                 player = {
                     playerId,
                     key: randomUUID().slice(0, 8),
@@ -627,6 +669,15 @@ export default function registerDiceCastNamespace(DNS) {
             }
 
             broadcast(code);
+        });
+
+        // ---------- 🤖 Events: The room leader (or the TV) adds and removes bots in the lobby ----------
+        handleBotLobby(socket, {
+            rooms: activeDiceCastRooms,
+            canControl,
+            maxPlayers: () => MAX_PLAYERS,
+            fields: () => ({ card: {}, fullCasts: 0, missedInARow: 0, hasLeft: false }),
+            changed: (code) => broadcast(code),
         });
 
         // ---------- Event: The room leader starts the game (lobby -> rules) ----------

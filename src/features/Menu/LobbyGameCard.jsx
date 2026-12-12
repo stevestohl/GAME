@@ -1,5 +1,6 @@
 import React from 'react';
 import { Container, Card, Button } from 'react-bootstrap';
+import BotControls from './BotControls.jsx';
 
 /**
  * 🎮 A phone's lobby on a TV game with a lobby game to play while everyone joins (Couch Cast's Avatar Attack,
@@ -13,11 +14,12 @@ import { Container, Card, Button } from 'react-bootstrap';
  *   waitingFor:         the leader's name, for everyone else
  *   children:           anything between the button and the game (an error, Spades' seats)
  *   game:               the lobby game
+ *   🤖 bots, onAddBot, onRemoveBot, canAddBot: the leader's computer players (BotControls.jsx); leave onAddBot out for none
  *
  * 📢 data-gt-ad-spot="lobby" tells the iPhone app's ads test build it may show a banner under the page here
  * (ios/GameTempleCast/GameTempleCast/LobbyAds.swift). Browsers and the App Store app ignore it.
  */
-export default function LobbyGameCard({ isLeader, onStart, startLabel = 'All in!', canStart = true, startDisabledLabel, waitingFor, children, game }) {
+export default function LobbyGameCard({ isLeader, onStart, startLabel = 'All in!', canStart = true, startDisabledLabel, waitingFor, children, game, bots = [], onAddBot, onRemoveBot, canAddBot = true }) {
     return (
         <Container className="mt-3 pb-4 d-flex justify-content-center" data-gt-ad-spot="lobby">
             <Card className="gt-lobby-card text-center shadow-sm w-100 border-0">
@@ -31,6 +33,7 @@ export default function LobbyGameCard({ isLeader, onStart, startLabel = 'All in!
                             Waiting for <strong>{waitingFor || 'the leader'}</strong> to start the game...
                         </div>
                     )}
+                    {isLeader && onAddBot && <BotControls bots={bots} onAdd={onAddBot} onRemove={onRemoveBot} canAdd={canAddBot} />}
                     {children}
                     {game}
                 </Card.Body>
