@@ -30,6 +30,8 @@ final class PhoneSceneDelegate: UIResponder, UIWindowSceneDelegate {
         if paired == nil || paired?.view.window?.windowScene?.activationState != .foregroundActive {
             CastCoordinator.shared.phone = phone
         }
+        // Back from Control Center or the lock screen: if the TV is showing a copy of the phone, get its own screen back
+        phone.checkTVScreenSoon()
     }
 }
 
@@ -68,6 +70,7 @@ final class PhoneViewController: UIViewController {
         // The site's navy (like the launch screen), so the moment before the page appears isn't a black or white flash
         view.backgroundColor = UIColor(named: "LaunchNavy") ?? .black
         askForTVScreen()
+        watchForMirroringFallback()
         NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
             self?.checkForSoundOnlySoon()
         }
@@ -172,6 +175,94 @@ final class PhoneViewController: UIViewController {
         castNote("Asked iOS for the TV's own screen")
     }
 
+    // MARK: - 📺 The TV going back to a copy of the phone (iOS 27)
+
+    /// How many times the TV's own screen has been asked for again since it went away (see checkTVScreenSoon)
+    private var tvScreenRetries = 0
+    private var tvScreenCheck: DispatchWorkItem?
+    /// How long to wait before each new ask: long enough for iOS's own quick swap of the TV's screen
+    /// (connect, disconnect, connect within a split second) to finish first, then a little longer each time
+    private let tvScreenRetryDelays: [TimeInterval] = [1, 3, 8]
+
+    /// Whether iOS is sending a copy of this screen somewhere: Screen Mirroring with no TV screen of the app's own
+    /// (or a screen recording). It reads false while the TV has the app's own screen.
+    private var isMirrored: Bool {
+        #if DEBUG
+        if pretendMirrored { return true }
+        #endif
+        return view.window?.windowScene?.traitCollection.sceneCaptureState == .active
+    }
+    #if DEBUG
+    /// -GTDropTVAfter: the simulator's TV goes black instead of showing a copy of the phone, and the phone never
+    /// reads as mirrored there, so the test pretends it is until the TV's screen is back
+    private var pretendMirrored = false
+    #endif
+
+    /// 📺 iOS 27 sometimes takes the TV's own screen away while Screen Mirroring carries on, and the TV then shows a
+    /// copy of the phone instead of the Game Temple card: noticed after a game ends, or after leaving one. An iPhone's
+    /// cast log with a Roku shows it: "TV disconnected", then "phone is mirrored", with nothing from the app in between.
+    /// A fresh request, like the one the app makes when it opens (which gets the TV's screen within a second even
+    /// with Screen Mirroring already on), brings it back, and the TV shows the Game Temple card until the next game.
+    /// Stopping Screen Mirroring isn't affected: then nothing is being mirrored, and this leaves the TV alone.
+    func checkTVScreenSoon() {
+        guard #available(iOS 27.0, *), tvScreen != nil else { return }
+        #if DEBUG
+        if CastCoordinator.shared.isTVConnected { pretendMirrored = false }
+        #endif
+        if CastCoordinator.shared.isTVConnected || !isMirrored {
+            // The TV has its own screen, or Screen Mirroring stopped: nothing to bring back
+            tvScreenRetries = 0
+            tvScreenCheck?.cancel()
+            tvScreenCheck = nil
+            return
+        }
+        guard tvScreenCheck == nil, tvScreenRetries < tvScreenRetryDelays.count else { return }
+        let check = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.tvScreenCheck = nil
+            self.askAgainForTVScreen()
+        }
+        tvScreenCheck = check
+        DispatchQueue.main.asyncAfter(deadline: .now() + tvScreenRetryDelays[tvScreenRetries], execute: check)
+    }
+
+    private func askAgainForTVScreen() {
+        guard #available(iOS 27.0, *) else { return }
+        // Only the screen paired with the TV, while it's in front: not under Control Center (coming back out of it
+        // checks again, in sceneDidBecomeActive), and not an iPad's other window
+        guard CastCoordinator.shared.phone === self, !CastCoordinator.shared.isTVConnected, isMirrored,
+              view.window?.windowScene?.activationState == .foregroundActive
+        else { return }
+        tvScreenRetries += 1
+        castNote("The TV is showing a copy of the phone: asking iOS for its own screen again (\(tvScreenRetries) of \(tvScreenRetryDelays.count))")
+        if let old = tvScreen as? UISceneAccessoryRegistration { unregisterSceneAccessory(old) }
+        tvScreen = nil
+        askForTVScreen()
+        // Still no TV screen in a moment? Ask once or twice more, then leave it (the counter starts over once the
+        // TV has its own screen again, or Screen Mirroring stops)
+        checkTVScreenSoon()
+    }
+
+    /// The phone starts or stops being mirrored. (The TV going away also calls checkTVScreenSoon, in tvConnectionChanged.)
+    private func watchForMirroringFallback() {
+        registerForTraitChanges([UITraitSceneCaptureState.self]) { (self: PhoneViewController, _: UITraitCollection) in
+            self.checkTVScreenSoon()
+        }
+        #if DEBUG
+        // -GTDropTVAfter 20: 20 seconds in, take the TV's screen away the way iOS sometimes does, leaving the TV
+        // mirroring the phone, to test that it comes back (the simulator's TV never loses it by itself)
+        let delay = UserDefaults.standard.double(forKey: "GTDropTVAfter")
+        if delay > 0, #available(iOS 27.0, *) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                guard let self, let registration = self.tvScreen as? UISceneAccessoryRegistration else { return }
+                castNote("Test: taking the TV's own screen away")
+                self.pretendMirrored = true
+                registration.isEnabled = false
+            }
+        }
+        #endif
+    }
+
     #if DEBUG
     /// 🩺 Every change in what iOS says about the TV, for the log (castNote's cast-log.txt)
     private func logTVScreenChanges() {
@@ -229,6 +320,7 @@ final class PhoneViewController: UIViewController {
     func tvConnectionChanged() {
         tvButtons.isHidden = !hasTV
         watchPauseButton()
+        if CastCoordinator.shared.phone === self { checkTVScreenSoon() }
         // The TV came on while "Play on TV" was waiting: say so, then let the game move over
         if hasTV, let guide = connectGuide {
             connectGuide = nil
