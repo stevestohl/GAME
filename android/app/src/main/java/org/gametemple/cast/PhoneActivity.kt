@@ -79,6 +79,8 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
     private lateinit var pauseButton: ImageButton
     /** The room the site's nav buttons leave for them, in dp (-1: not set on this page yet) */
     private var navSpace = -1
+    /** How far left of the nav bar's right end the buttons sit, in dp: clear of Samsung's Smart View button */
+    private var navShift = 0
     /** What the pause button was last set to show ("Pause the game", "Resume the game", or "" for hidden) */
     private var shownPauseState: String? = null
 
@@ -108,6 +110,8 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
             WindowInsetsCompat.CONSUMED
         }
         onBackPressedDispatcher.addCallback(this, backAPage)
+        // Added last, so it goes first while the "Play on TV" guide is up
+        onBackPressedDispatcher.addCallback(this, guideBack)
 
         showWebView()
         addNavButtons()
@@ -145,6 +149,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         }
         castTV?.detach()
         menu.dismiss()
+        router.removeCallback(guideRouteWatch)
         main.removeCallbacksAndMessages(null)
         coordinator.stop()
         (coordinator.tv as? TVScreen)?.dismiss()
@@ -211,6 +216,8 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
     }
 
     override fun tvConnectionChanged() {
+        // The TV came on while "Play on TV" was waiting: say so, then let the game move over
+        if (coordinator.isTVConnected) connectGuide?.takeIf { !it.isConnected }?.showConnected(::closeConnectGuide)
         // A list of TVs, or the remote of one that's gone, is out of date
         menu.dismiss()
         updateTVButton()
@@ -246,6 +253,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         override fun onSessionEnded(session: CastSession, error: Int) = castEnded()
         override fun onSessionStartFailed(session: CastSession, error: Int) {
             Log.w(TAG, "Casting didn't start: ${CastStatusCodes.getStatusCodeString(error)}")
+            connectGuide?.showWaiting()
         }
         // A moment offline usually comes straight back (onSessionResumed): the game carries on meanwhile
         override fun onSessionSuspended(session: CastSession, reason: Int) {}
@@ -267,6 +275,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         val tv = CastTV(session, base)
         castTV = tv
         Log.i(TAG, "Casting to ${tv.name}")
+        connectGuide?.showConnecting(tv.name)
         updateTVButton()
         // A second screen makes way for the Chromecast (its game comes across in tvDidConnect)
         updateTV()
@@ -280,6 +289,7 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         val tv = castTV ?: return
         castTV = null
         Log.i(TAG, "Stopped casting")
+        connectGuide?.showWaiting()
         tv.detach()
         coordinator.tvDidDisconnect(tv)
         updateTVButton()
@@ -296,6 +306,11 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         const val NAV_PADDING = 16
         const val NAV_BUTTON = 38
         const val NAV_GAP = 8
+        /**
+         * Samsung's floating Smart View button (› and ▶, about 94 wide, 10 in from the edge) sits at the top right,
+         * over the nav bar's right end, while Smart View is on. The app can't move it, so its buttons move left of it.
+         */
+        const val SMART_VIEW_PILL = 100
     }
 
     private val menu by lazy { NavMenu(this) }
@@ -354,16 +369,28 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
 
     /**
      * The site's nav bar is at most 960 wide, in the middle of a wider screen (a tablet, or a phone turned sideways),
-     * with 16 inside each end: the buttons line up with its right end
+     * with 16 inside each end: the buttons line up with its right end. While Smart View is on, they stay left of
+     * Samsung's floating Smart View button in the screen's top right corner.
      */
     private fun placeNavButtons() {
         val width = (frame.width - frame.paddingLeft - frame.paddingRight) / resources.displayMetrics.density
-        val end = dp(max(0, ((width - NAV_WIDTH) / 2).toInt()) + NAV_PADDING)
+        val navEnd = max(0, ((width - NAV_WIDTH) / 2).toInt()) + NAV_PADDING
+        val end = if (isSmartViewOn) max(navEnd, NAV_PADDING + SMART_VIEW_PILL) else navEnd
+        if (end - navEnd != navShift) {
+            navShift = end - navEnd
+            leaveNavSpace()
+        }
         val params = navButtons.layoutParams as FrameLayout.LayoutParams
-        if (params.marginEnd == end) return
-        params.marginEnd = end
+        if (params.marginEnd == dp(end)) return
+        params.marginEnd = dp(end)
         navButtons.post { navButtons.layoutParams = params }
     }
+
+    /**
+     * The TV is a second screen on a Samsung phone: Smart View (a cable to a TV would give the same, but Samsung shows
+     * its floating button only for Smart View, and Android doesn't say which it is)
+     */
+    private val isSmartViewOn get() = hasSmartView && coordinator.tv is TVScreen
 
     /**
      * 📺 shows whenever there's a TV to go to, or one is connected (then it's gold); ☰ while a TV is connected, since
@@ -376,16 +403,17 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         tvButton.isActivated = coordinator.isTVConnected
         tvButton.contentDescription = coordinator.tv?.let { "On ${it.name}" } ?: "Play on a TV"
         controlsButton.visibility = if (coordinator.isTVConnected) View.VISIBLE else View.GONE
+        placeNavButtons()
         leaveNavSpace()
     }
 
-    /** Moves the site's own nav buttons left by as much room as these take */
+    /** Moves the site's own nav buttons left by as much room as these take (and the gap for Smart View's button) */
     private fun leaveNavSpace(always: Boolean = false) {
         val shown = listOf(tvButton, controlsButton, pauseButton).count { it.visibility == View.VISIBLE }
-        val space = shown * (NAV_BUTTON + NAV_GAP)
+        val space = shown * (NAV_BUTTON + NAV_GAP) + navShift
         if (space == navSpace && !always) return
         navSpace = space
-        webView.evaluateJavascript(Site.navSpace(space, shown), null)
+        webView.evaluateJavascript(Site.navSpace(space, shown, crowded = navShift > 0), null)
     }
 
     private fun tapTVButton() {
@@ -419,11 +447,14 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = menu.update(tvList())
     }
 
+    /** The Chromecasts and Google TVs found on the Wi-Fi that can run Game Temple */
+    private fun chromecasts() = router.routes.filter { !it.isDefault && !it.isBluetooth && it.isEnabled && it.matchesSelector(castSelector) }
+
     private fun tvList(): List<NavMenu.Row> {
         val rows = mutableListOf<NavMenu.Row>(NavMenu.Title("📺 Play on a TV"))
         if (castContext != null) {
             rows += NavMenu.Heading("Chromecast or Google TV")
-            val tvs = router.routes.filter { !it.isDefault && !it.isBluetooth && it.isEnabled && it.matchesSelector(castSelector) }
+            val tvs = chromecasts()
             if (tvs.isEmpty()) rows += NavMenu.Note("Looking for one on this Wi-Fi…")
             // Choosing one starts casting to it (Google Cast takes it from there: castStarted)
             for (route in tvs) rows += NavMenu.Item(route.name) { route.select() }
@@ -548,6 +579,64 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         }
     }
 
+    // MARK: - 📺 Play on TV
+
+    private var connectGuide: ConnectTVView? = null
+    /** The game the guide is for */
+    private var guideRoom: String? = null
+
+    /** ◀ Back from the guide leaves the game page too, back to where the game was started */
+    private val guideBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            closeConnectGuide()
+            if (webView.canGoBack()) webView.goBack()
+        }
+    }
+
+    private val guideRouteWatch = object : MediaRouter.Callback() {
+        override fun onRouteAdded(router: MediaRouter, route: MediaRouter.RouteInfo) = showGuideChromecasts()
+        override fun onRouteRemoved(router: MediaRouter, route: MediaRouter.RouteInfo) = showGuideChromecasts()
+        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) = showGuideChromecasts()
+    }
+
+    private fun showGuideChromecasts() {
+        connectGuide?.showChromecasts(chromecasts())
+    }
+
+    /**
+     * A game started with no TV connected: cover the screen with the ways to connect one, and wait. A TV connecting
+     * moves the game over by itself (CastCoordinator.tvDidConnect), and the guide says so and goes.
+     */
+    override fun showConnectGuide(room: String) {
+        if (connectGuide != null) return
+        menu.dismiss()
+        val guide = ConnectTVView(this, hasCast = castContext != null, hasSmartView = hasSmartView)
+        // Choosing one starts casting to it (Google Cast takes it from there: castStarted)
+        guide.onPickChromecast = { route -> route.select() }
+        guide.onSmartView = ::openSmartView
+        guide.onUsePhone = {
+            coordinator.playOnPhone(room)
+            closeConnectGuide()
+        }
+        frame.addView(guide, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
+        connectGuide = guide
+        guideRoom = room
+        guideBack.isEnabled = true
+        castTV?.let { guide.showConnecting(it.name) }
+        showGuideChromecasts()
+        // Looks hard for Chromecasts while it's up
+        router.addCallback(castSelector, guideRouteWatch, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN or MediaRouter.CALLBACK_FLAG_REQUEST_DISCOVERY)
+    }
+
+    private fun closeConnectGuide() {
+        val guide = connectGuide ?: return
+        connectGuide = null
+        guideRoom = null
+        guideBack.isEnabled = false
+        router.removeCallback(guideRouteWatch)
+        frame.removeView(guide)
+    }
+
     // MARK: - The phone's pages
 
     private inner class PhoneClient : WebViewClient() {
@@ -579,6 +668,9 @@ class PhoneActivity : ComponentActivity(), PhoneScreen {
         override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) {
             currentUrl = url
             backAPage.isEnabled = view.canGoBack()
+            // The page left the game the guide was for (unless the guide is only saying "Connected!" on its way out)
+            val room = url?.let { CastCoordinator.roomCode(it.toUri()) }
+            if (connectGuide?.isConnected == false && room != guideRoom) closeConnectGuide()
             url?.let { coordinator.phoneDidShow(it.toUri()) }
         }
 

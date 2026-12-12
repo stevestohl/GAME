@@ -116,14 +116,16 @@ object Site {
      * 🧭 The phone's TV buttons (⏸️ ☰ 📺) sit in the site's nav bar, at its right end (PhoneActivity's nav buttons).
      * This leaves them room there: the site's own nav buttons (the 🚩 flag during a game) move left by as much as
      * PhoneActivity sets --gt-app-nav-space to, which is nothing while it shows no buttons. On a narrow phone with all
-     * three and the flag showing, the brand keeps its temple and drops its name, as it does on the website.
+     * three and the flag showing, the brand keeps its temple and drops its name, as it does on the website, and on
+     * any phone while the buttons make way for Samsung's floating Smart View button.
      */
     private const val NAV_SPACE = """
         (() => {
             const add = () => {
                 const style = document.createElement('style');
                 style.textContent = '.gt-nav-buttons { margin-right: var(--gt-app-nav-space, 0px); }'
-                    + '@media (max-width: 400px) { html[data-gt-app-nav="3"] .gt-nav-inner:has(.gt-nav-buttons > *) .gt-brand-text { display: none; } }';
+                    + '@media (max-width: 400px) { html[data-gt-app-nav="3"] .gt-nav-inner:has(.gt-nav-buttons > *) .gt-brand-text { display: none; } }'
+                    + '@media (max-width: 520px) { html[data-gt-app-nav-crowded] .gt-brand-text { display: none; } }';
                 (document.head || document.documentElement).appendChild(style);
             };
             if (document.documentElement) add();
@@ -132,8 +134,9 @@ object Site {
     """
 
     /** Sets the room NAV_SPACE leaves, in web pixels (dp in the app), for this many buttons */
-    fun navSpace(px: Int, buttons: Int) = "(() => { const html = document.documentElement; if (!html) return; " +
-        "html.style.setProperty('--gt-app-nav-space', '${px}px'); html.dataset.gtAppNav = '$buttons'; })()"
+    fun navSpace(px: Int, buttons: Int, crowded: Boolean) = "(() => { const html = document.documentElement; if (!html) return; " +
+        "html.style.setProperty('--gt-app-nav-space', '${px}px'); html.dataset.gtAppNav = '$buttons'; " +
+        (if (crowded) "html.dataset.gtAppNavCrowded = '1'; " else "delete html.dataset.gtAppNavCrowded; ") + "})()"
 
     /**
      * 📐 The game's TV screens were made for a phone turned sideways and mirrored to the TV: the page is laid out at

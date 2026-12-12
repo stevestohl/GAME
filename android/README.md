@@ -13,6 +13,17 @@ The TV's buttons sit at the right end of the site's nav bar, with the site's �
   and a sound check. Nobody can touch a TV, so they're tapped from here.
 - **⏸️** beside them during a round, gold with ▶️ while the game is paused.
 
+While Smart View is on, Samsung puts its own floating Smart View button (› and ▶) in the screen's top right corner,
+over the nav bar's right end. The app can't move it, so its buttons move left of it, and the nav drops the words
+"Game Temple" to make room.
+
+**📺 Play on TV** (`ConnectTVView.kt`, like the iPhone app's `ConnectTVViewController.swift`): starting a cast game
+with no TV connected covers the phone with the ways to connect one, instead of the game's TV page and its "Rotate
+Your Device" (the website's way, mirroring a phone held sideways). It lists the Chromecasts and Google TVs as they
+turn up (one tap casts) and Roku/Other (Smart View), waits, says "Connected!" when the TV comes on, and the game
+moves over by itself. "No TV? Show the game on this phone" goes back to the website's way for that game, and so
+does ◀ Back, which also leaves the game page. A TV that goes away mid-game brings the guide back with the game.
+
 The TV is either:
 
 - **A second screen**: a Samsung phone's Smart View (Miracast over Wi-Fi Direct, to a Roku or a Samsung TV), or a
@@ -27,6 +38,7 @@ The TV is either:
 |---|---|
 | `PhoneActivity.kt`: the phone's screen, its TV buttons, and watching for a TV | `PhoneViewController.swift` |
 | `NavMenu.kt`: the 📺 and ☰ menus, drawn like the website's | |
+| `ConnectTVView.kt`: "Play on TV", when a game starts with no TV | `ConnectTVViewController.swift` |
 | `TV.kt`: what the coordinator and the TV buttons need from a TV, whichever kind | |
 | `TVScreen.kt`: a second screen's TV (an Android `Presentation`) | `TVViewController.swift` |
 | `CastTV.kt`: a Chromecast's TV, worked over the receiver page's channel | the website's `src/cast/castSender.js` |
@@ -34,8 +46,7 @@ The TV is either:
 | `CastCoordinator.kt`: what each screen shows | `CastCoordinator.swift` |
 | `Site.kt`: the site's address, the web views and their scripts | `WebViews.swift` |
 
-Not ported yet: the "Play on TV" guide when a game starts without a TV, the no-internet screen on the phone,
-and the colours under the page at the bottom of the phone.
+Not ported yet: the no-internet screen on the phone, and the colours under the page at the bottom of the phone.
 
 - App ID `org.gametemple.cast`, the same as the iPhone app. It can't change once the app is on Google Play.
 - Kotlin, built with Gradle (the wrapper is here), the Android Gradle plugin 9.5 with its built-in Kotlin.

@@ -13,6 +13,8 @@ interface PhoneScreen {
     fun load(url: String)
     /** A TV came or went: the phone shows or hides its TV buttons */
     fun tvConnectionChanged()
+    /** A game started with no TV connected: show how to connect one, and wait */
+    fun showConnectGuide(room: String)
 }
 
 /**
@@ -51,12 +53,24 @@ class CastCoordinator(private val base: Uri, private val phone: PhoneScreen) {
 
     // MARK: The phone
 
-    /** The phone went to a new page (the website changes pages without reloading, so this follows the address) */
+    /** The room whose "Play on TV" guide was turned down, so it doesn't keep coming back for that game */
+    private var playingOnPhone: String? = null
+
+    /**
+     * The phone went to a new page (the website changes pages without reloading, so this follows the address).
+     * A game just started: it goes to the TV, or with no TV yet, the phone shows how to connect one.
+     */
     fun phoneDidShow(url: Uri) {
         val room = roomCode(url) ?: return
-        // With no TV, the phone shows the game's TV page itself, for mirroring the old way.
-        // (The iPhone app's "Play on TV" guide comes here later.)
-        if (isTVConnected) moveToTV(url.toString(), room)
+        when {
+            isTVConnected -> moveToTV(url.toString(), room)
+            room != playingOnPhone -> phone.showConnectGuide(room)
+        }
+    }
+
+    /** "No TV? Show the game on this phone": the website's way, with this phone held up (or mirrored) as the screen */
+    fun playOnPhone(room: String) {
+        playingOnPhone = room
     }
 
     // MARK: The TV
