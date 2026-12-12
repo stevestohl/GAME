@@ -11,12 +11,13 @@ import { isInApp } from '../inApp.js';
  * whether a TV is around and whether we're casting, and passes messages to and from the TV. CastCoordinator.jsx
  * decides what the TV shows; CastButton.jsx is the cast button and the TV remote in the nav bar.
  *
- * While the Cast app is unpublished, only TVs registered in the console can run it, so nobody else sees a cast
- * button yet.
+ * While the Cast app is unpublished, only TVs registered in the console can run it: anyone else still sees the
+ * Chromecast button, but Chrome's list won't offer them a TV until the app is published.
  *
  * Chrome doesn't look for TVs until someone uses its Cast feature (Chromium's kDelayMediaSinkDiscovery), so on a
- * fresh start it says there's no TV even with one on. Opening Chrome's list of TVs makes it look, so the lobby's
- * banner opens that list whenever Chrome can cast, and a device that has cast before always gets the nav's button.
+ * fresh start it says there's no TV even with one on. Opening Chrome's list of TVs makes it look, and a web page
+ * can only open it from a click: so the nav's Chromecast button and the lobby's banner show whenever Chrome can
+ * cast, and a click on either opens that list.
  *
  * Testing without a TV: localStorage.gtCastTest = '1' pretends there's a TV. Casting to it shows the TV's page
  * (receiver.html in its test mode) small in the corner of this one. Like Chrome, it takes a few seconds to say
@@ -28,26 +29,15 @@ const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
 const CAST_LIBRARY = 'https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1';
 
 const NO_TV = { showing: null, page: null, pause: '' };
-/** Set once this device has cast, so the nav's cast button shows even before Chrome has looked for TVs */
-const CAST_BEFORE = 'gtHasCast';
-
-const readCastBefore = () => {
-    try {
-        return localStorage.getItem(CAST_BEFORE) === '1';
-    } catch {
-        return false;
-    }
-};
 
 /**
  * canCast: Chrome's Cast library is ready, so its list of TVs can open (it looks for TVs as it opens)
  * available: Chrome has found a TV that can run Game Temple
- * castBefore: this device has cast before
  * connecting / connected: casting is starting / on, to deviceName
  * tv: what the TV says it shows: showing 'waiting', 'game' or 'offline', its page, and its pause button's label
  *     ('Pause the game', 'Resume the game', or '' when it has none)
  */
-let state = { canCast: false, available: false, castBefore: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
+let state = { canCast: false, available: false, connecting: false, connected: false, deviceName: '', tv: NO_TV };
 const listeners = new Set();
 const messageListeners = new Set();
 /** How messages reach the TV: Google Cast, or the pretend TV ({ send, request, stop }) */
@@ -64,12 +54,6 @@ export const useCast = () => useSyncExternalStore(subscribeCast, getCastState);
 
 const update = (changes) => {
     state = { ...state, ...changes };
-    if (state.connected && !state.castBefore) {
-        state.castBefore = true;
-        try {
-            localStorage.setItem(CAST_BEFORE, '1');
-        } catch { /* storage is off */ }
-    }
     // For the styles: while casting, the nav bar (the TV remote) stays above a paused game (cards.css)
     document.documentElement.toggleAttribute('data-gt-casting', state.connected);
     listeners.forEach((listener) => listener());
@@ -163,12 +147,10 @@ export function startLookingForTVs() {
         pretend = localStorage.getItem('gtCastTest') === '1';
     } catch { /* storage is off */ }
     if (pretend && window.self === window.top) {
-        update({ castBefore: readCastBefore() });
         transport = pretendTV();
         return;
     }
     if (!mightCast()) return;
-    update({ castBefore: readCastBefore() });
     const load = () => {
         window.__onGCastApiAvailable = (isAvailable) => {
             if (isAvailable) transport = googleCast();

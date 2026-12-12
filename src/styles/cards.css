@@ -2093,6 +2093,14 @@
 }
 /* While casting, a paused game covers the host's phone too: the nav bar, with ▶️ Resume and the TV remote, stays above it */
 html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
+/* The Chromecast button: a pill with its name, so it reads as something to click (CastButton.jsx) */
+.gt-key.is-labelled { width: auto; padding: 0 14px 0 11px; gap: 7px; border-radius: 19px; }
+.gt-cast-label { font-size: 0.85rem; font-weight: 700; letter-spacing: 0.01em; white-space: nowrap; }
+/* A phone: no room for the name beside the brand and the key, so it's the round cast icon phones already know */
+@media (max-width: 480px) {
+    .gt-key.is-labelled { width: 38px; padding: 0; border-radius: 50%; }
+    .gt-cast-label { display: none; }
+}
 /* A narrow phone with every button showing: the brand keeps its temple and drops its name */
 @media (max-width: 400px) {
     .gt-nav-inner:has(.gt-cast-pause) .gt-brand-text { display: none; }

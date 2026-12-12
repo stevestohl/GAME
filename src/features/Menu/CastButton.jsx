@@ -2,15 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useCast, startCasting, stopCasting, sendToTV, askTV } from '../../cast/castSender.js';
 
 /**
- * 📺 The cast button in the nav bar, in Chrome when a Chromecast or Google TV that can run Game Temple is around
- * (src/cast/castSender.js), or always on a device that has cast before: Chrome doesn't look for TVs until someone
- * uses Cast, so it may not know about the TV yet. Tapped, it opens Chrome's list of TVs, which looks as it opens. While casting it turns gold and becomes the TV
- * remote: nobody can touch a TV, so its buttons (Play Again, Home…) are tapped from here, along with ⏸️ Pause,
- * a sound check, and Stop casting. A ⏸️ button sits beside it whenever the TV's game can be paused.
+ * 📺 The "Chromecast" button in the nav bar, whenever Chrome can cast (src/cast/castSender.js). Chrome doesn't look
+ * for TVs until someone uses its Cast feature, so the button can't wait for Chrome to find one: it shows as soon as
+ * Chrome's Cast library is ready, and a click opens Chrome's list of TVs, which starts the looking (the TV turns up
+ * in the list a few seconds later). While casting it turns gold and becomes the TV remote: nobody can touch a TV,
+ * so its buttons (Play Again, Home…) are tapped from here, along with ⏸️ Pause, a sound check, and Stop casting.
+ * A ⏸️ button sits beside it whenever the TV's game can be paused.
  *
- * The first time a device finds a TV, a hint under the button points it out (the button only appears once Chrome
- * has found the TV, which can take several seconds, so it's easy to miss). "Got it", a tap on the cast button,
- * casting, or 15 seconds puts it away for good.
+ * The first time Chrome reports a TV on this device, a hint under the button points it out. "Got it", a tap on the
+ * button, casting, or 15 seconds puts it away for good.
  */
 
 const HINT_SEEN = 'gtCastHintSeen';
@@ -95,7 +95,7 @@ export default function CastButton() {
         if (open && cast.connected) listTVButtons();
     }, [open, cast.connected, cast.tv.page, cast.tv.showing]);
 
-    if (!cast.available && !cast.connected && !(cast.canCast && cast.castBefore)) return null;
+    if (!cast.canCast && !cast.connected) return null;
 
     const pause = cast.connected ? cast.tv.pause : '';
     const isPaused = pause.startsWith('Resume');
@@ -123,7 +123,7 @@ export default function CastButton() {
         setOpen(!open);
     };
 
-    let castLabel = 'Cast to a TV';
+    let castLabel = 'Cast to a Chromecast or Google TV';
     if (cast.connecting) castLabel = 'Connecting to the TV…';
     else if (cast.connected) castLabel = `Casting to ${cast.deviceName}: the TV remote`;
 
@@ -137,13 +137,14 @@ export default function CastButton() {
             <div className="gt-key-box" ref={boxRef}>
                 <button
                     type="button"
-                    className={`gt-key gt-cast ${cast.connected ? 'is-on' : ''} ${cast.connecting ? 'is-connecting' : ''}`}
+                    className={`gt-key gt-cast is-labelled ${cast.connected ? 'is-on' : ''} ${cast.connecting ? 'is-connecting' : ''}`}
                     onClick={onCastButton}
                     aria-expanded={cast.connected ? open : undefined}
                     aria-label={castLabel}
                     title={castLabel}
                 >
                     <CastIcon />
+                    <span className="gt-cast-label">Chromecast</span>
                 </button>
                 {hint && !cast.connected && (
                     <div className="gt-cast-hint" role="status">

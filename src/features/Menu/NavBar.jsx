@@ -9,7 +9,7 @@ import CastButton from './CastButton.jsx';
  * The brand on the left goes home (/home: every game, on a TV or just phones).
  * The key at the far right is for signing in (managers and content creators).
  * During a game, the flag beside it reports or removes a player.
- * In Chrome with a Chromecast or Google TV around, the cast button casts to it and is then the TV remote.
+ * In Chrome, the Chromecast button opens Chrome's list of TVs, casts to one and is then the TV remote.
  */
 
 const TempleIcon = () => (
