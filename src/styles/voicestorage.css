@@ -1,0 +1,13 @@
+/* 🎙️ Admin Library: the narrator's saved lines (VoiceStorage.jsx): the fuel gauge, its figures, and Clean up beside them */
+.admin-voice-card { max-width: 760px; margin: 0; }
+.admin-voice { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px; }
+.admin-voice-gauge { width: 200px; height: auto; flex: 0 0 auto; display: block; }
+.admin-voice-mark { font-size: 13px; font-weight: 700; fill: #52514e; }
+.admin-voice-half { font-size: 12px; font-weight: 600; fill: #52514e; }
+.admin-voice-figures { display: flex; flex-direction: column; gap: 2px; min-width: 170px; }
+.admin-voice-status { margin-top: 6px; font-size: 0.875rem; font-weight: 600; color: #2f2e2b; }
+.admin-voice-cleanup { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding-left: 24px; border-left: 1px solid #e7e7e7; }
+.admin-voice-cleanup .admin-library-heading { margin-bottom: 0; }
+@media (max-width: 575px) {
+    .admin-voice-cleanup { padding-left: 0; border-left: none; }
+}

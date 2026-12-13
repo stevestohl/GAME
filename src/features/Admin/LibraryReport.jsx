@@ -1,12 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Card, Alert, Spinner, Form } from 'react-bootstrap';
 import { adminFetch } from './adminApi.js';
+import VoiceStorage from './VoiceStorage.jsx';
 
 /**
  * 📚 The Dashboard's Library tab: how much content there is in every deck, shown to everyone who makes content, so a
  * thin deck (like Holiday) is there for all of them to see. "Added by" narrows it to what one person added. Editing
  * still stays within each person's own decks, on the Content tab, and TopCake's content is only shown to the owner.
  * The numbers come from GET /api/admin/dashboard/library (controllers/admin_dashboard_controller.js).
+ * The owner also sees how full the narrator's saved lines are (VoiceStorage.jsx), after Game Temple's content.
  */
 const WHO_KEY = 'gtAdminLibraryWho';   // the "Added by" choice, kept while this browser tab is open
 
@@ -58,22 +60,27 @@ export default function LibraryReport() {
             {error && <Alert variant="danger" className="py-2 mb-0">{error}</Alert>}
             {groups.length === 0 && <p className="text-muted mb-0">Nothing added by {byWhom} yet.</p>}
             {groups.map((group, i) => (
-                <section key={group.title || 'main'} className="d-flex flex-column gap-3">
-                    {/* A later group (TopCake): its title, with its own totals across from it */}
-                    {group.title && (
-                        <div className="admin-library-top">
-                            <h5 className="text-dark mb-0">{group.title}</h5>
-                            {i > 0 && <Totals sources={group.sources} byWhom={byWhom} />}
+                <React.Fragment key={group.title || 'main'}>
+                    <section className="d-flex flex-column gap-3">
+                        {/* A later group (TopCake): its title, with its own totals across from it */}
+                        {group.title && (
+                            <div className="admin-library-top">
+                                <h5 className="text-dark mb-0">{group.title}</h5>
+                                {i > 0 && <Totals sources={group.sources} byWhom={byWhom} />}
+                            </div>
+                        )}
+                        <div className="admin-library">
+                            {group.sources.map((source) => (
+                                // Under the TopCake heading, "🎂 TopCake:" on every card would say it again
+                                <SourceCard key={source.id} source={{ ...source, label: source.label.replace(/^🎂\s*TopCake:\s*/, '') }} filtered={!!who} />
+                            ))}
                         </div>
-                    )}
-                    <div className="admin-library">
-                        {group.sources.map((source) => (
-                            // Under the TopCake heading, "🎂 TopCake:" on every card would say it again
-                            <SourceCard key={source.id} source={{ ...source, label: source.label.replace(/^🎂\s*TopCake:\s*/, '') }} filtered={!!who} />
-                        ))}
-                    </div>
-                </section>
+                    </section>
+                    {/* Game Temple's narrator, under Game Temple's content (before TopCake's) */}
+                    {data.isOwner && !group.title && <VoiceStorage />}
+                </React.Fragment>
             ))}
+            {data.isOwner && !groups.some((group) => !group.title) && <VoiceStorage />}
         </div>
     );
 }

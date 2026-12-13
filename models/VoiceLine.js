@@ -6,8 +6,10 @@ import mongoose from "mongoose";
 //   key:        the voice, model and text, hashed (one recording each)
 //   text:       what's said, for finding a line in Compass / Atlas
 //   audio:      the MP3
-//   lastUsedAt: moved on (at most twice a day) when a game plays it. MongoDB deletes a line nobody has heard for 90 days.
-// A bad take can be deleted here (find it by its text): the next game that needs it records it again.
+//   lastUsedAt: moved on (at most twice a day) when a game plays it
+// Nothing is deleted on its own: the admin site's Library tab shows how full the store is, and its Clean up button
+// deletes the lines no game has played for 90 days. A bad take can be deleted here too (find it by its text): the next
+// game that needs it records it again.
 const VoiceLineSchema = new mongoose.Schema({
     key: { type: String, required: true, unique: true },
     voiceId: { type: String },
@@ -15,7 +17,7 @@ const VoiceLineSchema = new mongoose.Schema({
     text: { type: String },
     audio: { type: Buffer, required: true },
     bytes: { type: Number },
-    lastUsedAt: { type: Date, default: Date.now, expires: '90d' },
+    lastUsedAt: { type: Date, default: Date.now, index: true },
 }, {
     collection: process.env.VOICE_LINES_COLLECTION || 'voicelines',
     timestamps: { createdAt: true, updatedAt: false },

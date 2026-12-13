@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import PromptAnswer from "../models/PromptAnswer.js";
 import { CONTENT_SOURCES } from "../db/adminContent.js";
 import { tidyLevel } from "./admin_content_controller.js";
+import { voiceStorage, clearUnplayed } from "./voiceStore.js";
 
 // 📊 The Dashboard tab's numbers. Each report is limited to the decks the signed-in account
 // manages for that game (the owner sees everything).
@@ -173,6 +174,21 @@ export const library = async (req, res) => {
         days: RECENT_DAYS,
         createdBy,
         me: req.adminUser.username,
+        isOwner,   // the owner also sees the narrator's saved lines (VoiceStorage.jsx)
         creators: Object.entries(creators).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
     });
+};
+
+// ---------- 🎙️ GET /api/admin/dashboard/voice-lines (owner only) ----------
+// How full the store of the narrator's lines is (controllers/voiceStore.js), for the Library tab's gauge
+export const voiceLines = async (req, res) => {
+    res.json(await voiceStorage());
+};
+
+// ---------- 🧹 POST /api/admin/dashboard/voice-lines/cleanup (owner only) ----------
+// Deletes the lines no game has played in 90 days; a game that needs one again records it again
+export const cleanUpVoiceLines = async (req, res) => {
+    const cleared = await clearUnplayed();
+    console.log(`[Admin] ${req.adminUser.username} cleaned up the narrator's lines: ${cleared.lines} deleted.`);
+    res.json({ cleared, storage: await voiceStorage() });
 };
