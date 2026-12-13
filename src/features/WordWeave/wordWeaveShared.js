@@ -51,6 +51,12 @@ export function useCountdown(endTime) {
     return timeLeft;
 }
 
+// ⏳ The music while a round's clock runs: the two fullest of the everyday tracks (timerMusic.js), the tense one for
+// the last round. (A random pick could land on the grandfather clock, which is mostly ticking and sounded like no
+// music at all on a TV.)
+export const roundMusic = (room) => (room && room.round === room.totalRounds && room.totalRounds > 1) || room?.round % 2 === 0
+    ? 'countdown-pulse' : 'marimba-mull';
+
 /** The narrator's welcome on the TV */
 export const rulesNarration = (room) => [
     'Welcome to Word Weave!',

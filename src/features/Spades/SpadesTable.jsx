@@ -125,11 +125,20 @@ function Seat({ room, seat }) {
     } else bidChip = bid === 0 ? <span className="sp-chip is-nil">Nil</span> : <span className="sp-chip">Bid {bid}</span>;
     const made = bid > 0 && took >= bid;
     const takesIt = hand?.trickWinner === seat;
+    // ⏳ A person's turn: a ring round their face runs down with the clock (gold, then red for the last 5 seconds)
+    const turnSeconds = room.turnSeconds || 30;
+    const clockLeft = timeLeft === null ? null : Math.max(0, Math.min(1, timeLeft / turnSeconds));
     return (
         <div className={`sp-seat sp-seat-${seat} ${isTurn ? 'is-turn' : ''} ${takesIt ? 'is-taking' : ''}`} style={{ '--team': TEAMS[info.team].color }}>
             <div className="sp-seat-face">
                 <SeatFace seat={info} size={Math.round(window.innerHeight * 0.07) || 56} />
                 {room.dealer === seat && <span className="sp-dealer" title="Dealer">D</span>}
+                {isTurn && clockLeft !== null && (
+                    <svg className={`sp-seat-ring ${timeLeft <= 5 ? 'is-low' : ''}`} viewBox="0 0 100 100" aria-hidden="true">
+                        <circle cx="50" cy="50" r="46" pathLength="100" className="sp-seat-ring-track" />
+                        <circle cx="50" cy="50" r="46" pathLength="100" className="sp-seat-ring-left" style={{ strokeDashoffset: 100 - clockLeft * 100 }} />
+                    </svg>
+                )}
             </div>
             <div className="sp-seat-info">
                 <div className="sp-seat-name">
@@ -168,7 +177,9 @@ function Center({ room }) {
                     ) : (
                         <>
                             <div className="sp-center-title">Bidding</div>
-                            <div className="sp-center-sub">How many tricks will you take?</div>
+                            <div className="sp-center-sub">
+                                {hand.turn !== null ? `${seatName(room, hand.turn)}'s bid. How many tricks will you take?` : 'How many tricks will you take?'}
+                            </div>
                             {[0, 1].map((team) => {
                                 const bids = teamBid(team);
                                 const known = bids.filter((b) => b !== null);

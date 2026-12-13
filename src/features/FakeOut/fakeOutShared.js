@@ -83,6 +83,8 @@ export function useCountdown(endTime) {
 
 // 🕵️ The music while everyone writes a fake: "Stakeout", our own spy-jazz recording (src/timerMusic.js)
 export const WRITE_MUSIC = 'stakeout';
+// 🗳️ ...and "Secret Mission" (made in the browser, timerMusic.js) while everyone hunts for the truth
+export const VOTE_MUSIC = 'secret-mission';
 
 export const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 export const namesList = (names) => (names.length <= 1 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`);

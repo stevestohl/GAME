@@ -76,7 +76,7 @@ export default function Credits() {
                             {' '}sounds by S. Christian Collins, based on FluidR3 by Frank Wen (MIT License).
                         </li>
                         <li>
-                            “Curtain Call” (Trivia Cast and Couch Cast end credits): our own tune and recording, played with the{' '}
+                            “Curtain Call” (Trivia Cast end credits): our own tune and recording, played with the{' '}
                             <a href="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md" target="_blank" rel="noopener noreferrer">MuseScore General</a>
                             {' '}sounds by S. Christian Collins, based on FluidR3 by Frank Wen (MIT License).
                         </li>
@@ -96,6 +96,23 @@ export default function Credits() {
                         <li>
                             “Books and Bags” (Spades lobby): our own tune and recording, played with the drums, upright
                             bass, guitar, grand piano and brass of Apple’s GarageBand.
+                        </li>
+                        <li>
+                            “How Many Books?” and “Trump Talk” (Spades, while everyone bids and plays): our own tunes and
+                            recordings, played with the drums, upright bass, guitar, grand piano and brass of Apple’s
+                            GarageBand.
+                        </li>
+                        <li>
+                            “Couch Potato Strut” (Couch Cast end credits): our own tune and recording, played with the
+                            drums, bass, guitar, grand piano, strings and brass of Apple’s GarageBand and the violins of the{' '}
+                            <a href="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md" target="_blank" rel="noopener noreferrer">MuseScore General</a>
+                            {' '}sounds by S. Christian Collins, based on FluidR3 by Frank Wen (MIT License).
+                        </li>
+                        <li>
+                            “Human Cannonball” (3 Ring Circus end credits): our own tune and recording, played with the
+                            drums, brass and woodwinds of Apple’s GarageBand and the glockenspiel of the{' '}
+                            <a href="https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General_License.md" target="_blank" rel="noopener noreferrer">MuseScore General</a>
+                            {' '}sounds by S. Christian Collins, based on FluidR3 by Frank Wen (MIT License).
                         </li>
                         <li>
                             Fake Out’s reveal sounds (the bells for the truth, the “waa waaa” for a fake and the brass

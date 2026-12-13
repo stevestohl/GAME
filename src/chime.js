@@ -7,9 +7,42 @@ let audioContext = null;
 export const getAudioContext = () => {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return null;
-    if (!audioContext) audioContext = new AudioContextClass();
+    if (!audioContext) {
+        audioContext = new AudioContextClass();
+        audioContext.addEventListener?.('statechange', handleStateChange);
+    }
     return audioContext;
 };
+
+// 🔁 Once the sound has been on, keep it on. On an iPhone the device's own voice (the narrator's last resort, when the
+// AI voice is used up) takes over the phone's audio and "interrupts" the page's: the music went silent for the rest
+// of Word Weave's second round and all of a Fake Out game. So when the sound stops by itself while the page is
+// showing, ask for it back now and again a few times (an interruption ends when the voice finishes).
+let hasPlayed = false;
+let wakeTimers = [];
+const WAKE_AFTER_MS = [0, 400, 1200, 3000, 6000];
+function handleStateChange() {
+    const ctx = audioContext;
+    if (!ctx) return;
+    if (ctx.state === 'running') {
+        hasPlayed = true;
+        wakeTimers.forEach(clearTimeout);
+        wakeTimers = [];
+        return;
+    }
+    if (ctx.state !== 'closed') wakeAudio();
+}
+
+/** The sound went off by itself (not before the first tap): try to switch it back on, a few times */
+export function wakeAudio() {
+    const ctx = audioContext;
+    if (!ctx || !hasPlayed || ctx.state === 'running' || ctx.state === 'closed') return;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    wakeTimers.forEach(clearTimeout);
+    wakeTimers = WAKE_AFTER_MS.map((ms) => setTimeout(() => {
+        if (ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {});
+    }, ms));
+}
 
 // 🔈 iPhones treat sound made in the page (Web Audio) as background sound, which the silent switch mutes, until
 // an audio or video element has played. In Safari the keep-awake video counts, but the iOS app skips that video,

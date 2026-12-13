@@ -13,7 +13,7 @@ import { Avatar, getMyAvatar } from '../../avatars.jsx';
 import WordGrid from './WordGrid.jsx';
 import LobbyGameCard from '../Menu/LobbyGameCard.jsx';
 import {
-    useCountdown, clockText, REASONS, MIN_LENGTH, POINTS_TABLE, plural, placeText, secondsLabel,
+    useCountdown, clockText, REASONS, MIN_LENGTH, POINTS_TABLE, plural, placeText, secondsLabel, roundMusic,
 } from './wordWeaveShared.js';
 
 /**
@@ -116,7 +116,7 @@ export default function WordWeavePlayer({ roomCode, playerName }) {
     const isLeader = !!room && room.hostId === socket.id;
     const timeLeft = useCountdown(['rules', 'intro', 'playing', 'round_results'].includes(gameState) && !room?.isPaused ? room.endTime : null);
     // ⏳ On just phones, the leader's phone plays the clock's music
-    useTimerMusic(onPhones && isLeader && gameState === 'playing' && !room?.isPaused, { endTime: toDeviceTime(room?.endTime), key: round });
+    useTimerMusic(onPhones && isLeader && gameState === 'playing' && !room?.isPaused, { endTime: toDeviceTime(room?.endTime), key: round, trackId: roundMusic(room) });
 
     if (error && !room) {
         return (

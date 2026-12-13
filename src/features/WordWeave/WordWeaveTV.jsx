@@ -4,7 +4,9 @@ import { wordWeaveSocket as socket } from '../../socket.js';
 import { speak, stopVoice } from '../../voice.js';
 import { Avatar } from '../../avatars.jsx';
 import WordGrid from './WordGrid.jsx';
-import { useCountdown, clockText, rulesNarration, RULE_STEPS, plural } from './wordWeaveShared.js';
+import RulesDie from './RulesDie.jsx';
+import KnittingGranny from './KnittingGranny.jsx';
+import { useCountdown, clockText, rulesNarration, RULE_STEPS, POINTS_TABLE, plural } from './wordWeaveShared.js';
 
 // 🧶 Word Weave on the TV: the rules, each round's grid and clock, the reveal, and the winners.
 
@@ -36,14 +38,54 @@ function TopBar({ room, clock }) {
 }
 
 // ---------- 📖 How to play ----------
+// The rules are written on a big die: one face for each line the narrator reads, and it flips or rolls to the next
+// face as each line ends (RulesDie.jsx)
 const RULES_SECONDS = 40;
 const NARRATION_GRACE_SECONDS = 15;
-// A little woven word for the rules screen: W-E-A-V-E on a 4 × 4 grid
+// With no voice, a face stays up long enough to read it
+const readingMs = (text) => 1400 + 330 * text.split(/\s+/).length;
+// A little woven word for the first rule: W-E-A-V-E on a 4 × 4 grid
 const DEMO_LETTERS = 'WTSNPEAOHRLVDIKE'.split('');
 const DEMO_PATH = [0, 5, 6, 11, 15];
 
+function DemoWeave() {
+    // The demo thread weaves itself, over and over
+    const [demoStep, setDemoStep] = useState(1);
+    useEffect(() => {
+        const t = setInterval(() => setDemoStep((s) => (s >= DEMO_PATH.length + 2 ? 1 : s + 1)), 550);
+        return () => clearInterval(t);
+    }, []);
+    return (
+        <div className="ww-die-demo">
+            <WordGrid letters={DEMO_LETTERS} size={4} path={DEMO_PATH.slice(0, Math.min(demoStep, DEMO_PATH.length))} tone="trace" />
+        </div>
+    );
+}
+
+// What's on each face, in the order the narrator's lines (rulesNarration) are read
+const dieFaces = (room) => [
+    { icon: '🧶', title: 'Word Weave', text: `${plural(room.totalRounds, 'round')} · a ${room.size} × ${room.size} grid · ${clockText(room.roundSeconds)} a round` },
+    { title: RULE_STEPS[0].title, text: RULE_STEPS[0].text, extra: <DemoWeave /> },
+    { icon: RULE_STEPS[1].icon, title: RULE_STEPS[1].title, text: RULE_STEPS[1].text },
+    { icon: RULE_STEPS[2].icon, title: RULE_STEPS[2].title, text: RULE_STEPS[2].text },
+    {
+        icon: RULE_STEPS[3].icon,
+        title: RULE_STEPS[3].title,
+        text: 'Longer words score more.',
+        extra: (
+            <div className="ww-die-points">
+                {POINTS_TABLE.map(([letters, points]) => (
+                    <span key={letters}>{letters}{letters === 8 ? '+' : ''} letters <b>{points}</b></span>
+                ))}
+            </div>
+        ),
+    },
+    { icon: '🏁', title: 'Get weaving!', text: `${room.totalRounds === 1 ? 'One round' : `${room.totalRounds} rounds`}. Most points wins.` },
+];
+
 export function RulesTV({ room }) {
     const { roomCode } = room;
+    const [face, setFace] = useState(0);
     const [timeLeft, setTimeLeft] = useState(RULES_SECONDS);
     const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
@@ -54,13 +96,27 @@ export function RulesTV({ room }) {
         socket.emit('startRounds', { roomCode });
     };
 
+    // 🎲 The narrator reads a line at a time, and the die turns with it: every line is queued now (so there's no gap
+    // between them), and the die turns to the next face as each one ends
     useEffect(() => {
         let isCurrent = true;
-        speak(rulesNarration(room), roomCode).then((wasSpoken) => {
+        const lines = rulesNarration(room);
+        const spoken = lines.map((line) => speak(line, roomCode));
+        (async () => {
+            for (let i = 0; i < lines.length; i += 1) {
+                if (!isCurrent) return;
+                setFace(i);
+                const shownAt = Date.now();
+                const wasSpoken = await spoken[i];
+                if (!isCurrent) return;
+                const left = wasSpoken ? 0 : readingMs(lines[i]) - (Date.now() - shownAt);
+                if (left > 0) await new Promise((resolve) => setTimeout(resolve, left));
+            }
             if (!isCurrent) return;
             setIsNarrating(false);
-            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
-        });
+            const allSpoken = (await Promise.all(spoken)).every(Boolean);
+            if (allSpoken) setTimeout(() => isCurrent && handleNext(), 1200);
+        })();
         return () => { isCurrent = false; stopVoice(); };
     }, [roomCode]);
 
@@ -73,33 +129,19 @@ export function RulesTV({ room }) {
         return () => clearInterval(timerId);
     }, [timeLeft, isNarrating]);
 
-    // The demo thread weaves itself, over and over
-    const [demoStep, setDemoStep] = useState(1);
-    useEffect(() => {
-        const t = setInterval(() => setDemoStep((s) => (s >= DEMO_PATH.length + 2 ? 1 : s + 1)), 550);
-        return () => clearInterval(t);
-    }, []);
-
+    const faces = dieFaces(room);
     return (
         <div className="fullscreen-gameplay-container ww-tv">
-            <div className="d-flex flex-column h-100 w-100 align-items-center justify-content-center">
+            <div className="d-flex flex-column h-100 w-100 align-items-center">
                 <div className="ww-tv-title">How to Play Word Weave</div>
                 <div className="ww-tv-sub">
                     {plural(room.totalRounds, 'round')} · {room.size} × {room.size} grid · {clockText(room.roundSeconds)} a round
                 </div>
-                <div className="ww-tv-rules">
-                    {RULE_STEPS.map((step, i) => (
-                        <div key={step.title} className="ww-tv-rule" style={{ animationDelay: `${i * 0.15}s` }}>
-                            <div className="ww-tv-rule-icon">{step.icon}</div>
-                            <div className="ww-tv-rule-title">{step.title}</div>
-                            <div className="ww-tv-rule-text">{step.text}</div>
-                        </div>
-                    ))}
+                <RulesDie face={face} faces={faces} />
+                <div className="ww-die-steps" aria-label={`Rule ${face + 1} of ${faces.length}`}>
+                    {faces.map((f, i) => <span key={f.title} className={i === face ? 'is-on' : (i < face ? 'is-done' : '')} />)}
                 </div>
-                <div className="ww-tv-rules-demo">
-                    <WordGrid letters={DEMO_LETTERS} size={4} path={DEMO_PATH.slice(0, Math.min(demoStep, DEMO_PATH.length))} tone="trace" />
-                </div>
-                <div className="d-flex justify-content-between align-items-center w-100 mt-3 ww-tv-sub">
+                <div className="d-flex justify-content-between align-items-center w-100 mt-2 ww-tv-sub">
                     <span>Game starts in {Math.max(timeLeft, 0)}s</span>
                     <Button variant="light" size="sm" className="fw-bold px-4" onClick={handleNext}>Skip ⏭</Button>
                 </div>
@@ -138,6 +180,14 @@ function PlayerCount({ player }) {
     );
 }
 
+// 👵 Granny knits under the player list: her scarf grows as the clock runs down
+function RoundGranny({ room }) {
+    const timeLeft = useCountdown(room.isPaused ? null : room.endTime);
+    const total = room.roundSeconds || 0;
+    const progress = total && timeLeft !== null ? 1 - timeLeft / total : 0;
+    return <KnittingGranny progress={progress} hurry={timeLeft !== null && timeLeft <= 10 && timeLeft > 0} />;
+}
+
 export function PlayingTV({ room }) {
     const players = playersInOrder(room);
     return (
@@ -149,8 +199,11 @@ export function PlayingTV({ room }) {
                 </div>
                 <div className="ww-tv-side">
                     <div className="ww-tv-sub">Words found</div>
-                    {players.map((p) => <PlayerCount key={p.key || p.id} player={p} />)}
-                    {!players.length && <div className="ww-tv-sub">Nobody's here yet: scan the code to join!</div>}
+                    <div className="ww-tv-players">
+                        {players.map((p) => <PlayerCount key={p.key || p.id} player={p} />)}
+                        {!players.length && <div className="ww-tv-sub">Nobody's here yet: scan the code to join!</div>}
+                    </div>
+                    <RoundGranny room={room} />
                 </div>
             </div>
             <div className="ww-tv-hint">Weave words on your phone. Words two of you find get crossed out!</div>

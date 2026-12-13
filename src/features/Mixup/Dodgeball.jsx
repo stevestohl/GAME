@@ -1,6 +1,7 @@
 import React, { memo, useEffect, useRef, useState } from 'react';
 import { Avatar } from '../../avatars.jsx';
 import { startCreditsMarch } from '../../celebrationSounds.js';
+import { startCreditsSong } from '../../creditsSongs.js';
 import { CircusFinale } from './CircusShow.jsx';
 import '../../styles/dodgeball.css';
 
@@ -330,20 +331,34 @@ export default function Dodgeball({ socket, roomCode, room }) {
     );
 }
 
-/** 🎬 After the final scores are read: the lobby game's results roll up the TV to a march, while the clowns put on their big finish */
+/** 🎬 After the final scores are read: the lobby game's results roll up the TV while the clowns put on their big finish, to
+ *  our own circus band ("Human Cannonball", creditsSongs.js), which ends on its next bar line once both are done
+ *  (the browser-made march stands in if it hasn't downloaded yet) */
 export function DodgeballCredits({ dodge, onDone }) {
     const players = Object.values(dodge?.scores || {})
         .filter((s) => s.hits > 0 || s.dodges > 0 || s.timesHit > 0)
         .sort((a, b) => b.hits - a.hits || b.dodges - a.dodges || a.timesHit - b.timesHit);
     const hasPlayers = players.length > 0;
 
-    useEffect(() => startCreditsMarch(), []);
+    const music = useRef(null);
+    useEffect(() => {
+        const song = startCreditsSong('circus');
+        if (!song) return startCreditsMarch();
+        music.current = song;
+        // Gone (the credits finished, or Play Again): it fades, but lets its last hit land first
+        return () => {
+            song.stop();
+            music.current = null;
+        };
+    }, []);
 
     // They finish when the credits have rolled and the clowns have taken their bow, whichever's last
     const [rollDone, setRollDone] = useState(false);
     const [finaleDone, setFinaleDone] = useState(false);
     useEffect(() => {
-        if (rollDone && finaleDone) onDone?.();
+        if (!rollDone || !finaleDone) return;
+        music.current?.finish();
+        onDone?.();
     }, [rollDone, finaleDone]);
 
     const dodger = hasPlayers ? players.reduce((best, s) => (s.dodges > best.dodges ? s : best), players[0]) : null;

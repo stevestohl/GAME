@@ -20,7 +20,7 @@ import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/Co
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { RulesTV, IntroTV, PlayingTV, ResultsTV, FinalTV, finalLine } from './WordWeaveTV.jsx';
 import WordWeavePlayer from './WordWeavePlayer.jsx';
-import { rulesNarration, useCountdown } from './wordWeaveShared.js';
+import { rulesNarration, useCountdown, roundMusic } from './wordWeaveShared.js';
 import '../../styles/wordweave.css';
 
 /**
@@ -93,7 +93,7 @@ function WordWeaveTV({ roomCode, casterName }) {
 
     // ⏳ Music while the clock runs (with a hurry-up tick at the end)
     const isPaused = !!room?.isPaused;
-    useTimerMusic(gameState === 'playing' && !isPaused, { endTime: toDeviceTime(room?.endTime), key: room?.round });
+    useTimerMusic(gameState === 'playing' && !isPaused, { endTime: toDeviceTime(room?.endTime), key: room?.round, trackId: roundMusic(room) });
 
     // 🏆 The finale: a drum roll, then the winners
     const finalePhase = useFinale(gameState === 'final');

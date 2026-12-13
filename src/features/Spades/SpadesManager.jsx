@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Alert, Spinner } from 'react-bootstrap';
 import { spadesSocket as socket } from '../../socket.js';
@@ -8,7 +8,9 @@ import useRoomGone from '../../hooks/useRoomGone.js';
 import ConnectionLost from '../Menu/ConnectionLost.jsx';
 import useHideBrowserBar from '../../hooks/useHideBrowserBar.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
-import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
+import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound, isVoiceBusy } from '../../voice.js';
+import { useTimerMusic, preloadTimerTrack } from '../../timerMusic.js';
+import { toDeviceTime } from '../../serverClock.js';
 import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { usePlayerSounds } from '../../playerSounds.js';
 import { getAudioContext } from '../../chime.js';
@@ -19,6 +21,7 @@ import CouchCastCasterControls, { CouchCastPausedOverlay } from '../CouchCast/Co
 import GameOverActions from '../Menu/GameOverActions.jsx';
 import { TopBar, SpadesTable, HandResults, SpadesRulesTV, SpadesFinalTV, TEAMS, seatName, rulesNarration } from './SpadesTable.jsx';
 import SpadesPlayer from './SpadesPlayer.jsx';
+import { leadLine, allLeadLines, trickRemark } from './spadesCalls.js';
 import '../../styles/spades.css';
 
 /**
@@ -45,6 +48,10 @@ export default function SpadesManager() {
 }
 
 const lobbyTrack = lobbyTrackFor('spades');
+// 🎵 The music at the table (our own recordings, timerMusic.js): a hushed one while everyone bids, and an easy-swinging
+// one while the cards are played. Each plays in time with the hurry-up tick at the end of a person's turn.
+export const BID_MUSIC = 'spades-bidding';
+export const PLAY_MUSIC = 'spades-play';
 
 // 🃏 A card hitting the felt: a short, soft "thwip", made in the browser
 const playCardSound = () => {
@@ -150,12 +157,37 @@ function SpadesTV({ roomCode, casterName }) {
         return undefined;
     }, [voiceMoment]);
 
-    // Fetch the rules narration while everyone is still joining, so it starts instantly
+    // 🎙️ Each trick swept away: a wisecrack if a team just made its bid or started taking bags (or a nil went bust),
+    // then who leads the next one. Each remark once a hand; a lead line is skipped if the narrator's still talking.
+    const said = useRef({ hand: null, keys: new Set() });
+    const tricksDone = hand ? hand.tricksWon.reduce((sum, n) => sum + n, 0) : 0;
+    const leadMoment = gameState === 'playing' && hand && !hand.trick.length && hand.trickWinner === null && hand.turn !== null
+        ? `${room.handNumber}-${tricksDone}` : null;
+    useEffect(() => {
+        if (!leadMoment || room?.isPaused) return;
+        if (said.current.hand !== room.handNumber) said.current = { hand: room.handNumber, keys: new Set() };
+        const remark = tricksDone > 0 ? trickRemark(room, said.current.keys) : null;
+        const lead = leadLine(room, hand.turn, tricksDone);
+        if (remark) {
+            remark.keys.forEach((key) => said.current.keys.add(key));
+            speak([remark.line, lead], room.roomCode);
+        } else if (!isVoiceBusy()) speak(lead, room.roomCode);
+    }, [leadMoment]);
+
+    // Fetch the rules narration while everyone is still joining, so it starts instantly (and, once the seats are
+    // filled, who-leads lines for everyone at the table)
     const lobbyRoomCode = room?.roomCode;
     const target = room?.target;
     useEffect(() => {
         if (lobbyRoomCode) preloadVoice([...rulesNarration(target), ...Object.values(LINES)], lobbyRoomCode);
     }, [lobbyRoomCode, target]);
+    const seatNames = room?.seats?.map((s) => s.name || '').join('|');
+    useEffect(() => {
+        if (lobbyRoomCode && ['rules', 'bidding'].includes(gameState)) preloadVoice(allLeadLines(room), lobbyRoomCode);
+    }, [lobbyRoomCode, gameState === 'rules' || gameState === 'bidding', seatNames]);
+
+    // 🎵 The table's music, downloaded while everyone joins
+    useEffect(() => { preloadTimerTrack(BID_MUSIC); preloadTimerTrack(PLAY_MUSIC); }, []);
 
     // 🔇 After a page refresh the browser mutes us until someone taps the screen
     const [isSoundLocked, setIsSoundLocked] = useState(false);
@@ -185,6 +217,14 @@ function SpadesTV({ roomCode, casterName }) {
     const handleTogglePause = () => socket.emit('set_paused', { roomCode: room?.roomCode, paused: !isPaused });
     useEffect(() => { if (isPaused) stopVoice(); }, [isPaused]);
     useEffect(() => stopVoice, []);
+
+    // ⏳ Music while they bid and while they play (a fresh start each hand); the hurry-up tick follows a person's clock
+    const isMusicPhase = ['bidding', 'playing'].includes(gameState) && !isPaused;
+    useTimerMusic(isMusicPhase, {
+        endTime: toDeviceTime(room?.endTime),
+        key: `${gameState}-${room?.handNumber}`,
+        trackId: gameState === 'bidding' ? BID_MUSIC : PLAY_MUSIC,
+    });
 
     const renderGamePhase = () => {
         if (!room) {

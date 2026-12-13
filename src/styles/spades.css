@@ -191,6 +191,12 @@
 .sp-chip.is-taking { background: #ffd166; }
 .sp-seat-backs { display: flex; height: 3.4vh; align-items: center; }
 .sp-seat-backs .sp-card + .sp-card { margin-left: -1.5vh; }
+/* ⏳ The turn clock as a ring round the face of whoever's turn it is */
+.sp-seat-ring { position: absolute; inset: -0.9vh; width: calc(100% + 1.8vh); height: calc(100% + 1.8vh); transform: rotate(-90deg); pointer-events: none; overflow: visible; }
+.sp-seat-ring circle { fill: none; stroke-width: 7; }
+.sp-seat-ring-track { stroke: rgba(0, 0, 0, 0.35); }
+.sp-seat-ring-left { stroke: #ffd166; stroke-dasharray: 100 100; stroke-linecap: round; transition: stroke-dashoffset 0.3s linear, stroke 0.3s; filter: drop-shadow(0 0 0.6vh rgba(255, 209, 102, 0.7)); }
+.sp-seat-ring.is-low .sp-seat-ring-left { stroke: #ff6b6b; filter: drop-shadow(0 0 0.8vh rgba(255, 107, 107, 0.8)); }
 .sp-seat-clock { margin-left: 0.3vw; font-weight: 900; font-variant-numeric: tabular-nums; font-size: clamp(0.8rem, 2.4vh, 1.3rem); color: #ffd166; }
 .sp-seat-clock.is-low { color: #ff6b6b; animation: sp-pulse 0.5s ease-in-out infinite alternate; }
 

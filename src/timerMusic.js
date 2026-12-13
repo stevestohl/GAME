@@ -786,6 +786,31 @@ export const RECORDED_TIMER_TRACKS = [
         gain: 0.38,
         play() {},
     },
+    {
+        // ♠️ Spades, while everyone bids: "How Many Books?", our own hushed minor piano trio (audio-originals/spades-table;
+        // on the Credits page). 120 bpm with swung 8ths, so a bar is 2 s: a bar of lead-in, then 16 bars that go round.
+        id: 'spades-bidding',
+        name: 'How Many Books?',
+        bpm: 120,
+        swing: 0.48,
+        src: '/audio/SpadesHowManyBooks.m4a',
+        loop: { start: 2, end: 34 },
+        gain: 0.36,
+        play() {},
+    },
+    {
+        // ♠️ Spades, while the cards are played: "Trump Talk", our own light swing quartet (piano, guitar, upright bass and
+        // drums, the little horn section from Books and Bags on the last eight). 128 bpm with swung 8ths (a bar is
+        // 1.875 s): a bar of lead-in, then 32 bars (AABA) that go round.
+        id: 'spades-play',
+        name: 'Trump Talk',
+        bpm: 128,
+        swing: 0.56,
+        src: '/audio/SpadesTrumpTalk.m4a',
+        loop: { start: 1.875, end: 61.875 },
+        gain: 0.36,
+        play() {},
+    },
 ];
 
 const recordings = {};   // src -> { buffer, loading }

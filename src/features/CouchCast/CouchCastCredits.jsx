@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Avatar } from '../../avatars.jsx';
 import CreditsChase from './CreditsChase.jsx';
 import { startCreditsMarch } from '../../celebrationSounds.js';
-import { startCurtainCall } from '../TriviaCast/curtainCallMusic.js';
+import { startCreditsSong } from '../../creditsSongs.js';
 
 // 🎬 Couch Cast's end credits: after the final scores are read, they roll up the screen like the end of a movie
 // (on the TV and every phone), after every game: everyone's final scores, the lobby game's results if anyone
@@ -11,10 +11,9 @@ import { startCurtainCall } from '../TriviaCast/curtainCallMusic.js';
 // `attack`: Avatar Attack's results (room.attack), the lobby game.
 // `tower`: Tower Party's (room.tower), the old lobby game, switched off for now.
 // `crewTheme`: whose crew gets the "Featuring" lines: 'core', 'halloween', 'holiday', 'jeffinitely' or 'spring' (the deck).
-// `chase`: the crew chases the cat along the bottom while they roll (on the TV), to our own "Curtain Call"
-// (curtainCallMusic.js, the same recording as Trivia Cast's credits): its drum roll and fanfare as the credits start,
-// the theme for as long as they roll, and its own ending on the next bar line when they finish. If it hasn't
-// downloaded yet, the browser-made march plays instead.
+// `chase`: the crew chases the cat along the bottom while they roll (on the TV), to our own "Couch Potato Strut"
+// (creditsSongs.js, a disco-soul band): its intro as the credits start, the tune for as long as they roll, and its
+// ending on the next bar line when they finish. If it hasn't downloaded yet, the browser-made march plays instead.
 
 // 🛋️ Each deck's crew (CouchCrew.jsx and friends), for the "Featuring" lines
 const CAST = {
@@ -81,7 +80,7 @@ export default function CouchCastCredits({ players = [], attack, tower, onDone, 
     const music = useRef(null);
     useEffect(() => {
         if (!chase || !hasCredits) return undefined;
-        const song = startCurtainCall();
+        const song = startCreditsSong('couch');
         if (!song) return startCreditsMarch();
         music.current = song;
         // Gone (the credits finished, or Play Again): it fades, but lets its last hit land first

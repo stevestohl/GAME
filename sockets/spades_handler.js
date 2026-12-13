@@ -96,6 +96,7 @@ const getSafeRoom = (room) => {
         targetOptions: TARGET_OPTIONS,
         minPlayers: MIN_PLAYERS,
         endTime: room.endTime,
+        turnSeconds: (room.gameState === 'bidding' ? BID_TIME : PLAY_TIME) / SECOND,   // a person's whole turn, for the TV's clock ring
         isPaused: !!room.isPaused,
         isGameOver: !!room.isGameOver,
         slap: slapView(room.slap),   // ♠️ the lobby game: scores, the card face up and how the last one went

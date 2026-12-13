@@ -22,7 +22,7 @@ import { RulesTV, WriteTV, VoteTV, RevealTV, FinalTV, finalLine } from './FakeOu
 import FakeOutPlayer from './FakeOutPlayer.jsx';
 import FakeOutFireworks from './FakeOutFireworks.jsx';
 import FakeOutCredits from './FakeOutCredits.jsx';
-import { rulesNarration, VOTE_LINE, WRITE_LINE, WRITE_MUSIC } from './fakeOutShared.js';
+import { rulesNarration, VOTE_LINE, WRITE_LINE, WRITE_MUSIC, VOTE_MUSIC } from './fakeOutShared.js';
 import { preloadFakeOutSounds } from './fakeOutSounds.js';
 import { useRevealMoments, preloadTruthLines } from './fakeOutMoments.js';
 import '../../styles/fakeout.css';
@@ -103,9 +103,12 @@ function FakeOutTV({ roomCode, casterName }) {
     useEffect(() => { preloadFakeOutSounds(); }, []);
     useRevealMoments(room, true);
 
-    // 🕵️ Spy music while everyone writes a fake (downloaded while they're still joining)
+    // 🕵️ Spy music while everyone writes a fake (downloaded while they're still joining), and while they vote
     useEffect(() => { preloadTimerTrack(WRITE_MUSIC); }, []);
-    useTimerMusic(gameState === 'write' && !isPaused, { endTime: toDeviceTime(room?.endTime), key: room?.round, trackId: WRITE_MUSIC });
+    const isMusicPhase = (gameState === 'write' || gameState === 'vote') && !isPaused;
+    useTimerMusic(isMusicPhase, {
+        endTime: toDeviceTime(room?.endTime), key: `${gameState}-${room?.round}`, trackId: gameState === 'vote' ? VOTE_MUSIC : WRITE_MUSIC,
+    });
 
     // 🎙️ Voice-overs: one key per moment, so each is said exactly once
     let voiceMoment = null;

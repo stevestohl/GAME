@@ -20,7 +20,7 @@ import { playChime } from '../../chime.js';
 import { DrumrollOverlay, FINALE_DRUMROLL_MS } from '../CouchCast/CouchCastFinale.jsx';
 import {
     MAX_FAKE_LENGTH, playersOf, byKey, standings, leadersOf, gameStats, useCountdown, useRevealClock, revealStep,
-    splitQuestion, letterFor, plural, namesList, WRITE_MUSIC, hasFunnyPick, FUNNY_POINTS, FUNNY_MIN_VOTES, FOOL_POINTS, TRUTH_POINTS,
+    splitQuestion, letterFor, plural, namesList, WRITE_MUSIC, VOTE_MUSIC, hasFunnyPick, FUNNY_POINTS, FUNNY_MIN_VOTES, FOOL_POINTS, TRUTH_POINTS,
 } from './fakeOutShared.js';
 import SpyScene, { ROUND_SCENE_MS } from './FakeOutScenes.jsx';
 import { AgentDossier, WinnerHero, ConfettiBurst } from './FakeOutWinners.jsx';
@@ -130,7 +130,9 @@ export default function FakeOutPlayer({ roomCode, playerName }) {
     // game's noises: the spies' sound effects, the reveal's bells and waa-waas and lines, the finale
     const playsMusic = onPhones && isLeader;
     useEffect(() => { if (playsMusic) preloadTimerTrack(WRITE_MUSIC); }, [playsMusic]);
-    useTimerMusic(playsMusic && gameState === 'write' && !room?.isPaused, { endTime: toDeviceTime(room?.endTime), key: round, trackId: WRITE_MUSIC });
+    useTimerMusic(playsMusic && (gameState === 'write' || gameState === 'vote') && !room?.isPaused, {
+        endTime: toDeviceTime(room?.endTime), key: `${gameState}-${round}`, trackId: gameState === 'vote' ? VOTE_MUSIC : WRITE_MUSIC,
+    });
     useEffect(() => { if (playsMusic) preloadFakeOutSounds(); }, [playsMusic]);
     useRevealMoments(room, playsMusic);
     useEffect(() => { if (playsMusic && gameState === 'vote') preloadTruthLines(room); }, [playsMusic, gameState, round]);

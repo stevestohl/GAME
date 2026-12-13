@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { getAudioContext } from '../../chime.js';
-import { duckCreditsMarch } from '../../celebrationSounds.js';
+import { duckCreditsMusic } from '../../creditsSongs.js';
 import { Robot, Dog, Alien, Cat, INK } from './CouchCrew.jsx';
 import { Witch, HoaPresident, Vampire, Ghost } from './HalloweenCrew.jsx';
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat } from './HolidayCrew.jsx';
@@ -33,7 +33,7 @@ function playBoo() {
     const ctx = getAudioContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    duckCreditsMarch(1.7);
+    duckCreditsMusic(1.7);
     const t0 = ctx.currentTime + 0.02;
     const at = (seconds) => t0 + seconds;
 
@@ -79,7 +79,7 @@ function playBeep() {
     const ctx = getAudioContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    duckCreditsMarch(1.1);
+    duckCreditsMusic(1.1);
     const t0 = ctx.currentTime + 0.02;
     const soften = ctx.createBiquadFilter();
     soften.type = 'lowpass';
@@ -107,7 +107,7 @@ function playBeep() {
 
 /** 😾 One long, low MEOW from the giant cat, made in the browser (no audio file needed) */
 function playMeow() {
-    duckCreditsMarch(1.3);
+    duckCreditsMusic(1.3);
     const ctx = getAudioContext();
     if (!ctx) return;
     if (ctx.state === 'suspended') ctx.resume().catch(() => {});

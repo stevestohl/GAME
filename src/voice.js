@@ -9,6 +9,8 @@
 //   gone  - the room has closed
 //   error - the voice service or the network let us down, three times
 
+import { wakeAudio } from './chime.js';
+
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
 const backendBase = isLocal ? window.location.origin : 'https://game-temple-backend.onrender.com';
@@ -25,6 +27,8 @@ const setSpeaking = (speaking) => {
     if (speaking === isSpeaking) return;
     isSpeaking = speaking;
     voiceListeners.forEach((listener) => listener(speaking));
+    // The device's own voice can switch the page's music off on an iPhone: ask for it back when a line ends
+    if (!speaking) wakeAudio();
 };
 player.addEventListener('playing', () => setSpeaking(player.src !== SILENCE));
 ['pause', 'ended', 'error', 'emptied'].forEach((eventName) => player.addEventListener(eventName, () => setSpeaking(false)));
@@ -301,6 +305,9 @@ export function speak(lines, roomCode) {
     playNext();
     return Promise.all(results).then((spoken) => spoken.length > 0 && spoken.every(Boolean));
 }
+
+/** Is the narrator talking, or are lines waiting? (A passing remark can be skipped rather than said late.) */
+export const isVoiceBusy = () => isPlaying || queue.length > 0;
 
 // Cut off the current line and forget anything queued (used when the screen changes)
 export function stopVoice() {

@@ -4255,3 +4255,7 @@ html.cast-screen {
 .gt-bots .gt-bot-add { margin-top: 0; }
 .gt-bot-add:disabled { opacity: 0.55; }
 .gt-bot-tag { padding: 0 0.4rem; border-radius: 999px; font-size: 0.62rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: #fff; background: #7b8bd6; }
+
+/* 🤖 A bot judge shuffles the answers round the TV (CouchCastJudgingTV.jsx): the tiles fly over each other */
+.cc-judge-tile { position: relative; }
+.cc-judge-tile.is-shuffling .fullscreen-gameplay-card { box-shadow: 0 14px 28px rgba(0, 0, 0, 0.35); }

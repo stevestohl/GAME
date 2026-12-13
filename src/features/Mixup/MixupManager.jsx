@@ -13,6 +13,7 @@ import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useTimerMusic, JUDGING_TRACK, DRAWING_TRACK } from '../../timerMusic.js';
 import { scoreRecap } from '../../scoreRecap.js';
 import { playClownWin, playClownTimesUp, preloadCircusFanfare } from '../../circusSounds.js';
+import { preloadCreditsSong } from '../../creditsSongs.js';
 import CircusGrandFinale, { TENT_OPEN_MS } from './CircusGrandFinale.jsx';
 
 import CouchCastLobby from '../CouchCast/CouchCastLobby.jsx';
@@ -272,8 +273,13 @@ function MixupTV({ roomCode, casterName }) {
     // Leaving the game: stop talking
     useEffect(() => stopVoice, []);
 
-    // 🎺 Fetch the final scores' fanfare early, so it plays the moment the tent goes up
-    useEffect(() => { if (gameState && gameState !== 'lobby') preloadCircusFanfare(); }, [gameState]);
+    // 🎺 Fetch the final scores' fanfare and the credits' song early, so they're ready the moment the tent goes up
+    useEffect(() => {
+        if (gameState && gameState !== 'lobby') {
+            preloadCircusFanfare();
+            preloadCreditsSong('circus');
+        }
+    }, [gameState]);
 
     const renderGamePhase = () => {
         if (!room) {

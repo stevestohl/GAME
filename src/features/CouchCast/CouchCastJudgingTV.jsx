@@ -1,7 +1,89 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { serverNow } from '../../serverClock.js';
 import { Card, Row, Col, Badge } from 'react-bootstrap';
 import { ClockIcon } from '../Menu/LineIcons.jsx';
+import { playCardShuffle } from '../../cardSounds.js';
+
+// 🤖 A bot judge can't read the answers aloud, so it shuffles them round the table instead, with the sound of a deck
+// being riffled, until it picks one (sockets/couchcast_handler.js gives it 9 to 15 seconds).
+const FIRST_SHUFFLE_MS = 2400;    // after "Sprocket is judging"
+const SHUFFLE_EVERY_MS = 2600;
+const SHUFFLE_MOVE_MS = 700;
+
+// A new order where (with three or more answers) every card moves somewhere else
+const reshuffled = (order) => {
+    if (order.length < 2) return order;
+    for (let tries = 0; tries < 20; tries++) {
+        const next = [...order];
+        for (let i = next.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [next[i], next[j]] = [next[j], next[i]];
+        }
+        if (next.every((card, i) => card !== order[i]) || (order.length === 2 && next[0] !== order[0])) return next;
+    }
+    return [...order.slice(1), order[0]];
+};
+
+function useBotShuffle(count, active) {
+    const [order, setOrder] = useState(() => Array.from({ length: count }, (_, i) => i));
+    const cards = useRef(new Map());     // answer index -> its tile on the screen
+    const before = useRef(null);         // where each tile was just before a shuffle
+    const [isShuffling, setIsShuffling] = useState(false);
+
+    useEffect(() => { setOrder(Array.from({ length: count }, (_, i) => i)); }, [count]);
+
+    useEffect(() => {
+        if (!active || count < 2) return undefined;
+        let settle = null;
+        const shuffleOnce = () => {
+            const rects = new Map();
+            cards.current.forEach((el, key) => { if (el) rects.set(key, el.getBoundingClientRect()); });
+            before.current = rects;
+            setIsShuffling(true);
+            setOrder((prev) => reshuffled(prev));
+            playCardShuffle();
+            clearTimeout(settle);
+            settle = setTimeout(() => setIsShuffling(false), SHUFFLE_MOVE_MS + 100);
+        };
+        let every = null;
+        const first = setTimeout(() => {
+            shuffleOnce();
+            every = setInterval(shuffleOnce, SHUFFLE_EVERY_MS);
+        }, FIRST_SHUFFLE_MS);
+        return () => {
+            clearTimeout(first);
+            clearInterval(every);
+            clearTimeout(settle);
+        };
+    }, [active, count]);
+
+    // Each tile jumps to its new place, then glides there from where it was: up and over, with a little tilt
+    useLayoutEffect(() => {
+        const rects = before.current;
+        if (!rects) return;
+        before.current = null;
+        cards.current.forEach((el, key) => {
+            const from = rects.get(key);
+            if (!el || !from || typeof el.animate !== 'function') return;
+            const to = el.getBoundingClientRect();
+            const dx = from.left - to.left;
+            const dy = from.top - to.top;
+            if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+            const tilt = (Math.random() - 0.5) * 14;
+            el.animate([
+                { transform: `translate(${dx}px, ${dy}px)`, zIndex: 5 },
+                { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 40}px) rotate(${tilt}deg) scale(1.06)`, zIndex: 5, offset: 0.45 },
+                { transform: 'translate(0, 0)', zIndex: 5 },
+            ], { duration: SHUFFLE_MOVE_MS, easing: 'cubic-bezier(.45,.05,.25,1)' });
+        });
+    }, [order]);
+
+    const refFor = (key) => (el) => {
+        if (el) cards.current.set(key, el);
+        else cards.current.delete(key);
+    };
+    return { order, refFor, isShuffling };
+}
 
 // 📜 More answers than fit on the screen: drift slowly down through them, rest at the bottom,
 // glide back to the top and go again, so everyone can read every answer without anyone scrolling.
@@ -50,11 +132,14 @@ export default function CouchCastJudgingTV({
     submissions, 
     judgeName, 
     endTime,
-    winningSubmission 
+    winningSubmission,
+    isBotJudge = false,
 }) {
     // 📜 The answers scroll themselves when there are more than fit
     const answersRef = useRef(null);
     useSlowScroll(answersRef, !winningSubmission && submissions?.length > 0);
+    // 🤖 A bot judge shuffles them
+    const { order, refFor, isShuffling } = useBotShuffle(submissions?.length || 0, isBotJudge && !winningSubmission);
 
     // Add state to track device orientation for the overlay
     const [isPortrait, setIsPortrait] = useState(window.innerHeight > window.innerWidth);
@@ -110,7 +195,7 @@ export default function CouchCastJudgingTV({
                         <div className="w-100 d-flex flex-column align-items-center flex-grow-1" style={{ minHeight: 0 }}>
                             <h4 className="text-white fw-bold mb-3 text-center" style={{ textShadow: '1px 1px 3px rgba(0,0,0,0.5)' }}>
                                 {submissions && submissions.length > 0
-                                    ? `${judgeName} is deciding the winner! Read them aloud:`
+                                    ? (isBotJudge ? `🤖 ${judgeName} is shuffling the answers to pick a winner…` : `${judgeName} is deciding the winner! Read them aloud:`)
                                     : 'Time is up!'}
                                 {timeLeft !== null && (
                                     <span className={`ms-3 ${timeLeft <= 10 ? 'text-danger' : ''}`}><span className="gt-timer"><ClockIcon />{timeLeft}s</span></span>
@@ -120,8 +205,8 @@ export default function CouchCastJudgingTV({
                             <div ref={answersRef} className="w-100 flex-grow-1 overflow-auto custom-scrollbar" style={{ minHeight: 0 }}>
                             <Row className="w-100 justify-content-center m-0 px-2">
                                 {submissions && submissions.length > 0 ? (
-                                    submissions.map((sub, index) => (
-                                        <Col md={6} lg={4} key={index} className="mb-3">
+                                    order.filter((index) => submissions[index]).map((index) => [submissions[index], index]).map(([sub, index]) => (
+                                        <Col md={6} lg={4} key={index} ref={refFor(index)} className={`mb-3 cc-judge-tile ${isShuffling ? 'is-shuffling' : ''}`}>
                                             <div className="shining-border-wrapper h-100">
                                                 <Card className="fullscreen-gameplay-card h-100" style={{ backgroundColor: 'rgba(255, 255, 255, 0.4)', backdropFilter: 'blur(10px)' }}>
                                                     <Card.Body className="d-flex align-items-center justify-content-center p-3 text-center">

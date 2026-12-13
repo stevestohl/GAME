@@ -350,6 +350,134 @@
 .ww-tv-rule-text { font-size: clamp(0.85rem, 2.3vh, 1.5rem); font-weight: 600; line-height: 1.3; }
 .ww-tv-rules-demo { width: min(30vh, 22vw); margin: 0 auto; }
 
+/* 🎲 The rules die (RulesDie.jsx): a knitted-looking cube, its faces stitched round the edge, that flips and rolls */
+.ww-die-stage {
+    --ww-die: min(50vh, 38vw);
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 160vh;
+}
+.ww-die-hop { width: var(--ww-die); height: var(--ww-die); position: relative; z-index: 1; transform-style: preserve-3d; }
+.ww-die-hop.is-roll-0 { animation: ww-die-roll-0 var(--ww-die-ms) ease-out both; }
+.ww-die-hop.is-roll-1 { animation: ww-die-roll-1 var(--ww-die-ms) ease-out both; }
+.ww-die-hop.is-flip-0 { animation: ww-die-flip-0 var(--ww-die-ms) ease-out both; }
+.ww-die-hop.is-flip-1 { animation: ww-die-flip-1 var(--ww-die-ms) ease-out both; }
+/* Tossed up, down with a bounce and a skid (two copies of each, so a new one restarts it) */
+@keyframes ww-die-roll-0 {
+    0% { transform: translate(0, 0); }
+    30% { transform: translate(-3vw, -16vh); }
+    58% { transform: translate(1vw, 0); }
+    70% { transform: translate(1.6vw, -3vh); }
+    82% { transform: translate(2vw, 0); }
+    100% { transform: translate(0, 0); }
+}
+@keyframes ww-die-roll-1 {
+    0% { transform: translate(0, 0); }
+    30% { transform: translate(3vw, -16vh); }
+    58% { transform: translate(-1vw, 0); }
+    70% { transform: translate(-1.6vw, -3vh); }
+    82% { transform: translate(-2vw, 0); }
+    100% { transform: translate(0, 0); }
+}
+/* Flipped over: a little lift and back down */
+@keyframes ww-die-flip-0 { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7vh); } 75% { transform: translateY(0.6vh); } }
+@keyframes ww-die-flip-1 { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-7vh); } 75% { transform: translateY(0.6vh); } }
+.ww-die-cube {
+    position: absolute;
+    inset: 0;
+    transform-style: preserve-3d;
+    transition-property: transform;
+    transition-timing-function: cubic-bezier(0.25, 0.8, 0.3, 1);
+}
+.ww-die-face {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1vh;
+    padding: 9% 10%;
+    text-align: center;
+    color: var(--ww-ink);
+    border-radius: 12%;
+    background:
+        repeating-linear-gradient(115deg, rgba(43, 23, 69, 0.035) 0 3px, transparent 3px 7px),
+        repeating-linear-gradient(65deg, rgba(43, 23, 69, 0.035) 0 3px, transparent 3px 7px),
+        var(--ww-linen);
+    box-shadow: inset 0 0 0 calc(var(--ww-die) * 0.018) var(--ww-linen-edge), inset 0 0 calc(var(--ww-die) * 0.12) rgba(120, 80, 30, 0.22);
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+}
+/* The stitching round the edge */
+.ww-die-face::after {
+    content: '';
+    position: absolute;
+    inset: 4.5%;
+    border-radius: 9%;
+    border: calc(var(--ww-die) * 0.007) dashed var(--ww-yarn);
+    opacity: 0.75;
+    pointer-events: none;
+}
+.ww-die-pips { position: absolute; top: 6%; left: 6%; width: 13%; height: 13%; }
+.ww-die-pip { position: absolute; width: 26%; height: 26%; border-radius: 50%; background: var(--ww-yarn); opacity: 0.85; }
+.ww-die-pip.is-c { top: 37%; left: 37%; }
+.ww-die-pip.is-tl { top: 0; left: 0; }
+.ww-die-pip.is-tr { top: 0; right: 0; }
+.ww-die-pip.is-ml { top: 37%; left: 0; }
+.ww-die-pip.is-mr { top: 37%; right: 0; }
+.ww-die-pip.is-bl { bottom: 0; left: 0; }
+.ww-die-pip.is-br { bottom: 0; right: 0; }
+.ww-die-icon { font-size: calc(var(--ww-die) * 0.16); line-height: 1; }
+.ww-die-title { font-size: calc(var(--ww-die) * 0.1); font-weight: 900; line-height: 1.05; color: var(--ww-ink); }
+.ww-die-text { font-size: calc(var(--ww-die) * 0.058); font-weight: 700; line-height: 1.3; }
+.ww-die-demo { width: 46%; margin-top: 0.5vh; }
+.ww-die-points { display: grid; grid-template-columns: repeat(2, auto); gap: 0.6vh 1.2vw; margin-top: 0.4vh; font-size: calc(var(--ww-die) * 0.05); font-weight: 800; }
+.ww-die-points span { padding: 0.15em 0.6em; border-radius: 999px; background: var(--ww-yarn-soft); }
+.ww-die-points b { color: var(--ww-yarn); }
+.ww-die-shadow {
+    position: absolute;
+    left: 50%;
+    bottom: calc(50% - var(--ww-die) * 0.62);
+    width: calc(var(--ww-die) * 0.95);
+    height: calc(var(--ww-die) * 0.12);
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgba(10, 2, 24, 0.45), transparent);
+}
+.ww-die-shadow.is-roll { animation: ww-die-shadow var(--ww-die-ms) ease-out both; }
+.ww-die-shadow.is-flip { animation: ww-die-shadow-flip var(--ww-die-ms) ease-out both; }
+@keyframes ww-die-shadow { 30% { transform: translateX(-50%) scale(0.55); opacity: 0.5; } 58%, 100% { transform: translateX(-50%) scale(1); opacity: 1; } 70% { transform: translateX(-50%) scale(0.85); } }
+@keyframes ww-die-shadow-flip { 40% { transform: translateX(-50%) scale(0.75); opacity: 0.7; } }
+.ww-die-steps { display: flex; gap: 0.8vw; margin: 1vh 0 0; }
+.ww-die-steps span { width: 1.4vh; height: 1.4vh; border-radius: 50%; background: rgba(255, 255, 255, 0.25); transition: background 0.3s, transform 0.3s; }
+.ww-die-steps span.is-done { background: rgba(255, 255, 255, 0.6); }
+.ww-die-steps span.is-on { background: var(--ww-yarn); transform: scale(1.35); }
+
+/* 👵 Granny knitting under the player list (KnittingGranny.jsx) */
+.ww-tv-players { display: flex; flex-direction: column; gap: 1.2vh; flex: 0 1 auto; min-height: 0; overflow: hidden; }
+.ww-granny { position: relative; flex: 0 1 30vh; min-height: 12vh; margin-top: auto; display: flex; justify-content: center; }
+.ww-granny svg { height: 100%; width: auto; max-width: 100%; overflow: visible; }
+.ww-granny-rock { transform-box: view-box; transform-origin: 116px 190px; animation: ww-granny-rock 3.2s ease-in-out infinite alternate; }
+@keyframes ww-granny-rock { from { transform: rotate(-4deg); } to { transform: rotate(3deg); } }
+.ww-granny-head { transform-box: view-box; transform-origin: 98px 58px; animation: ww-granny-nod 1.6s ease-in-out infinite alternate; }
+@keyframes ww-granny-nod { from { transform: rotate(-3deg); } to { transform: rotate(4deg); } }
+.ww-granny-needle { transform-box: view-box; }
+.ww-granny-needle.is-left { transform-origin: 128px 100px; animation: ww-granny-click 0.5s ease-in-out infinite alternate; }
+.ww-granny-needle.is-right { transform-origin: 134px 82px; animation: ww-granny-click 0.5s ease-in-out infinite alternate-reverse; }
+@keyframes ww-granny-click { from { transform: rotate(-9deg); } to { transform: rotate(7deg); } }
+.ww-granny-ball { transform-box: view-box; transform-origin: 216px 180px; animation: ww-granny-ball 2.4s ease-in-out infinite alternate; }
+@keyframes ww-granny-ball { from { transform: rotate(-12deg) translateX(-1px); } to { transform: rotate(14deg) translateX(2px); } }
+.ww-granny-strand { animation: ww-granny-strand 3.2s ease-in-out infinite alternate; }
+@keyframes ww-granny-strand { from { d: path('M 156 86 C 194 96, 186 150, 214 176'); } to { d: path('M 162 82 C 198 90, 188 150, 214 176'); } }
+.ww-granny-bubble { transform-box: view-box; transform-origin: 124px 32px; animation: ww-granny-bubble 0.35s ease-out both; }
+@keyframes ww-granny-bubble { from { transform: scale(0.4); opacity: 0; } to { transform: none; opacity: 1; } }
+
 /* The winners */
 .ww-final { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 1100px; margin: 0 auto; overflow: auto; }
 .ww-final-label { font-size: clamp(1.8rem, 7vh, 4.5rem); font-weight: 900; text-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); text-align: center; }
