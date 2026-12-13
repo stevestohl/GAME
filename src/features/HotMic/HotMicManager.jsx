@@ -196,7 +196,7 @@ function HotMicTV({ roomCode, casterName }) {
         if (gameState === 'buzz') return <BuzzTV room={room} />;
         return (
             <>
-                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'snake', scores: room.snake?.scores }} /> : null} />
                 {finalePhase === 'drumroll' && <DrumrollOverlay />}
                 {finalePhase === 'reveal' && <><Fireworks /><FinaleConfetti /></>}
             </>

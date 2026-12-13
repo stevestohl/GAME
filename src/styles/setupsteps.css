@@ -1,0 +1,110 @@
+/* =====================================================================
+   ⚙️ "How to set up", one step at a time (Menu/HowToSetUp.jsx)
+   The tabs (.gt-connect-*) live in cards.css. Until one is picked, none of them is dimmed.
+   ===================================================================== */
+.gt-connect-tabs:not(.has-choice) .gt-connect-tab { opacity: 1; }
+.gt-step-pick { font-weight: 600; }
+
+/* The step's card: a big animated icon, then what to do. It slides in from the side it came from. */
+.gt-step-deck { touch-action: pan-y; }
+.gt-step-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.35rem;
+    min-height: 17.5rem;
+    padding: 1.1rem 1rem 1rem;
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 3px 12px rgba(20, 31, 87, 0.1);
+    animation: gt-step-in-next 0.32s ease-out both;
+}
+.gt-step-card.is-from-back { animation-name: gt-step-in-back; }
+@keyframes gt-step-in-next {
+    from { opacity: 0; transform: translateX(28px); }
+    to { opacity: 1; transform: none; }
+}
+@keyframes gt-step-in-back {
+    from { opacity: 0; transform: translateX(-28px); }
+    to { opacity: 1; transform: none; }
+}
+/* The icon: the same drawings as before, bigger */
+.gt-cast-step-icon.gt-step-card-icon {
+    width: 96px;
+    height: 96px;
+    border-radius: 22px;
+    margin-bottom: 0.35rem;
+}
+.gt-cast-step-icon.gt-step-card-icon svg {
+    width: 72px;
+    height: 60px;
+}
+.gt-step-card-count {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gt-blue-600, #3a53c4);
+}
+.gt-step-card-title {
+    font-size: 1.15rem;
+    font-weight: 800;
+    line-height: 1.2;
+    color: #14193a;
+}
+.gt-step-card-text {
+    font-size: 0.92rem;
+    line-height: 1.35;
+    color: #4b5170;
+    max-width: 26rem;
+}
+
+/* Back, the dots, Next (or Done on the last step) */
+.gt-step-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+}
+.gt-step-btn {
+    min-width: 5.2rem;
+    padding: 0.45rem 0.8rem;
+    border-radius: 999px;
+    border: 1px solid rgba(58, 83, 196, 0.35);
+    background: #fff;
+    color: var(--gt-blue-600, #3a53c4);
+    font-weight: 800;
+    font-size: 0.9rem;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+}
+.gt-step-btn.is-next {
+    border-color: transparent;
+    color: #fff;
+    background:
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.05) 48%, rgba(255, 255, 255, 0) 52%),
+        linear-gradient(160deg, var(--gt-blue-300, #6f88e6), var(--gt-blue-600, #3a53c4));
+    box-shadow: 0 3px 10px rgba(20, 31, 87, 0.25);
+}
+.gt-step-btn:active:not(:disabled) { transform: scale(0.96); }
+.gt-step-btn:disabled { opacity: 0.35; }
+.gt-step-btn:focus-visible { outline: 3px solid var(--gt-gold, #ffcf4a); outline-offset: 2px; }
+.gt-step-dots { display: flex; gap: 0.45rem; }
+.gt-step-dots button {
+    width: 10px;
+    height: 10px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: rgba(58, 83, 196, 0.25);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.gt-step-dots button.is-on {
+    background: var(--gt-blue-600, #3a53c4);
+    transform: scale(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gt-step-card { animation: none; }
+}

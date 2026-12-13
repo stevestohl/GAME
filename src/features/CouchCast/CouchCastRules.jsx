@@ -1,16 +1,28 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Button } from 'react-bootstrap';
 import { couchCastSocket as socket } from '../../socket';
-import { speak, stopVoice } from '../../voice.js';
 import RulesAbduction from './RulesAbduction.jsx';
-import useFitText from '../../hooks/useFitText.js';
+import RulesTVSet from './RulesTVSet.jsx';
+import useNarratedSteps from '../../hooks/useNarratedSteps.js';
+import '../../styles/rulesscreens.css';
 
-// 🎙️ What the host voice says while the rules are on screen
-export const RULES_NARRATION = [
-    "Welcome to Couch Cast! A party card game, with a rotating judge.",
-    "Here's how it works. Each round, the judge picks one of three prompts to set the vibe. Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.",
-    "Then the judge crowns the winner. Let's get started!",
+// 📺 The rules, one per channel on the TV set
+const RULES = [
+    { icon: '🎤', title: 'The Host Picks a Prompt', text: 'Each round, one player is the Host and picks 1 of 3 prompts to set the vibe.' },
+    { icon: '😂', title: 'Everyone Answers', text: 'Pick your funniest answer from the 6 cards on your phone. You get 1 custom Write-In per game, so make it count!' },
+    { icon: '👑', title: 'The Host Crowns a Winner', text: 'The Host reads every answer and crowns the winner of the round!' },
 ];
+
+// 🎙️ What the host voice says while the rules are on screen, a line at a time, each with the channel it goes with,
+// so the TV changes channel as the narrator gets to the next rule
+const RULES_SCRIPT = [
+    { text: "Welcome to Couch Cast! A party card game, with a rotating judge.", step: 0 },
+    { text: "Here's how it works. Each round, the judge picks one of three prompts to set the vibe.", step: 0 },
+    { text: "Everyone else taps their funniest answer from the cards on their phone. You also get one custom write-in per game, so make it count.", step: 1 },
+    { text: "Then the judge crowns the winner. Let's get started!", step: 2 },
+];
+/** Just the words (to fetch them ahead of time) */
+export const RULES_NARRATION = RULES_SCRIPT.map((line) => line.text);
 
 // If the voice stalls, start the game anyway this many seconds after the countdown ends
 const NARRATION_GRACE_SECONDS = 20;
@@ -30,30 +42,10 @@ export default function CouchCastRules({ roomCode, crew = false, crewTheme = 'co
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    // True while the host voice is still reading the rules
-    const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
-    // 🔠 The rules fill their card, on a phone or a big screen
-    const rulesBoxRef = useRef(null);
-    const rulesTextRef = useRef(null);
-    useFitText(rulesBoxRef, rulesTextRef, { min: 12, max: 64 });
-
-    // Read the rules aloud. When the voice finishes, the game starts straight away;
-    // with no voice available, the countdown below runs the show as before.
-    useEffect(() => {
-        let isCurrent = true;
-
-        speak(RULES_NARRATION, roomCode).then((wasSpoken) => {
-            if (!isCurrent) return;
-            setIsNarrating(false);
-            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
-        });
-
-        return () => {
-            isCurrent = false;
-            stopVoice();
-        };
-    }, [roomCode]);
+    // Read the rules aloud, changing channel as each rule comes up. When the voice finishes, the game starts
+    // straight away; with no voice available, the countdown below runs the show as before.
+    const { step: channel, isNarrating } = useNarratedSteps(RULES_SCRIPT, roomCode, () => handleNext());
 
     // Run the countdown timer (it waits at zero for the voice to finish its sentence)
     useEffect(() => {
@@ -99,40 +91,9 @@ export default function CouchCastRules({ roomCode, crew = false, crewTheme = 'co
                 {/* --- TWO COLUMN ROW STARTS HERE --- */}
                 <div className="d-flex flex-row flex-grow-1 gap-3" style={{ minHeight: 0 }}>
                     
-                    {/* LEFT COLUMN: RULES (Takes up ~66% width) */}
+                    {/* LEFT COLUMN: RULES on the TV set (Takes up ~66% width) */}
                     <div className="d-flex flex-column h-100" style={{ flex: '2 1 0', minWidth: 0 }}>
-                        <div className="shining-border-wrapper h-100">
-                            <Card className="fullscreen-gameplay-card h-100" style={{ backgroundColor: 'rgba(255, 255, 255, 0.6)', backdropFilter: 'blur(10px)' }}>
-                                <Card.Body className="d-flex flex-column h-100" style={{ padding: 'clamp(0.5rem, 3vh, 1.5rem)', minHeight: 0 }}>
-                                    
-                                    <Card.Title 
-                                        className="fw-bold text-dark text-center flex-shrink-0 border-bottom border-secondary"
-                                        style={{ fontSize: 'clamp(1rem, 4.2vh, 3rem)', paddingBottom: '0.6vh', marginBottom: '1.5vh' }}
-                                    >
-                                        RULES
-                                    </Card.Title>
-                                    
-                                    {/* Wrapping div centers the list without forcing it to stretch vertically */}
-                                    <div ref={rulesBoxRef} className="d-flex flex-column flex-grow-1 px-2 px-md-3 overflow-auto custom-scrollbar" style={{ minHeight: 0 }}>
-                                        <ol ref={rulesTextRef} className="my-auto text-secondary d-flex flex-column" style={{ fontWeight: '500', fontSize: 'clamp(0.7rem, 3.3vh, 1.3rem)', lineHeight: 1.3, gap: '0.7em', marginBottom: 0 }}>
-                                            <li>
-                                                <strong className="text-dark">Host Picks the Prompt:</strong><br/>
-                                                Each round, one player is the Host and picks <strong>1 of 3 prompts</strong> to set the vibe.
-                                            </li>
-                                            <li>
-                                                <strong className="text-dark">Contestants Respond:</strong><br/>
-                                                Players pick from <strong>6 responses</strong> to submit their funniest answer. You get 1 custom "Write-In" per game, so make it count!
-                                            </li>
-                                            <li>
-                                                <strong className="text-dark">Host Judges the Winner:</strong><br/>
-                                                The Host reads all the submissions and crowns the winner of the round!
-                                            </li>
-                                        </ol>
-                                    </div>
-
-                                </Card.Body>
-                            </Card>
-                        </div>
+                        <RulesTVSet rules={RULES} channel={channel} />
                     </div>
 
                     {/* RIGHT COLUMN: TIMER (Takes up ~33% width) */}

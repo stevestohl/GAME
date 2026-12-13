@@ -2309,7 +2309,7 @@ html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
     flex-direction: column;
     gap: 0.5rem;
 }
-/* How you'll connect: three glossy tabs (iPhone app, Extra device, Computer), the chosen one ringed in gold */
+/* How you'll connect: three glossy tabs (iPhone, Android, Extra device), the chosen one ringed in gold (HowToSetUp.jsx) */
 .gt-connect-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
 .gt-connect-tab {
     position: relative;

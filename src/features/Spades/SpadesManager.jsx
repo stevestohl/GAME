@@ -242,7 +242,7 @@ function SpadesTV({ roomCode, casterName }) {
         if (gameState === 'final') {
             return (
                 <>
-                    <SpadesFinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                    <SpadesFinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'slap', scores: room.slap?.scores }} /> : null} />
                     {finalePhase === 'drumroll' && <DrumrollOverlay />}
                     {finalePhase === 'reveal' && <><Fireworks /><FinaleConfetti /></>}
                 </>

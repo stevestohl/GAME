@@ -7,14 +7,18 @@ import UIKit
  * moves over by itself. People without a TV can keep playing the old way on this phone.
  *
  * It covers the whole screen on purpose: behind it, the game's TV page asks for the phone to be turned sideways,
- * which is the other way of playing, and seeing both at once was confusing.
+ * which is the other way of playing, and seeing both at once was confusing. So it has its own ‹ Back at the top, for
+ * whoever started the wrong game: the site's nav bar is underneath.
  */
 final class ConnectTVViewController: UIViewController {
     var onUsePhone: (() -> Void)?
+    /// ‹ Back: leave the game, back to where it was started
+    var onBack: (() -> Void)?
 
     private let spinner = UIActivityIndicatorView(style: .medium)
     private let status = UILabel()
     private var usePhone: UIButton?
+    private var back: UIButton?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -81,6 +85,21 @@ final class ConnectTVViewController: UIViewController {
         column.setCustomSpacing(8, after: title)
         column.translatesAutoresizingMaskIntoConstraints = false
 
+        // ‹ Back, top left, where a back button usually is
+        var backLook = UIButton.Configuration.plain()
+        backLook.title = "Back"
+        backLook.image = UIImage(systemName: "chevron.backward", withConfiguration: UIImage.SymbolConfiguration(weight: .semibold))
+        backLook.imagePadding = 4
+        backLook.baseForegroundColor = .white
+        backLook.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 10, trailing: 12)
+        let back = UIButton(configuration: backLook)
+        back.accessibilityLabel = "Back"
+        back.accessibilityHint = "Leaves this game"
+        back.addAction(UIAction { [weak self] _ in self?.onBack?() }, for: .touchUpInside)
+        back.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(back)
+        self.back = back
+
         // Scrolls on small phones and with big text; the way out stays at the bottom
         let scroll = UIScrollView()
         scroll.alwaysBounceVertical = false
@@ -103,12 +122,15 @@ final class ConnectTVViewController: UIViewController {
         let fillWidth = column.widthAnchor.constraint(equalTo: content.widthAnchor, constant: -48)
         fillWidth.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            scroll.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            back.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 4),
+            back.leadingAnchor.constraint(equalTo: view.safeAreaLayoutGuide.leadingAnchor, constant: 4),
+
+            scroll.topAnchor.constraint(equalTo: back.bottomAnchor),
             scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             scroll.bottomAnchor.constraint(equalTo: usePhone.topAnchor, constant: -8),
 
-            column.topAnchor.constraint(equalTo: content.topAnchor, constant: 24),
+            column.topAnchor.constraint(equalTo: content.topAnchor, constant: 4),
             column.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -16),
             // As wide as the screen on a phone; on an iPad (or a phone turned sideways), a column down the middle,
             // so the lines don't run all the way across
@@ -131,6 +153,7 @@ final class ConnectTVViewController: UIViewController {
         spinner.isHidden = true
         status.text = "✅ Connected! Starting on your TV…"
         usePhone?.isHidden = true
+        back?.isHidden = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.9, execute: close)
     }
 

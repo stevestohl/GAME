@@ -341,8 +341,14 @@ final class PhoneViewController: UIViewController {
             if self?.connectGuide === guide { self?.connectGuide = nil }
             guide?.dismiss(animated: true)
         }
+        // ‹ Back: the wrong game, or changed their mind. Back to the page the game was started from.
+        guide.onBack = { [weak self, weak guide] in
+            if self?.connectGuide === guide { self?.connectGuide = nil }
+            guide?.dismiss(animated: true)
+            self?.leaveGamePage()
+        }
         // The whole screen, so the TV page's "turn your phone sideways" behind it doesn't muddle the steps.
-        // Its "No TV? Show the game on this phone" button is the way out.
+        // Its "No TV? Show the game on this phone" button and ‹ Back are the ways out.
         // 📺 Over the phone's screen, not instead of it: iOS 27 only gives the TV its own screen while the view
         // controller that asked for it (askForTVScreen) is still on screen. With .fullScreen it's taken away under the
         // guide, so mirroring did nothing until "No TV?" was tapped (seen in the simulator on an iPad, iOS 27.0).
@@ -351,6 +357,15 @@ final class PhoneViewController: UIViewController {
         connectGuide = guide
         present(guide, animated: true)
         checkForSoundOnlySoon()
+    }
+
+    /// Back from a game's TV page to the page before it (the game's setup screen), or the home page if there isn't one
+    private func leaveGamePage() {
+        if webView.canGoBack {
+            webView.goBack()
+        } else {
+            load(CastCoordinator.shared.baseURL.appendingPathComponent("home"))
+        }
     }
 
     // MARK: - 🔊 Sound on the TV, but not the game

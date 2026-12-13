@@ -177,7 +177,7 @@ function DiceCastTV({ roomCode, casterName }) {
         if (gameState === 'playing') return <PlayingTV room={room} />;
         return (
             <>
-                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'copycat', scores: room.copycat?.scores }} /> : null} />
                 {finalePhase === 'drumroll' && <DrumrollOverlay />}
                 {finalePhase === 'reveal' && <><Fireworks /><FinaleConfetti /></>}
             </>

@@ -269,7 +269,7 @@ export default function TriviaCastManager() {
                         celebrate
                         nextLabel="Next question coming up..."
                         headline={recap?.headline}
-                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} />}
+                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'whack', scores: room.whack?.scores }} />}
                     />
                 );
 

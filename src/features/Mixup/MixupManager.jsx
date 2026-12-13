@@ -326,7 +326,7 @@ function MixupTV({ roomCode, casterName }) {
                         isGameOver={room.isGameOver}
                         nextLabel={nextLook ? `Next up: ${nextLook.icon} ${nextLook.title}` : 'Next round coming up...'}
                         headline={recap?.headline}
-                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} />}
+                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'dodge', scores: room.dodge?.scores }} />}
                     />
                 );
             }

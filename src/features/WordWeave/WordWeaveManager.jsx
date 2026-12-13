@@ -175,7 +175,7 @@ function WordWeaveTV({ roomCode, casterName }) {
         if (gameState === 'round_results') return <ResultsTV room={room} />;
         return (
             <>
-                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'drop', scores: room.drop?.scores }} /> : null} />
                 {finalePhase === 'drumroll' && <DrumrollOverlay />}
                 {finalePhase === 'reveal' && <><Fireworks /><FinaleConfetti /></>}
             </>

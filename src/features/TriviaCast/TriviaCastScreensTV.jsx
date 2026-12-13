@@ -1,17 +1,30 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Card, Button, ProgressBar } from 'react-bootstrap';
 import { triviaCastSocket as socket } from '../../socket';
-import { speak, stopVoice } from '../../voice.js';
 import { playRevealSounds } from '../../celebrationSounds.js';
 import { QuizRulesScene } from './QuizScenes.jsx';
-import useFitText from '../../hooks/useFitText.js';
+import RulesChalkboard from './RulesChalkboard.jsx';
+import useNarratedSteps from '../../hooks/useNarratedSteps.js';
+import '../../styles/rulesscreens.css';
 
-// 🎙️ What the host voice says while the rules are on screen
-export const TRIVIA_CAST_RULES_NARRATION = [
-    "Welcome to Trivia Cast! The quiz show where the TV asks the questions, and your phone is the buzzer.",
-    "Each question appears on the big screen with four possible answers. Tap your answer on your phone before the clock runs out. Every right answer scores one hundred points.",
-    "Let's get started!",
+// 🧽 The rules, one a side on the chalkboard
+const RULES = [
+    { icon: '📺', title: 'Watch the TV', text: 'Each question appears on the big screen with 4 possible answers.' },
+    { icon: '📱', title: 'Answer on Your Phone', text: "Tap your answer before the clock runs out. You can't change it!" },
+    { icon: '🏆', title: 'Score Points', text: 'Every right answer scores 100 points. Most points at the end wins!' },
 ];
+
+// 🎙️ What the host voice says while the rules are on screen, a line at a time, each with the rule it goes with, so
+// the chalkboard flips over as the narrator gets to the next one
+const RULES_SCRIPT = [
+    { text: "Welcome to Trivia Cast! The quiz show where the TV asks the questions, and your phone is the buzzer.", step: 0 },
+    { text: "Each question appears on the big screen with four possible answers.", step: 0 },
+    { text: "Tap your answer on your phone before the clock runs out.", step: 1 },
+    { text: "Every right answer scores one hundred points.", step: 2 },
+    { text: "Let's get started!", step: 2 },
+];
+/** Just the words (to fetch them ahead of time) */
+export const TRIVIA_CAST_RULES_NARRATION = RULES_SCRIPT.map((line) => line.text);
 
 // If the voice stalls, start the game anyway this many seconds after the countdown ends
 const NARRATION_GRACE_SECONDS = 20;
@@ -157,17 +170,12 @@ function useCountdown(endTime) {
 }
 
 /**
- * 📜 Rules screen (TV). The narrator reads the rules; when the voice finishes the game
- * starts. With no voice available, the countdown runs the show.
+ * 📜 Rules screen (TV). The narrator reads the rules, and the chalkboard flips over for each one; when the voice
+ * finishes the game starts. With no voice available, the countdown runs the show.
  */
 export function TriviaCastRulesTV({ roomCode }) {
     const [timeLeft, setTimeLeft] = useState(30);
-    const [isNarrating, setIsNarrating] = useState(true);
     const hasStarted = useRef(false);
-    // 🔠 The rules fill their card, on a phone or a big screen
-    const rulesBoxRef = useRef(null);
-    const rulesTextRef = useRef(null);
-    useFitText(rulesBoxRef, rulesTextRef, { min: 12, max: 64 });
 
     const handleNext = () => {
         if (hasStarted.current) return; // voice, countdown and Skip can all land here: only go once
@@ -175,20 +183,8 @@ export function TriviaCastRulesTV({ roomCode }) {
         socket.emit('startQuestions', { roomCode });
     };
 
-    useEffect(() => {
-        let isCurrent = true;
-
-        speak(TRIVIA_CAST_RULES_NARRATION, roomCode).then((wasSpoken) => {
-            if (!isCurrent) return;
-            setIsNarrating(false);
-            if (wasSpoken) setTimeout(() => isCurrent && handleNext(), 800);
-        });
-
-        return () => {
-            isCurrent = false;
-            stopVoice();
-        };
-    }, [roomCode]);
+    // Read the rules aloud, flipping the board as each rule comes up
+    const { step: ruleIndex, isNarrating } = useNarratedSteps(RULES_SCRIPT, roomCode, () => handleNext());
 
     // The countdown waits at zero for the voice to finish its sentence
     useEffect(() => {
@@ -209,35 +205,7 @@ export function TriviaCastRulesTV({ roomCode }) {
 
                 <div className="d-flex flex-row flex-grow-1 gap-3" style={{ minHeight: 0 }}>
                     <div className="d-flex flex-column h-100" style={{ flex: '2 1 0', minWidth: 0 }}>
-                        <div className="shining-border-wrapper h-100">
-                            <Card className="fullscreen-gameplay-card h-100" style={{ backgroundColor: 'rgba(255, 255, 255, 0.6)', backdropFilter: 'blur(10px)' }}>
-                                <Card.Body className="d-flex flex-column h-100" style={{ padding: 'clamp(0.5rem, 3vh, 1.5rem)', minHeight: 0 }}>
-                                    <Card.Title
-                                        className="fw-bold text-dark text-center flex-shrink-0 border-bottom border-secondary"
-                                        style={{ fontSize: 'clamp(1rem, 4.2vh, 3rem)', paddingBottom: '0.6vh', marginBottom: '1.5vh' }}
-                                    >
-                                        RULES
-                                    </Card.Title>
-
-                                    <div ref={rulesBoxRef} className="d-flex flex-column flex-grow-1 px-2 px-md-3 overflow-auto custom-scrollbar" style={{ minHeight: 0 }}>
-                                        <ol ref={rulesTextRef} className="my-auto text-secondary d-flex flex-column" style={{ fontWeight: '500', fontSize: 'clamp(0.7rem, 3.3vh, 1.3rem)', lineHeight: 1.3, gap: '0.7em', marginBottom: 0 }}>
-                                            <li>
-                                                <strong className="text-dark">Watch the TV:</strong><br />
-                                                Each question appears on the big screen with <strong>4 possible answers</strong>.
-                                            </li>
-                                            <li>
-                                                <strong className="text-dark">Answer on Your Phone:</strong><br />
-                                                Tap your answer before the clock runs out. You can't change it!
-                                            </li>
-                                            <li>
-                                                <strong className="text-dark">Score Points:</strong><br />
-                                                Every right answer scores <strong>100 points</strong>. Most points at the end wins!
-                                            </li>
-                                        </ol>
-                                    </div>
-                                </Card.Body>
-                            </Card>
-                        </div>
+                        <RulesChalkboard rules={RULES} index={ruleIndex} />
                     </div>
 
                     <div className="d-flex flex-column h-100" style={{ flex: '1 1 0', minWidth: 0 }}>

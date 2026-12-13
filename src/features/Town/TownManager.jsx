@@ -214,7 +214,7 @@ function TownTV({ roomCode, casterName }) {
         if (gameState === 'final') {
             return (
                 <>
-                    <TownFinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                    <TownFinalTV room={room} isRevealed={finalePhase === 'reveal'} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'snake', scores: room.snake?.scores }} /> : null} />
                     {finalePhase === 'drumroll' && <DrumrollOverlay />}
                     {finalePhase === 'reveal' && champions.length > 0 && <><Fireworks /><FinaleConfetti /></>}
                 </>

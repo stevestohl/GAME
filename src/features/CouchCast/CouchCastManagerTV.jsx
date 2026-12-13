@@ -475,7 +475,7 @@ export default function CouchCastManager() {
                         headline={recap?.headline}
                         nextLabel={recap?.nextUp}
                         celebrate
-                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} />}
+                        endActions={<GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'attack', scores: roomData?.attack?.scores }} />}
                     />
                 );
 

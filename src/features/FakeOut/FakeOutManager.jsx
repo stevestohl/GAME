@@ -195,7 +195,7 @@ function FakeOutTV({ roomCode, casterName }) {
         if (gameState === 'reveal') return <RevealTV room={room} />;
         return (
             <>
-                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} spies={finalePhase === 'reveal' && !showCredits} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} /> : null} />
+                <FinalTV room={room} isRevealed={finalePhase === 'reveal'} spies={finalePhase === 'reveal' && !showCredits} endActions={finalePhase === 'reveal' ? <GameOverActions onPlayAgain={handlePlayAgain} onGoHome={handleGoHome} lobby={{ game: 'breakout', scores: room.breakout?.scores }} /> : null} />
                 {finalePhase === 'drumroll' && <DrumrollOverlay />}
                 {finalePhase === 'reveal' && <><FakeOutFireworks durationMs={16000} sound /><FinaleConfetti /></>}
                 {showCredits && <FakeOutCredits room={room} sound onDone={() => setShowCredits(false)} />}
