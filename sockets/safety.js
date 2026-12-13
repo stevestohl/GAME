@@ -141,6 +141,19 @@ const noteName = (room, name) => {
     const words = wordsOf(name);
     if (words) wordsFor(room).names.add(words);
 };
+
+// Words that say nothing about who anyone is. Without this, a player called "The Boss" (or one who typed "the") kept
+// every line with "the" in it from being saved, and the room paid for the rules again. "Boss" still counts, and so
+// does a whole name or phrase with any other word in it. (In wordsOf form: "it's" is "it s", "don't" is "don t".)
+const COMMON_WORDS = new Set(`
+    a an the and or but nor so yet if as than then
+    of to in on at by for from with into onto off out up down over under about after before
+    i me my mine we us our ours you your yours he him his she her hers it its they them their theirs
+    this that these those there here where when what which who whom whose why how
+    is am are was were be been being do does did done have has had will would can could shall should may might must
+    not no yes ok okay all any some each every one just very too also s t d m re ll ve
+`.split(/\s+/).filter(Boolean));
+const saysSomething = (words) => words.split(' ').some((word) => !COMMON_WORDS.has(word));
 // Whatever a message carries in writing: a fake, a caption, a guess, a word, a write-in, or each item of a list
 const writingIn = (data) => [data.text, data.caption, data.guess, data.word, data.answer, data.answer?.text, ...(Array.isArray(data.items) ? data.items : [])]
     .filter((value) => typeof value === 'string');
@@ -148,30 +161,56 @@ const noteTyped = (room, values) => {
     const record = wordsFor(room);
     values.forEach((value) => {
         const words = wordsOf(value);
-        // One letter on its own ("a", or the start of a list item still being typed) says nothing about anyone
-        if (words.length >= 2) record.typed.add(words);
+        // One letter on its own ("a", or the start of a list item still being typed) says nothing about anyone,
+        // and neither does "yes" or "of the"
+        if (words.length >= 2 && saysSomething(words)) record.typed.add(words);
     });
     if (record.typed.size > MAX_TYPED_WORDS) record.isFull = true;
 };
 
 /**
- * Does this line have a player's nickname, or anything a player wrote, in it? (Then it's never saved for good.)
+ * Which pieces of one line (its sentences, in order) have a player's nickname, or anything a player wrote, in them?
+ * Those are never saved for good. A name or phrase that runs on from one piece into the next marks both, so splitting
+ * a line can't hide anything: "That one came from Al B." + "Back!" are both marked for a player called Al B. Back.
  * A name counts whole or by any word of three letters or more, so a first name alone, or a name cut short, is still found.
+ * Common words don't count ("The Boss" is found by "the boss" or "boss", never by "the"), and a name made of nothing else
+ * ("You") doesn't either.
  */
-export function hasPlayerWords(room, text) {
+export function playerWordsIn(room, pieces) {
     const record = wordsFor(room);
-    if (record.isFull) return true;
-    const line = ` ${wordsOf(text)} `;
-    const has = (words) => words && line.includes(` ${words} `);
+    if (record.isFull) return pieces.map(() => true);
+
+    // Every word of the line, and which piece it's in
+    const words = [];
+    const pieceOf = [];
+    pieces.forEach((piece, i) => {
+        wordsOf(piece).split(' ').filter(Boolean).forEach((word) => {
+            words.push(word);
+            pieceOf.push(i);
+        });
+    });
+    const marked = pieces.map(() => false);
+    // Marks the pieces each whole-word match of `phrase` touches
+    const mark = (phrase) => {
+        const target = phrase.split(' ');
+        for (let start = 0; start + target.length <= words.length; start += 1) {
+            if (target.every((word, k) => words[start + k] === word)) {
+                for (let k = 0; k < target.length; k += 1) marked[pieceOf[start + k]] = true;
+            }
+        }
+    };
+
     const names = new Set(record.names);
     namesIn(room).forEach((name) => names.add(wordsOf(name)));
-    for (const name of names) {
-        if (has(name) || name.split(' ').some((word) => word.length >= 3 && has(word))) return true;
-    }
-    for (const words of record.typed) {
-        if (has(words)) return true;
-    }
-    return false;
+    names.forEach((name) => {
+        if (!name || !saysSomething(name)) return;
+        mark(name);
+        name.split(' ').forEach((word) => {
+            if (word.length >= 3 && !COMMON_WORDS.has(word)) mark(word);
+        });
+    });
+    record.typed.forEach(mark);
+    return marked;
 }
 
 /** Why the AI voice is off in a room, for the server's log (counts only, never names): players here without a yes, and phones that said no */

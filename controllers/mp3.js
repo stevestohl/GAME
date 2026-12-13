@@ -90,6 +90,25 @@ export const readMp3 = (buf) => {
 };
 
 /**
+ * Several MP3s played one after another, as one file: their sound frames end to end, nothing re-encoded (each starts
+ * fresh, so no frame leans on the one before it from another file). The first one's ID3 tag is kept; the Info frames
+ * are left out, since each would give the length of its own piece only. Null if any of them can't be read.
+ */
+export const joinMp3 = (buffers) => {
+    const parts = buffers.map((buf) => ({ buf, mp3: readMp3(buf) }));
+    if (parts.some((part) => !part.mp3)) return null;
+    const [first] = parts;
+    return Buffer.concat([
+        first.buf.subarray(0, first.mp3.start),
+        ...parts.map(({ buf, mp3 }) => {
+            const frames = mp3.soundFrames;
+            const last = frames[frames.length - 1];
+            return buf.subarray(frames[0].offset, last.offset + last.length);
+        }),
+    ]);
+};
+
+/**
  * The same MP3 stopped at its quietest frame between `from` and `to` seconds (in whole frames,
  * so nothing is re-encoded). The Info frame is left out: it would still give the old length.
  */

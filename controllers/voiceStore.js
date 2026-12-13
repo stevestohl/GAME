@@ -5,7 +5,8 @@ import VoiceLine from '../models/VoiceLine.js';
 // 🗄️ The narrator's lines, kept in MongoDB (models/VoiceLine.js) so a line made once is never paid for again.
 // tts_controller.js keeps its own copy of recent lines in memory, but that copy is gone whenever Render restarts the
 // server (every deploy): from Nov 10 to Dec 10, 2026, three credits in four went on making the same lines again.
-// Only lines with nothing from a player in them come here (sockets/safety.js hasPlayerWords decides).
+// Only lines, or sentences of a line, with nothing from a player in them come here (sockets/safety.js playerWordsIn
+// decides; tts_controller.js piecesToSay splits a line with a nickname in it so its other sentences can be kept).
 // The database never holds a game up: if it's slow or down, the line is simply made fresh, as before.
 //
 // Nothing is deleted on its own. The admin site's Library tab shows how full the store is (a gauge) and has a Clean up

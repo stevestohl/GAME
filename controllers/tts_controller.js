@@ -8,8 +8,8 @@ import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
 import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { getFakeOutRoom } from "../sockets/fakeout_handler.js";
-import { aiVoiceAllowed, aiVoiceHoldouts, hasPlayerWords } from "../sockets/safety.js";
-import { readMp3, cutMp3 } from "./mp3.js";
+import { aiVoiceAllowed, aiVoiceHoldouts, playerWordsIn } from "../sockets/safety.js";
+import { readMp3, cutMp3, joinMp3 } from "./mp3.js";
 import { storedLine, keepLine, noteHeard } from "./voiceStore.js";
 
 // ==========================================
@@ -40,8 +40,8 @@ let charsToday = 0;
 let today = new Date().toDateString();
 
 // Lines we've already paid for (rules, "the prompt is...", repeated cards) are replayed for free: the recent ones from
-// memory, and any line with nothing from a player in it from the database too (voiceStore.js), since memory is wiped
-// whenever the server restarts
+// memory, and any line (or sentence of a line, see piecesToSay) with nothing from a player in it from the database too
+// (voiceStore.js), since memory is wiped whenever the server restarts
 const audioCache = new Map();
 const MAX_CACHED_LINES = 300;
 const rememberAudio = (cacheKey, audio) => {
@@ -202,6 +202,80 @@ const recordLine = async (text, apiKey, voiceId, room) => {
     return cutTake ? { audio: cutTake, isClean: false } : null;
 };
 
+// ✂️ A line's sentences. One ends at . ! ? or … (or a run of them, "...", "?!") and any closing quote, before a space,
+// but not after a single letter or a title ("Al B. Back", "U.S. Open", "Mr. Big"). A piece with no words ("...") stays
+// with its neighbour.
+const NOT_AN_END = /(?:^|\s)(?:(?:\p{L}\.)+|(?:mr|mrs|ms|dr|st|jr|sr|vs|mt)\.)$/iu;
+const hasWords = (text) => /[\p{L}\p{N}]/u.test(text);
+const sentencesOf = (text) => {
+    const sentences = [];
+    text.split(/(?<=[.!?…]+["'”’)]*)\s+/u).forEach((part) => {
+        const last = sentences.length - 1;
+        if (last >= 0 && (NOT_AN_END.test(sentences[last]) || !hasWords(sentences[last]) || !hasWords(part))) sentences[last] += ` ${part}`;
+        else sentences.push(part);
+    });
+    return sentences;
+};
+
+// What to ask for, in order: [{ text, canKeep }]. A line with nothing from a player in it is one piece, saved for good.
+// One with a nickname or typed words in it can't be saved, but its other sentences can: "Anna takes the lead! Everyone
+// else, time to step it up." is asked for as two pieces, the second saved and free in every later game, and the two
+// are joined into one recording. (Most of what's still paid for, once the store holds the stock lines.)
+const piecesToSay = (room, text) => {
+    const sentences = sentencesOf(text);
+    const marked = playerWordsIn(room, sentences);
+    if (!marked.some(Boolean)) return [{ text, canKeep: true }];
+    if (marked.every(Boolean)) return [{ text, canKeep: false }];
+    const pieces = [];
+    sentences.forEach((sentence, i) => {
+        const last = pieces[pieces.length - 1];
+        // Sentences side by side with player words in them go together: one request, never saved
+        if (marked[i] && last && !last.canKeep) last.text += ` ${sentence}`;
+        else pieces.push({ text: sentence, canKeep: !marked[i] });
+    });
+    return pieces;
+};
+
+const cacheKeyOf = (voiceId, text) => `${voiceId}:${MODEL_ID}:${text}`;
+
+// A recording made already, for free: from memory, or from the database (made in an earlier game, perhaps before the
+// server restarted). Null if it has to be made (or someone else is making it right now).
+const madeAlready = async (voiceId, text) => {
+    const cacheKey = cacheKeyOf(voiceId, text);
+    const audio = audioCache.get(cacheKey);
+    if (audio) {
+        noteHeard(voiceId, MODEL_ID, text);
+        return audio;
+    }
+    if (inFlight.has(cacheKey)) return null;
+    const stored = await storedLine(voiceId, MODEL_ID, text);
+    if (stored) {
+        rememberAudio(cacheKey, stored);
+        return stored;
+    }
+    return audioCache.get(cacheKey) || null;   // (made by another request while we looked)
+};
+
+// Records a piece at ElevenLabs (its letters already counted), or waits for the request already making it.
+// Kept for good, so no later game pays for it again: only a clean take, and only a piece with no player's nickname or
+// typed words in it (the privacy policy's "What we keep" has nothing from the voice in it). Null if nothing came back.
+const makePiece = async ({ text, canKeep }, { apiKey, voiceId, room }) => {
+    const cacheKey = cacheKeyOf(voiceId, text);
+    if (inFlight.has(cacheKey)) return inFlight.get(cacheKey);
+    const pending = recordLine(text, apiKey, voiceId, room);
+    inFlight.set(cacheKey, pending.then((take) => take?.audio || null));
+    let take = null;
+    try {
+        take = await pending;
+    } finally {
+        inFlight.delete(cacheKey);
+    }
+    if (!take?.audio) return null;
+    rememberAudio(cacheKey, take.audio);
+    if (take.isClean && canKeep) keepLine(voiceId, MODEL_ID, text, take.audio);
+    return take.audio;
+};
+
 export const speakLine = async (req, res) => {
     try {
         const apiKey = process.env.ELEVENLABS_API_KEY;
@@ -232,58 +306,38 @@ export const speakLine = async (req, res) => {
         noteVoiceOn(room, roomCode);
 
         const voiceId = couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;
-        const cacheKey = `${voiceId}:${MODEL_ID}:${text}`;
-        let audio = audioCache.get(cacheKey);
-        if (audio) noteHeard(voiceId, MODEL_ID, text);
+        const pieces = piecesToSay(room, text);
+        const audios = await Promise.all(pieces.map((piece) => madeAlready(voiceId, piece.text)));
 
-        // 🗄️ Made in an earlier game (perhaps before the server restarted): from the database, for free
-        if (!audio && !inFlight.has(cacheKey)) {
-            audio = await storedLine(voiceId, MODEL_ID, text);
-            if (audio) rememberAudio(cacheKey, audio);
-            else audio = audioCache.get(cacheKey);   // (made by another request while we looked)
-        }
-
-        // Someone already asked for this exact line a moment ago: wait for that one
-        if (!audio && inFlight.has(cacheKey)) {
-            audio = await inFlight.get(cacheKey);
-            if (!audio) return res.status(502).json({ success: false, reason: 'error', message: "The voice service returned an error." });
-        }
-
-        if (!audio) {
+        const toMake = pieces.filter((piece, i) => !audios[i]);
+        if (toMake.length) {
             // New day, new allowance
             if (new Date().toDateString() !== today) {
                 today = new Date().toDateString();
                 charsToday = 0;
             }
 
+            // The whole line or none of it: every piece still to be made has to fit. Counted up front so a burst of
+            // requests can't slip past the limits (a piece someone else is making right now costs nothing more).
+            const chars = [...new Set(toMake.map((piece) => piece.text))]
+                .filter((pieceText) => !inFlight.has(cacheKeyOf(voiceId, pieceText)))
+                .reduce((sum, pieceText) => sum + pieceText.length, 0);
             room.ttsChars = room.ttsChars || 0;
-            if (!withinLimits(room, text.length)) {
+            if (!withinLimits(room, chars)) {
                 console.warn(`Voice-over limit reached (room ${roomCode}: ${room.ttsChars} chars, today: ${charsToday} chars).`);
                 return res.status(429).json({ success: false, reason: 'limit', message: "Voice-over limit reached." });
             }
+            countChars(room, chars);
 
-            // Count it up front so a burst of requests can't slip past the limits
-            countChars(room, text.length);
-
-            const pending = recordLine(text, apiKey, voiceId, room);
-            inFlight.set(cacheKey, pending.then((take) => take?.audio || null));
-            let take = null;
-            try {
-                take = await pending;
-            } finally {
-                inFlight.delete(cacheKey);
-            }
-
-            audio = take?.audio;
-            if (!audio) {
+            const made = await Promise.all(toMake.map((piece) => makePiece(piece, { apiKey, voiceId, room })));
+            if (made.some((audio) => !audio)) {
                 return res.status(502).json({ success: false, reason: 'error', message: "The voice service returned an error." });
             }
-            rememberAudio(cacheKey, audio);
-
-            // Kept for good, so no later game pays for it again: only a clean take, and only a line with no player's
-            // nickname or typed words in it (the privacy policy's "What we keep" has nothing from the voice in it)
-            if (take.isClean && !hasPlayerWords(room, text)) keepLine(voiceId, MODEL_ID, text, audio);
+            toMake.forEach((piece, i) => { audios[pieces.indexOf(piece)] = made[i]; });
         }
+
+        // The pieces end to end, as one recording (a file the reader doesn't follow is joined as it is)
+        const audio = audios.length === 1 ? audios[0] : (joinMp3(audios) || Buffer.concat(audios));
 
         res.set('Content-Type', 'audio/mpeg');
         res.set('Cache-Control', 'no-store');
