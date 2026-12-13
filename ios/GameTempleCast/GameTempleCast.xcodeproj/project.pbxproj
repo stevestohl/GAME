@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		7D7CC948A7E34C6FF024CD23 /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = DBC7C7BAF9E017520C93C908 /* GoogleCastDynamic */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXFileReference section */
 		1366C4C6829AF724EFE4917A /* GameTempleCast.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GameTempleCast.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
@@ -23,6 +27,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				7D7CC948A7E34C6FF024CD23 /* GoogleCastDynamic in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -64,6 +69,9 @@
 				1A41F22F7C6FBAA1087E1DCA /* GameTempleCast */,
 			);
 			name = GameTempleCast;
+			packageProductDependencies = (
+				DBC7C7BAF9E017520C93C908 /* GoogleCastDynamic */,
+			);
 			productName = GameTempleCast;
 			productReference = 1366C4C6829AF724EFE4917A /* GameTempleCast.app */;
 			productType = "com.apple.product-type.application";
@@ -92,6 +100,9 @@
 			);
 			mainGroup = 2D76C666DB5976C641888905;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				460ABD1B2690E50051A52A1A /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 923C5C1AD16F7AE2F0F128B5 /* Products */;
 			projectDirPath = "";
@@ -148,7 +159,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 6P5KTQAY38;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -195,7 +206,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 10;
+				CURRENT_PROJECT_VERSION = 11;
 				DEVELOPMENT_TEAM = 6P5KTQAY38;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Info.plist;
@@ -237,6 +248,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		460ABD1B2690E50051A52A1A /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.8.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		DBC7C7BAF9E017520C93C908 /* GoogleCastDynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 460ABD1B2690E50051A52A1A /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
+			productName = GoogleCastDynamic;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 6975DA95D23CF59AED9EB830 /* Project object */;
 }

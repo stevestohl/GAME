@@ -27,6 +27,8 @@ func castNote(_ message: String) {
  * the game's TV page (for example /couchcast?room=CABC&role=caster). If a TV is connected, that page goes to
  * the TV instead, and the phone opens the join page for the same room, so the host plays from the phone.
  * The TV page rejoins the room as its TV, the same way it does after a refresh.
+ * The TV is either the TV's own screen over AirPlay or a cable (TVViewController) or a Chromecast or Google TV
+ * (CastTV), and works the same way for both. While casting to a Chromecast, an AirPlay screen just waits.
  */
 final class CastCoordinator {
     static let shared = CastCoordinator()
@@ -43,7 +45,12 @@ final class CastCoordinator {
             phone?.tvConnectionChanged()
         }
     }
-    weak var tv: TVViewController?
+    /// The TV the game goes to: a Chromecast while casting to one, otherwise the TV's own screen
+    var tv: TV? { castTV ?? screen }
+    /// The TV's own screen, over AirPlay (Screen Mirroring) or a cable
+    private weak var screen: TVViewController?
+    /// The Chromecast or Google TV being cast to, once it has said what it's showing (CastTV.swift)
+    private var castTV: CastTV?
     private(set) var tvURL: URL?
 
     /// The site the app runs. A launch argument can point it somewhere else for testing: -GTBaseURL http://localhost:5005
@@ -88,32 +95,110 @@ final class CastCoordinator {
         playingOnPhone = room
     }
 
-    // MARK: - The TV
+    // MARK: - The TV's own screen (AirPlay or a cable)
 
     /// A game whose TV just went away comes back to the phone after a moment, unless a TV comes straight back
     private var handBack: DispatchWorkItem?
 
-    func tvDidConnect(_ tv: TVViewController) {
-        castNote("TV connected")
+    func screenDidConnect(_ screen: TVViewController) {
+        castNote("TV screen connected")
+        self.screen = screen
+        UserDefaults.standard.set("airplay", forKey: Self.lastTVKey)
+        guard castTV == nil else {
+            // The game is on a Chromecast: this screen waits, in case casting stops
+            castNote("Casting to a Chromecast: the TV screen waits")
+            screen.showWaiting()
+            return
+        }
+        tvCameOn(screen)
+    }
+
+    func screenDidDisconnect(_ screen: TVViewController) {
+        guard screen === self.screen else { return }   // an old screen that was already swapped for a new one
+        castNote("TV screen disconnected")
+        self.screen = nil
+        if castTV == nil { tvWentAway() }
+    }
+
+    /// The TV's screen went to a new page: once it leaves the game (the host tapped Home), it waits for the next one
+    func screenDidShow(_ url: URL, on screen: TVViewController) {
+        guard screen === tv, tvURL != nil, roomCode(ofTVPage: url) == nil else { return }
+        tvURL = nil
+        screen.showWaiting()
+    }
+
+    // MARK: - A Chromecast or Google TV (CastTV.swift)
+
+    /// Which way the TV last connected ("chromecast" or "airplay"): the Play on TV screen shows that way first
+    static let lastTVKey = "GTLastTV"
+
+    /// Picked in Play on TV: the Chromecast takes a few seconds to open the game
+    func castIsStarting(_ name: String) {
+        phone?.castIsStarting(name)
+    }
+
+    func castDidNotStart() {
+        phone?.castDidNotStart()
+    }
+
+    /// Casting started, and the Chromecast has said what it's showing: it becomes the TV.
+    /// showing: the game it's already showing (the app was opened again while it was casting)
+    func castDidConnect(_ cast: CastTV, showing: URL?) {
+        castNote("Casting to \(cast.name)")
+        let wasOnScreen = castTV == nil ? screen : nil
+        castTV = cast
+        UserDefaults.standard.set("chromecast", forKey: Self.lastTVKey)
+        // The game moves over from the TV's own screen, which waits
+        wasOnScreen?.showWaiting()
+        tvCameOn(cast, showing: showing)
+    }
+
+    func castDidEnd(_ cast: CastTV) {
+        guard cast === castTV else {
+            // It never got as far as showing anything
+            phone?.castDidNotStart()
+            return
+        }
+        castNote("Stopped casting")
+        castTV = nil
+        if let screen {
+            // AirPlay is still on: the game goes back to the TV's own screen
+            tvCameOn(screen)
+        } else {
+            tvWentAway()
+        }
+    }
+
+    /// The Chromecast left the game by itself and is already waiting for the next one (its page does that)
+    func castLeftGame(_ cast: CastTV) {
+        if cast === castTV { tvURL = nil }
+    }
+
+    // MARK: - Either TV
+
+    private func tvCameOn(_ tv: TV, showing: URL? = nil) {
         handBack?.cancel()
         handBack = nil
-        self.tv = tv
         phone?.tvConnectionChanged()
         if let url = tvURL {
-            // iOS 27 swaps a just-connected TV's screen for a fresh one a split second later: the game carries on there
+            // iOS 27 swaps a just-connected TV's screen for a fresh one a split second later: the game carries on there.
+            // (Or it moves between the TV's own screen and a Chromecast.)
             tv.show(url)
         } else if let url = phone?.currentURL, let room = roomCode(ofTVPage: url) {
             // A game already showing on the phone moves over now
             moveToTV(url, room: room)
+        } else if let showing, let room = roomCode(ofTVPage: showing) {
+            // The Chromecast carried on with its game while the app was closed: it stays there, and a phone that's
+            // only on Home goes back to it as a player
+            tvURL = showing
+            let path = phone?.currentURL?.path ?? ""
+            if ["", "/", "/home"].contains(path) { phone?.load(joinURL(room: room)) }
         } else {
             tv.showWaiting()
         }
     }
 
-    func tvDidDisconnect(_ tv: TVViewController) {
-        guard tv === self.tv else { return }   // an old screen that was already swapped for a new one
-        castNote("TV disconnected")
-        self.tv = nil
+    private func tvWentAway() {
         phone?.tvConnectionChanged()
         guard let url = tvURL else { return }
         // The game comes back to the phone, so it can be mirrored the old way
@@ -127,19 +212,16 @@ final class CastCoordinator {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
     }
 
-    /// The TV went to a new page: once it leaves the game (the host tapped Home), it waits for the next one
-    func tvDidShow(_ url: URL) {
-        guard tvURL != nil, roomCode(ofTVPage: url) == nil else { return }
-        tvURL = nil
-        tv?.showWaiting()
-    }
-
     private func moveToTV(_ url: URL, room: String) {
         castNote("Room \(room) moves to the TV")
         tvURL = url
         tv?.show(url)
+        phone?.load(joinURL(room: room))
+    }
+
+    private func joinURL(room: String) -> URL {
         var join = URLComponents(url: baseURL.appendingPathComponent("join"), resolvingAgainstBaseURL: false)!
         join.queryItems = [URLQueryItem(name: "room", value: room)]
-        phone?.load(join.url!)
+        return join.url!
     }
 }

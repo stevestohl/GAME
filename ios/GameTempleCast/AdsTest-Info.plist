@@ -54,6 +54,16 @@
 		<key>UIColorName</key>
 		<string>LaunchNavy</string>
 	</dict>
+	<!-- 📺 Chromecasts and Google TVs on the Wi-Fi: the app looks for ones that run Game Temple's Cast app (4EC063B0,
+	     CastTV.swift). iOS asks the player once for Local Network access first, with the words below; without it, the
+	     Play on TV screen only offers Screen Mirroring. -->
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_googlecast._tcp</string>
+		<string>_4EC063B0._googlecast._tcp</string>
+	</array>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Game Temple looks for a Chromecast or Google TV on your Wi-Fi, so it can put the game on your TV.</string>
 	<!-- The app only uses standard HTTPS, which is exempt, so App Store Connect doesn't ask about encryption on every upload -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>

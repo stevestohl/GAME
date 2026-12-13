@@ -20,21 +20,22 @@ final class TVSceneDelegate: UIResponder, UIWindowSceneDelegate {
         window.rootViewController = tv
         window.isHidden = false
         self.window = window
-        CastCoordinator.shared.tvDidConnect(tv)
+        CastCoordinator.shared.screenDidConnect(tv)
     }
 
     func sceneDidDisconnect(_ scene: UIScene) {
         let tv = window?.rootViewController as? TVViewController
         window = nil
-        if let tv { CastCoordinator.shared.tvDidDisconnect(tv) }
+        if let tv { CastCoordinator.shared.screenDidDisconnect(tv) }
     }
 }
 
 /**
- * 📺 The TV: a cast game's TV page, or a "start a game on your phone" card between games. Nobody can
- * touch this screen, so its buttons are pressed through the phone's TV remote.
+ * 📺 The TV's own screen, over AirPlay or a cable: a cast game's TV page, or a "start a game on your phone" card
+ * between games. Nobody can touch this screen, so its buttons are pressed through the phone's TV remote.
+ * (A Chromecast is the other kind of TV: CastTV.swift.)
  */
-final class TVViewController: UIViewController {
+final class TVViewController: UIViewController, TV {
     private let webView = WebViews.make(isTV: true)
     private let waiting = UILabel()
     private var urlWatch: NSKeyValueObservation?
@@ -46,7 +47,8 @@ final class TVViewController: UIViewController {
     private let waitingText = "🏛️ Game Temple\n\nStart a Game-Cast game on your \(deviceWord)"
     private let offlineText = "📡 Can't reach Game Temple\n\nCheck your internet connection. Trying again…"
 
-    struct RemoteButton { let id: String; let label: String }
+    /// iOS doesn't say which TV it's mirroring to
+    var name: String { "your TV" }
 
     // A TV's screen can be swapped for a new one: the old one's sound taps stop with it
     deinit {
@@ -89,7 +91,7 @@ final class TVViewController: UIViewController {
             guard let url = webView.url else { return }
             // A game page that couldn't load puts the address back to the blank page: it's still this TV's game
             if url.scheme == "about", self?.wanted != nil { return }
-            CastCoordinator.shared.tvDidShow(url)
+            if let self { CastCoordinator.shared.screenDidShow(url, on: self) }
         }
     }
 

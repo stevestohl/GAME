@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		D6E070EE694B50F27C149EEF /* GoogleCastDynamic in Frameworks */ = {isa = PBXBuildFile; productRef = D3EEDBE369E420DC768E0801 /* GoogleCastDynamic */; };
 		D4FF96E9E7C05A6F51E45482 /* GoogleMobileAds in Frameworks */ = {isa = PBXBuildFile; productRef = 41F67397BB7EAFEB9B5D41DB /* GoogleMobileAds */; };
 /* End PBXBuildFile section */
 
@@ -27,6 +28,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				D6E070EE694B50F27C149EEF /* GoogleCastDynamic in Frameworks */,
 				D4FF96E9E7C05A6F51E45482 /* GoogleMobileAds in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -70,6 +72,7 @@
 			);
 			name = GameTempleAdsTest;
 			packageProductDependencies = (
+				D3EEDBE369E420DC768E0801 /* GoogleCastDynamic */,
 				41F67397BB7EAFEB9B5D41DB /* GoogleMobileAds */,
 			);
 			productName = GameTempleAdsTest;
@@ -101,6 +104,7 @@
 			mainGroup = AA510F8AA8E304E14140E50B;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				20103C165B9DEAB65E35B680 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */,
 				006E27CAC9E93192AEE40721 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -260,6 +264,14 @@
 				minimumVersion = 13.13.0;
 			};
 		};
+		20103C165B9DEAB65E35B680 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/googlecast/google-cast-ios-sdk";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 4.8.6;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -267,6 +279,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 006E27CAC9E93192AEE40721 /* XCRemoteSwiftPackageReference "swift-package-manager-google-mobile-ads" */;
 			productName = GoogleMobileAds;
+		};
+		D3EEDBE369E420DC768E0801 /* GoogleCastDynamic */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 20103C165B9DEAB65E35B680 /* XCRemoteSwiftPackageReference "google-cast-ios-sdk" */;
+			productName = GoogleCastDynamic;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

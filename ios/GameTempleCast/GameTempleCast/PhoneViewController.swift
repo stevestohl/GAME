@@ -310,7 +310,7 @@ final class PhoneViewController: UIViewController {
         view.addSubview(box)
         box.center = CGPoint(x: 8 + 150, y: view.bounds.height - 110)
         view.bringSubviewToFront(tvButtons)   // the TV buttons share its corner
-        CastCoordinator.shared.tvDidConnect(tv)
+        CastCoordinator.shared.screenDidConnect(tv)
     }
     #endif
 
@@ -357,6 +357,16 @@ final class PhoneViewController: UIViewController {
         connectGuide = guide
         present(guide, animated: true)
         checkForSoundOnlySoon()
+    }
+
+    /// A Chromecast was picked: it takes a few seconds to open the game
+    func castIsStarting(_ name: String) {
+        connectGuide?.showConnecting(to: name)
+    }
+
+    /// Casting didn't get going (or stopped before the TV showed anything): the guide waits again
+    func castDidNotStart() {
+        connectGuide?.showCastDidNotStart()
     }
 
     /// Back from a game's TV page to the page before it (the game's setup screen), or the home page if there isn't one
@@ -448,7 +458,14 @@ final class PhoneViewController: UIViewController {
             let soundCheck = UIAction(title: "Sound check", image: UIImage(systemName: "speaker.wave.3")) { _ in
                 self?.runSoundCheck(on: tv)
             }
-            done([UIMenu(options: .displayInline, children: onScreen), UIMenu(options: .displayInline, children: [soundCheck])])
+            var tvItems: [UIMenuElement] = [soundCheck]
+            // A Chromecast carries on by itself until it's told to stop (AirPlay stops from Control Center)
+            if tv is CastTV {
+                tvItems.append(UIAction(title: "Stop casting to \(tv.name)", image: UIImage(systemName: "xmark.circle"), attributes: .destructive) { _ in
+                    Chromecasts.shared.stopCasting()
+                })
+            }
+            done([UIMenu(options: .displayInline, children: onScreen), UIMenu(options: .displayInline, children: tvItems)])
         }
     }
 
@@ -488,12 +505,16 @@ final class PhoneViewController: UIViewController {
         ])
     }
 
-    /// Plays a test sound from the TV's page, then shows what happened, and where iOS is sending sound
-    private func runSoundCheck(on tv: TVViewController) {
+    /// Plays a test sound from the TV's page, then shows what happened, and (for the TV's own screen, whose sound is
+    /// the phone's) where iOS is sending sound. A Chromecast plays its own.
+    private func runSoundCheck(on tv: TV) {
         tv.soundCheck { [weak self] report in
-            let session = AVAudioSession.sharedInstance()
-            let outputs = session.currentRoute.outputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")
-            let message = "You should have heard a beep, then a few seconds of music, on the TV.\n\n\(report)\nSound is going to: \(outputs.isEmpty ? "nowhere" : outputs)\nSound mode: \(session.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: ""))"
+            var message = "You should have heard a beep, then a few seconds of music, on the TV.\n\n\(report)"
+            if tv is TVViewController {
+                let session = AVAudioSession.sharedInstance()
+                let outputs = session.currentRoute.outputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")
+                message += "\nSound is going to: \(outputs.isEmpty ? "nowhere" : outputs)\nSound mode: \(session.category.rawValue.replacingOccurrences(of: "AVAudioSessionCategory", with: ""))"
+            }
             castLog.notice("Sound check: \(message, privacy: .public)")
             let alert = UIAlertController(title: "Sound check", message: message, preferredStyle: .alert)
             alert.addAction(UIAlertAction(title: "OK", style: .default))
