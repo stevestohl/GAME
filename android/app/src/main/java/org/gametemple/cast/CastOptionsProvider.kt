@@ -9,7 +9,7 @@ import com.google.android.gms.cast.framework.media.CastMediaOptions
 /**
  * 📺 Google Cast's settings for the app (named in AndroidManifest.xml). The TV runs Game Temple's own receiver page,
  * public/cast/receiver.html: the Cast app "Game Temple" in the Google Cast SDK Developer Console, the same one the
- * website casts to. While that app is unpublished, only TVs registered there as test devices show up.
+ * website casts to. It's published, so any Chromecast, Google TV or TV with Chromecast built-in shows up.
  */
 class CastOptionsProvider : OptionsProvider {
     override fun getCastOptions(context: Context): CastOptions = CastOptions.Builder()

@@ -11,8 +11,7 @@ import { isInApp } from '../inApp.js';
  * whether a TV is around and whether we're casting, and passes messages to and from the TV. CastCoordinator.jsx
  * decides what the TV shows; CastButton.jsx is the cast button and the TV remote in the nav bar.
  *
- * While the Cast app is unpublished, only TVs registered in the console can run it: anyone else still sees the
- * Chromecast button, but Chrome's list won't offer them a TV until the app is published.
+ * The Cast app was published on 2026-12-12, so any Chromecast, Google TV or TV with Chromecast built-in can run it.
  *
  * Chrome doesn't look for TVs until someone uses its Cast feature (Chromium's kDelayMediaSinkDiscovery), so on a
  * fresh start it says there's no TV even with one on. Opening Chrome's list of TVs makes it look, and a web page

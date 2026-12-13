@@ -7,8 +7,7 @@
 <!--
     🧪 Stands in for the phone while the Cast receiver (cast/receiver.html) is built and tested: open it in Chrome on
     the Mac (http://localhost:5005/cast/test.html, with the local server running), cast to the Google TV, and send the
-    TV the same messages the Android app will. Casting needs the Mac and the TV on the same wifi, and the TV registered
-    as a test device in the Google Cast SDK Developer Console while the Cast app is unpublished.
+    TV the same messages the Android app will. Casting needs the Mac and the TV on the same wifi.
 -->
 <style>
     body {
@@ -122,7 +121,7 @@
     /**
      * The Cast app "Game Temple" in the Google Cast SDK Developer Console. test.html?app=CC1AD845 tries Google's own
      * Default Media Receiver instead, which every Cast device runs: if that casts and Game Temple doesn't, the Mac
-     * and the TV are fine and it's the TV's registration for the unpublished app.
+     * and the TV are fine and the trouble is Game Temple's own: its receiver page or its entry in the console.
      */
     const APP_ID = new URLSearchParams(location.search).get('app') || '4EC063B0';
     const NAMESPACE = 'urn:x-cast:org.gametemple.cast';
@@ -174,7 +173,7 @@
 
     /**
      * What Chrome sees while not casting. The Cast icon only appears once Chrome has found a TV that will run the
-     * Game Temple app (one registered in the Cast console while the app is unpublished).
+     * Game Temple app.
      */
     function showCastState() {
         if (session) return;

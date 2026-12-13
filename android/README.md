@@ -57,10 +57,11 @@ Not ported yet: the no-internet screen on the phone, and the colours under the p
 ## Casting to a Chromecast
 
 The Cast app is "Game Temple" (`4EC063B0`) in the Google Cast SDK Developer Console, with the channel
-`urn:x-cast:org.gametemple.cast`. It isn't published, so the cast button only shows when a TV registered there as
-a test device is on the same Wi-Fi (the Google TV Streamer is). A TV's page always comes from game-temple.org,
-even in a debug build pointed at the Mac, so a change to the receiver page or a game's TV page needs uploading to
-iFastNet before a Chromecast shows it.
+`urn:x-cast:org.gametemple.cast`. It was published on 2026-12-12, so any Chromecast, Google TV or TV with
+Chromecast built-in on the same Wi-Fi can run it. The console wouldn't publish it without at least one sender, so
+it lists the website (Chrome, https://game-temple.org); add the app's Google Play listing there once it has one.
+A TV's page always comes from game-temple.org, even in a debug build pointed at the Mac, so a change to the
+receiver page or a game's TV page needs uploading to iFastNet before a Chromecast shows it.
 
 ## Build and run
 
@@ -99,8 +100,8 @@ cp app/build/outputs/apk/release/app-release.apk dist/GameTemple-beta.apk
   other way round. That clears the app's saved data (the remembered name and avatar).
 - Friends tap the file, allow their browser or Files app to "install unknown apps" once, and may see a Play
   Protect check for an app it hasn't seen before.
-- Their Chromecasts only show up in 📺 once the Cast app is published in the Google Cast SDK Developer Console
-  (or each one is registered there as a test device). Smart View to a Roku works for anyone.
+- Their Chromecasts, Google TVs and TVs with Chromecast built-in show up in 📺, since the Cast app is published.
+  Smart View to a Roku works from Samsung phones.
 
 ### Against the test server on this Mac
 
