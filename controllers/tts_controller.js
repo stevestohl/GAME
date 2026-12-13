@@ -8,8 +8,9 @@ import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
 import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { getFakeOutRoom } from "../sockets/fakeout_handler.js";
-import { aiVoiceAllowed, aiVoiceHoldouts } from "../sockets/safety.js";
+import { aiVoiceAllowed, aiVoiceHoldouts, hasPlayerWords } from "../sockets/safety.js";
 import { readMp3, cutMp3 } from "./mp3.js";
+import { storedLine, keepLine, noteHeard } from "./voiceStore.js";
 
 // ==========================================
 // 🎙️ Voice-overs (ElevenLabs text-to-speech)
@@ -38,9 +39,16 @@ const MAX_CHARS_PER_DAY = Number(process.env.TTS_DAILY_CHAR_LIMIT) || 5000;
 let charsToday = 0;
 let today = new Date().toDateString();
 
-// Lines we've already paid for (rules, "the prompt is...", repeated cards) are replayed for free
+// Lines we've already paid for (rules, "the prompt is...", repeated cards) are replayed for free: the recent ones from
+// memory, and any line with nothing from a player in it from the database too (voiceStore.js), since memory is wiped
+// whenever the server restarts
 const audioCache = new Map();
 const MAX_CACHED_LINES = 300;
+const rememberAudio = (cacheKey, audio) => {
+    // Oldest line out when the cache is full
+    if (audioCache.size >= MAX_CACHED_LINES) audioCache.delete(audioCache.keys().next().value);
+    audioCache.set(cacheKey, audio);
+};
 
 // Lines being generated right now, so two requests for the same line only pay once
 const inFlight = new Map();
@@ -164,7 +172,7 @@ const countChars = (room, chars) => {
 };
 
 // Makes a clean recording of a line. The first take's characters are already counted (see speakLine).
-// Returns the audio, or null if there's no usable take.
+// Returns { audio, isClean } (isClean is false for a take that was cut short), or null if there's no usable take.
 const recordLine = async (text, apiKey, voiceId, room) => {
     let cutTake = null;
     for (let take = 1; take <= MAX_TAKES; take += 1) {
@@ -186,12 +194,12 @@ const recordLine = async (text, apiKey, voiceId, room) => {
         }
 
         const verdict = checkTake(text, result);
-        if (verdict.audio) return verdict.audio;
+        if (verdict.audio) return { audio: verdict.audio, isClean: true };
         console.warn(`Voice-over take ${take} of "${text.slice(0, 50)}" ${verdict.problem}${take < MAX_TAKES ? ': trying again' : ''}`);
         cutTake = cutTake || verdict.cut || null;
     }
     // No clean take: one that only ran on at the end is fine cut short
-    return cutTake;
+    return cutTake ? { audio: cutTake, isClean: false } : null;
 };
 
 export const speakLine = async (req, res) => {
@@ -226,6 +234,14 @@ export const speakLine = async (req, res) => {
         const voiceId = couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;
         const cacheKey = `${voiceId}:${MODEL_ID}:${text}`;
         let audio = audioCache.get(cacheKey);
+        if (audio) noteHeard(voiceId, MODEL_ID, text);
+
+        // 🗄️ Made in an earlier game (perhaps before the server restarted): from the database, for free
+        if (!audio && !inFlight.has(cacheKey)) {
+            audio = await storedLine(voiceId, MODEL_ID, text);
+            if (audio) rememberAudio(cacheKey, audio);
+            else audio = audioCache.get(cacheKey);   // (made by another request while we looked)
+        }
 
         // Someone already asked for this exact line a moment ago: wait for that one
         if (!audio && inFlight.has(cacheKey)) {
@@ -250,22 +266,23 @@ export const speakLine = async (req, res) => {
             countChars(room, text.length);
 
             const pending = recordLine(text, apiKey, voiceId, room);
-            inFlight.set(cacheKey, pending);
+            inFlight.set(cacheKey, pending.then((take) => take?.audio || null));
+            let take = null;
             try {
-                audio = await pending;
+                take = await pending;
             } finally {
                 inFlight.delete(cacheKey);
             }
 
+            audio = take?.audio;
             if (!audio) {
                 return res.status(502).json({ success: false, reason: 'error', message: "The voice service returned an error." });
             }
+            rememberAudio(cacheKey, audio);
 
-            // Oldest line out when the cache is full
-            if (audioCache.size >= MAX_CACHED_LINES) {
-                audioCache.delete(audioCache.keys().next().value);
-            }
-            audioCache.set(cacheKey, audio);
+            // Kept for good, so no later game pays for it again: only a clean take, and only a line with no player's
+            // nickname or typed words in it (the privacy policy's "What we keep" has nothing from the voice in it)
+            if (take.isClean && !hasPlayerWords(room, text)) keepLine(voiceId, MODEL_ID, text, audio);
         }
 
         res.set('Content-Type', 'audio/mpeg');

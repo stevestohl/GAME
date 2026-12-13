@@ -109,6 +109,71 @@ export function aiVoiceAllowed(room) {
     return saidNo.size === 0 && playersIn(room).every((p) => answers.get(p.id) === true);
 }
 
+// ---------- 🗣️ Player words ----------
+// Every nickname that joined a room, and everything its players sent in writing (as typed and as cleaned), kept beside
+// the room while it lasts, in memory only. The narrator's lines are saved for good (controllers/voiceStore.js) only when
+// none of this is in them, so nothing a player is called or wrote is ever stored.
+const playerWords = new WeakMap();   // room -> { names: Set, typed: Set, isFull } (each in wordsOf form)
+const MAX_TYPED_WORDS = 3000;        // past this, nothing more from the room is kept for good
+const wordsFor = (room) => {
+    if (!playerWords.has(room)) playerWords.set(room, { names: new Set(), typed: new Set(), isFull: false });
+    return playerWords.get(room);
+};
+
+// Text as plain lower-case words, the way the narrator gets it (src/voice.js toSpokenText reads blanks as "blank" and
+// starred-out words as "bleep"), so "Gladys's turn!" still has "gladys" in it and "f***" is found as "bleep"
+const wordsOf = (text) => String(text ?? '')
+    .replace(/_{2,}/g, 'blank')
+    .replace(/[\p{L}\p{N}@$]?\*{2,}/gu, 'bleep')
+    .normalize('NFKD').replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+
+// Everyone's name in a room, bots included (never the TV's)
+const namesIn = (room) => {
+    if (!room) return [];
+    if (Array.isArray(room.players)) return room.players.filter((p) => p && !p.isCaster).map((p) => p.name);
+    if (room.players && typeof room.players === 'object') return Object.values(room.players).filter((p) => p && !p.isCaster).map((p) => p.name);
+    return [room.hostName, room.guestName];
+};
+const noteName = (room, name) => {
+    const words = wordsOf(name);
+    if (words) wordsFor(room).names.add(words);
+};
+// Whatever a message carries in writing: a fake, a caption, a guess, a word, a write-in, or each item of a list
+const writingIn = (data) => [data.text, data.caption, data.guess, data.word, data.answer, data.answer?.text, ...(Array.isArray(data.items) ? data.items : [])]
+    .filter((value) => typeof value === 'string');
+const noteTyped = (room, values) => {
+    const record = wordsFor(room);
+    values.forEach((value) => {
+        const words = wordsOf(value);
+        // One letter on its own ("a", or the start of a list item still being typed) says nothing about anyone
+        if (words.length >= 2) record.typed.add(words);
+    });
+    if (record.typed.size > MAX_TYPED_WORDS) record.isFull = true;
+};
+
+/**
+ * Does this line have a player's nickname, or anything a player wrote, in it? (Then it's never saved for good.)
+ * A name counts whole or by any word of three letters or more, so a first name alone, or a name cut short, is still found.
+ */
+export function hasPlayerWords(room, text) {
+    const record = wordsFor(room);
+    if (record.isFull) return true;
+    const line = ` ${wordsOf(text)} `;
+    const has = (words) => words && line.includes(` ${words} `);
+    const names = new Set(record.names);
+    namesIn(room).forEach((name) => names.add(wordsOf(name)));
+    for (const name of names) {
+        if (has(name) || name.split(' ').some((word) => word.length >= 3 && has(word))) return true;
+    }
+    for (const words of record.typed) {
+        if (has(words)) return true;
+    }
+    return false;
+}
+
 /** Why the AI voice is off in a room, for the server's log (counts only, never names): players here without a yes, and phones that said no */
 export function aiVoiceHoldouts(room) {
     const { answers, saidNo } = voiceFor(room);
@@ -145,6 +210,7 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
         const me = room && playersIn(room).find((p) => p.id === socket.id);
         if (!me) return;
         keepVoiceAnswer(room, socket);
+        noteName(room, me.name);
         const { order, devices } = notesFor(room);
         const key = nameKey(me.name);
         if (!order.includes(key)) order.push(key);
@@ -194,21 +260,34 @@ export function keepGamesFriendly({ label, namespace, rooms, removePlayer }) {
 
                 next();
                 // The game handles the message next; by then the player is in the room
-                setTimeout(() => remember(socket, data), 50);
+                setTimeout(() => {
+                    remember(socket, data);
+                    // Whoever made the room, if they play in it (on just phones): their name is a player's name too
+                    if (event === 'createRoom') {
+                        socket.rooms.forEach((code) => {
+                            const me = rooms[code] && playersIn(rooms[code]).find((p) => p.id === socket.id);
+                            if (me) noteName(rooms[code], me.name);
+                        });
+                    }
+                }, 50);
                 return undefined;
             }
 
             if (CLEANERS[event] && isObject) {
+                const room = rooms[codeFrom(data.roomCode)];
                 const typed = typedText(event, data);
                 if (typed) {
-                    const room = rooms[codeFrom(data.roomCode)];
                     const me = room && playersIn(room).find((p) => p.id === socket.id);
                     if (me) {
                         const { typed: all } = notesFor(room);
                         all.set(nameKey(me.name), [...(all.get(nameKey(me.name)) || []), typed].slice(-KEPT_TEXTS));
                     }
                 }
+                // (A submit_answer that isn't a write-in is a card or a choice the game offered, not something typed)
+                const isWriting = event !== 'submit_answer' || data.usedWriteIn || data.answer?.isWriteIn;
+                const asTyped = isWriting ? writingIn(data) : [];
                 CLEANERS[event](data);
+                if (room && isWriting) noteTyped(room, [...asTyped, ...writingIn(data)]);
             }
             return next();
         });

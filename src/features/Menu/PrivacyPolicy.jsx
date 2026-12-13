@@ -10,7 +10,8 @@ import { CONTACT } from '../../contact.js';
  * 🔒 The privacy policy (game-temple.org/privacy), for the site and the iPhone app.
  * Keep it true to the code: what's saved is PromptAnswer, TriviaAnswer and ReshuffledPromptVote
  * (db/recordPromptRound.js, sockets/triviacast_handler.js), SafetyReport and BlockedDevice (sockets/safety.js),
- * plus the browser's local storage keys. Voices: controllers/tts_controller.js (ElevenLabs) and src/voice.js.
+ * plus the browser's local storage keys. Voices: controllers/tts_controller.js (ElevenLabs) and src/voice.js. The narrator's
+ * lines saved in `voicelines` (controllers/voiceStore.js) never have a player's nickname or typed words in them.
  * The AI voice question is asked in BeforeYouPlay.jsx. Google Analytics: src/analytics.js.
  * Update the date when the wording changes.
  */
