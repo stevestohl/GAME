@@ -208,6 +208,137 @@
   border: 2px dashed #ccc;
 }
 
+/* -------------------------------------------------- */
+/* 🦞 A lobster chases a salad across the home page    */
+/*    (LobsterChase.jsx), right to left, mid-window     */
+/* -------------------------------------------------- */
+
+/* Fixed to the window's middle, so it crosses wherever the page is scrolled; clipped so it never adds a scrollbar */
+.lc-band {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 1040; /* over the page and its nav bar, under an open dialog */
+}
+.lc-chase {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(2px, 1vw, 10px);
+  width: max-content;
+  transform: translateX(100vw);
+  animation: lcRun 5s linear forwards;
+}
+@keyframes lcRun {
+  from { transform: translateX(100vw); }
+  to   { transform: translateX(-100%); }
+}
+.lc-lobster { width: clamp(160px, 21vw, 230px); height: auto; overflow: visible; }
+.lc-salad   { width: clamp(72px, 10vw, 108px); height: auto; overflow: visible; margin-bottom: 2px; }
+.lc-shadow  { fill: rgba(0, 0, 0, 0.18); }
+
+/* The lobster: bobbing, legs scuttling, claws reaching and snapping, feelers waving */
+.lc-scuttle { animation: lcBob 0.24s ease-in-out infinite alternate; }
+@keyframes lcBob {
+  from { transform: translateY(0); }
+  to   { transform: translateY(-3px); }
+}
+.lc-leg {
+  transform-origin: 0 0;
+  animation: lcLeg 0.48s ease-in-out infinite alternate;
+}
+@keyframes lcLeg {
+  from { transform: rotate(-20deg); }
+  to   { transform: rotate(16deg); }
+}
+.lc-reach {
+  transform-origin: 80px 74px;
+  animation: lcReach 0.6s ease-in-out infinite alternate;
+}
+.lc-reach-far {
+  transform-origin: 74px 64px;
+  animation-delay: -0.3s;
+}
+@keyframes lcReach {
+  from { transform: rotate(5deg); }
+  to   { transform: rotate(-7deg) translateX(-3px); }
+}
+.lc-snap {
+  transform-origin: 0 0;
+  animation: lcSnap 0.6s ease-in-out infinite;
+}
+@keyframes lcSnap {
+  0%, 55%  { transform: rotate(-30deg); }
+  72%      { transform: rotate(3deg); }
+  100%     { transform: rotate(-30deg); }
+}
+.lc-feelers {
+  transform-origin: 58px 40px;
+  animation: lcFeelers 0.5s ease-in-out infinite alternate;
+}
+@keyframes lcFeelers {
+  from { transform: rotate(-4deg); }
+  to   { transform: rotate(5deg); }
+}
+.lc-drool {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: lcDrool 0.4s ease-in-out infinite alternate;
+}
+@keyframes lcDrool {
+  from { transform: scaleY(0.7); }
+  to   { transform: scaleY(1.25); }
+}
+
+/* The salad: hopping on little legs, sweating, shedding lettuce */
+.lc-hop {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: lcHop 0.32s ease-in-out infinite;
+}
+@keyframes lcHop {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50%      { transform: translateY(-9px) rotate(-5deg); }
+}
+.lc-stride {
+  transform-origin: 0 0;
+  animation: lcStride 0.32s ease-in-out infinite alternate;
+}
+.lc-stride-2 { animation-delay: -0.32s; }
+@keyframes lcStride {
+  from { transform: rotate(-30deg); }
+  to   { transform: rotate(30deg); }
+}
+.lc-sweat {
+  transform-box: fill-box;
+  animation: lcSweat 0.7s ease-out infinite;
+}
+@keyframes lcSweat {
+  from { transform: translate(0, 0); opacity: 1; }
+  to   { transform: translate(9px, -7px); opacity: 0; }
+}
+.lc-bit {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  opacity: 0;
+  animation: lcBit 0.9s ease-out infinite;
+}
+.lc-bit-2 { animation-delay: -0.3s; }
+.lc-bit-3 { animation-delay: -0.6s; }
+@keyframes lcBit {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+  12%  { opacity: 1; }
+  100% { transform: translate(34px, -12px) rotate(200deg); opacity: 0; }
+}
+.lc-speed { animation: lcSpeed 0.3s steps(2) infinite; }
+@keyframes lcSpeed {
+  from { opacity: 1; }
+  to   { opacity: 0.3; }
+}
+
 /* 🏆 The scores on a player's phone between rounds (CouchCastScoreboard.jsx) */
 .cc-scores { text-align: left; }
 .cc-scores-row {

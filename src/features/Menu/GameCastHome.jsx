@@ -16,6 +16,7 @@ import TicTacToeTile from '../TicTacToe/TicTacToeTile.jsx';
 import GameRow from './GameRow.jsx';
 import VoiceSwitch from './VoiceSwitch.jsx';
 import CastPartyScene from './CastPartyScene.jsx';
+import LobsterChase from './LobsterChase.jsx';
 import { useGameVisibility } from '../../gameVisibility.js';
 import HowToSetUp from './HowToSetUp.jsx';
 import burglarEmpty from '../../assets/logos/Burglar_Alone.png';
@@ -85,6 +86,11 @@ const GAME_ROWS = [
  * at the top, the "how to cast" steps a tap away); Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic
  * and Fake Out also play on just phones (picked on their setup screen), and Tic-Tac-Toe is phones only.
  */
+// 🥷 then 🦞: the burglar runs 2s after the page opens and is gone 3s later; 5s after that, the lobster chases the salad
+const BURGLAR_START_MS = 2000;
+const BURGLAR_RUN_MS = 3000;
+const LOBSTER_START_MS = BURGLAR_START_MS + BURGLAR_RUN_MS + 5000;
+
 export default function GameCastHome() {
     const navigate = useNavigate();
     const location = useLocation();
@@ -100,7 +106,7 @@ export default function GameCastHome() {
         }
     }, [location]);
 
-    // 🥷 The button burglar sneaks in and steals the divider
+    // 🥷 The button burglar sneaks in and steals the divider (his run is 3s, .burglar-divider in cards.css)
     const [burglarActive, setBurglarActive] = useState(false);
     const [isStolen, setIsStolen] = useState(false);
     useEffect(() => {
@@ -108,7 +114,7 @@ export default function GameCastHome() {
         const initialTimer = setTimeout(() => {
             setBurglarActive(true);
             stealTimer = setTimeout(() => setIsStolen(true), 1200);
-        }, 2000);
+        }, BURGLAR_START_MS);
         return () => {
             clearTimeout(initialTimer);
             clearTimeout(stealTimer);
@@ -145,6 +151,8 @@ export default function GameCastHome() {
                     <Toast.Body className="fw-bold text-white text-center px-4 py-2">👋 {toastMsg}</Toast.Body>
                 </Toast>
             </ToastContainer>
+
+            <LobsterChase delay={LOBSTER_START_MS} />
 
             <Card className="main-card">
                 <Card.Header className="main-card-header">GAME-TEMPLE.ORG</Card.Header>
