@@ -1632,6 +1632,24 @@
     100% { transform: translate(-14px, 14px) rotate(calc(var(--rot) - 5deg)); }
 }
 
+/* 📺 On a Chromecast or Google TV (html.gt-cast-tv: isOnCastTV in inApp.js) the TV's graphics chip draws every frame,
+   and live blurs cost it far more than they cost a phone. Cast from the iPhone app, Couch Cast's animations and the
+   narrator stuttered. In a test of the rules screen with the computer slowed down, the three blurred blobs above held
+   it to about 32 frames a second, with stalls; without them it ran at full speed. So on the TV the blobs and the
+   floating icons go unblurred (the blobs' gradients are soft already), the cards aren't frosted glass, and the
+   shimmer borders hold still. It looks nearly the same. */
+.gt-cast-tv .gt-blob,
+.gt-cast-tv .gt-floater-svg {
+    filter: none;
+}
+.gt-cast-tv * {
+    -webkit-backdrop-filter: none !important;   /* (beats the frosted cards' inline styles too) */
+    backdrop-filter: none !important;
+}
+.gt-cast-tv .shining-border-wrapper::before {
+    animation: none;
+}
+
 /* Darken the edges slightly so the white card pops */
 .gt-vignette {
     position: absolute;

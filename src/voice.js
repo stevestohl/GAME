@@ -170,6 +170,40 @@ const fetchAudio = async (text, roomCode) => {
 // the AI voice was off (a player may have switched it on since). A no costs nothing: nothing is sent to ElevenLabs.
 const worthAskingAgain = (reason) => reason === 'error' || reason === 'off';
 
+// 🩹 A line that stops partway without ending or failing (something else paused it, or it stalled) would leave every
+// line after it waiting, and the narrator quiet until the screen changes. On a Chromecast, the narrator went quiet a few
+// seconds into Couch Cast's rules. So while a line plays, it's checked every second: one that's been paused by something
+// else is played again (twice at most), and one that won't go on, or hasn't moved for a while, is given up on, so the
+// next line plays.
+const STUCK_AFTER_SECONDS = 6;
+const RESUME_TRIES = 2;
+let lineWatch = null;
+const stopWatchingLine = () => {
+    clearInterval(lineWatch);
+    lineWatch = null;
+};
+const watchLine = (giveUp) => {
+    stopWatchingLine();
+    let lastTime = -1;
+    let stillFor = 0;
+    let resumes = 0;
+    lineWatch = setInterval(() => {
+        if (player.ended) return;   // its "ended" is on the way
+        if (player.paused) {
+            if (resumes >= RESUME_TRIES) return giveUp();
+            resumes += 1;
+            player.play().catch(() => {});   // refused: tried again in a second, then given up on
+            return;
+        }
+        if (player.currentTime !== lastTime) {
+            lastTime = player.currentTime;
+            stillFor = 0;
+        } else if (++stillFor >= STUCK_AFTER_SECONDS) {
+            giveUp();
+        }
+    }, 1000);
+};
+
 const playNext = async () => {
     if (isPlaying) return;
     const next = queue.shift();
@@ -190,6 +224,7 @@ const playNext = async () => {
 
     // wasSpoken: true only if the line played all the way through
     const finish = (wasSpoken) => {
+        stopWatchingLine();
         player.onended = null;
         player.onerror = null;
         release();
@@ -216,6 +251,11 @@ const playNext = async () => {
     player.src = url;
     player.play().catch((err) => {
         console.warn(`Voice-over blocked by the browser: ${err.message}`);
+        finish(false);
+    });
+    watchLine(() => {
+        console.warn(`Voice-over: the line stopped partway, so on to the next — "${next.text.slice(0, 40)}"`);
+        player.pause();
         finish(false);
     });
 };
@@ -318,6 +358,7 @@ export function stopVoice() {
         line.audioPromise.then(({ url, keep }) => { if (url && !keep) URL.revokeObjectURL(url); });
     });
     queue = [];
+    stopWatchingLine();
     player.onended = null;
     player.onerror = null;
     player.pause();

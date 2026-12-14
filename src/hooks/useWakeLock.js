@@ -1,6 +1,7 @@
 // src/hooks/useWakeLock.js
 import { useEffect } from 'react';
 import { KEEP_AWAKE_VIDEO } from '../keepAwakeVideo.js';
+import { isOnCastTV } from '../inApp.js';
 
 // 🎞️ Backup for iPhones and iPads: their browsers often ignore the wake lock (Chrome on iPhone,
 // Low Power Mode...), but they never let the screen sleep while a video is playing. So on those,
@@ -62,6 +63,10 @@ const stopKeepAwakeVideo = () => {
  */
 export default function useWakeLock() {
   useEffect(() => {
+    // 📺 A Chromecast or Google TV stays on by itself while it runs the game (the Cast receiver sees to that), and a
+    // video that's sent back to its start every second is only extra work for the TV, beside the narrator and music
+    if (isOnCastTV) return undefined;
+
     const hasWakeLock = 'wakeLock' in navigator;
     let useVideo = !hasWakeLock || isAppleTouch();
 
