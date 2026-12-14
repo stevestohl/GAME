@@ -10,6 +10,7 @@
 //   error - the voice service or the network let us down, three times
 
 import { wakeAudio } from './chime.js';
+import { isOnCastTV } from './inApp.js';
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -172,9 +173,12 @@ const worthAskingAgain = (reason) => reason === 'error' || reason === 'off';
 
 // 🩹 A line that stops partway without ending or failing (something else paused it, or it stalled) would leave every
 // line after it waiting, and the narrator quiet until the screen changes. On a Chromecast, the narrator went quiet a few
-// seconds into Couch Cast's rules. So while a line plays, it's checked every second: one that's been paused by something
-// else is played again (twice at most), and one that won't go on, or hasn't moved for a while, is given up on, so the
-// next line plays.
+// seconds into Couch Cast's rules. So there, while a line plays, it's checked every second: one that's been paused by
+// something else is played again (twice at most), and one that won't go on, or hasn't moved for a while, is given up on,
+// so the next line plays.
+// Only on a Chromecast or Google TV (isOnCastTV). The day it went in everywhere, the narrator went silent on the iPhone
+// app's own TV screen over AirPlay, which can't be tried in the simulator. If sound over AirPlay is slow to get going,
+// the watch would give up on every line before it was heard, so everywhere else the narrator works as it did before.
 const STUCK_AFTER_SECONDS = 6;
 const RESUME_TRIES = 2;
 let lineWatch = null;
@@ -253,11 +257,13 @@ const playNext = async () => {
         console.warn(`Voice-over blocked by the browser: ${err.message}`);
         finish(false);
     });
-    watchLine(() => {
-        console.warn(`Voice-over: the line stopped partway, so on to the next — "${next.text.slice(0, 40)}"`);
-        player.pause();
-        finish(false);
-    });
+    if (isOnCastTV) {
+        watchLine(() => {
+            console.warn(`Voice-over: the line stopped partway, so on to the next — "${next.text.slice(0, 40)}"`);
+            player.pause();
+            finish(false);
+        });
+    }
 };
 
 // Written blanks ("_______") are read out as the word "blank"
