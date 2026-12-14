@@ -11,3 +11,15 @@
 @media (max-width: 575px) {
     .admin-voice-cleanup { padding-left: 0; border-left: none; }
 }
+
+/* ⛽ Admin Library: how much narration is left (VoiceAllowance.jsx): today's and this month's gauges side by side */
+.admin-allowance { display: flex; flex-wrap: wrap; gap: 20px 0; }
+.admin-allowance-part { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.admin-allowance-part + .admin-allowance-part { padding-left: 24px; margin-left: 24px; border-left: 1px solid #e7e7e7; }
+.admin-allowance-part .admin-library-heading { margin-bottom: 0; }
+.admin-allowance-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.admin-allowance .admin-voice-gauge { width: 170px; }
+.admin-allowance .admin-voice-figures { flex: 1 1 260px; min-width: 0; }
+@media (max-width: 767px) {
+    .admin-allowance-part + .admin-allowance-part { padding-left: 0; margin-left: 0; border-left: none; padding-top: 16px; border-top: 1px solid #e7e7e7; }
+}

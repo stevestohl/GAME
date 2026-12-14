@@ -3,7 +3,7 @@ import { login, me, requireAdmin, requireOwner } from '../controllers/admin_auth
 import { listUsers, createUser, updateUser, deleteUser } from '../controllers/admin_users_controller.js'
 import { MANAGED_GAMES } from '../db/adminCatalog.js'
 import { listSources, listContent, createContent, updateContent, deleteContent, signContentUpload } from '../controllers/admin_content_controller.js'
-import { topResponses, library, voiceLines, cleanUpVoiceLines } from '../controllers/admin_dashboard_controller.js'
+import { topResponses, library, voiceLines, cleanUpVoiceLines, voiceAllowance } from '../controllers/admin_dashboard_controller.js'
 import { visibleGames, updateVisibility, listTopcakeGames, updateTopcakeVisibility } from '../controllers/admin_visibility_controller.js'
 import { listReports, updateReport, unblock } from '../controllers/admin_safety_controller.js'
 
@@ -39,6 +39,8 @@ router.get('/dashboard/library', safe(library))
 // 🎙️ The narrator's saved lines (the Library tab's gauge): owner only
 router.get('/dashboard/voice-lines', requireOwner, safe(voiceLines))
 router.post('/dashboard/voice-lines/cleanup', requireOwner, safe(cleanUpVoiceLines))
+// 📊 How much narration is left today and this month (the Library tab's allowance gauges): owner only
+router.get('/dashboard/voice-allowance', requireOwner, safe(voiceAllowance))
 
 // Hiding and showing games and decks: owner only
 router.patch('/visibility', requireOwner, safe(updateVisibility))

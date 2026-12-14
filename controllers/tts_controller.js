@@ -36,8 +36,59 @@ const MAX_CHARS_PER_LINE = 400;
 const MAX_CHARS_PER_ROOM = 6000;
 const MAX_CHARS_PER_DAY = Number(process.env.TTS_DAILY_CHAR_LIMIT) || 5000;
 
+// The day's count lives in memory, so it starts over at midnight (server time) and whenever the server restarts (a deploy)
 let charsToday = 0;
 let today = new Date().toDateString();
+const startedAt = new Date();
+const startNewDay = () => {
+    if (new Date().toDateString() === today) return;
+    today = new Date().toDateString();
+    charsToday = 0;
+};
+
+// 📊 For the admin Library tab's gauges (VoiceAllowance.jsx): how much of today's allowance is used, in letters
+export const voiceAllowanceToday = () => {
+    startNewDay();
+    const now = new Date();
+    const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return {
+        used: charsToday,
+        limit: MAX_CHARS_PER_DAY,
+        roomLimit: MAX_CHARS_PER_ROOM,
+        countingSince: new Date(Math.max(midnight, startedAt)).toISOString(),
+        restartedToday: startedAt > midnight,
+        resetsAt: new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toISOString(),
+    };
+};
+
+// 📊 The ElevenLabs account's credits this billing month, as ElevenLabs reports them (reading this costs nothing)
+export const elevenLabsCredits = async () => {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) return { error: 'No ELEVENLABS_API_KEY is set on this server.' };
+    try {
+        const response = await fetch('https://api.elevenlabs.io/v1/user/subscription', {
+            headers: { 'xi-api-key': apiKey },
+            signal: AbortSignal.timeout(8000),
+        });
+        if (!response.ok) {
+            console.error(`ElevenLabs subscription error ${response.status}:`, (await response.text()).slice(0, 200));
+            return { error: response.status === 401
+                ? "ElevenLabs didn't accept the key for reading the account (it may be wrong, or lack the User read permission)."
+                : `ElevenLabs answered with an error (${response.status}).` };
+        }
+        const plan = await response.json();
+        return {
+            used: plan.character_count,
+            limit: plan.character_limit,
+            tier: plan.tier,
+            status: plan.status,
+            resetsAt: plan.next_character_count_reset_unix ? new Date(plan.next_character_count_reset_unix * 1000).toISOString() : null,
+        };
+    } catch (err) {
+        console.error('ElevenLabs subscription unreadable:', err.message);
+        return { error: "Couldn't reach ElevenLabs right now." };
+    }
+};
 
 // Lines we've already paid for (rules, "the prompt is...", repeated cards) are replayed for free: the recent ones from
 // memory, and any line (or sentence of a line, see piecesToSay) with nothing from a player in it from the database too
@@ -312,10 +363,7 @@ export const speakLine = async (req, res) => {
         const toMake = pieces.filter((piece, i) => !audios[i]);
         if (toMake.length) {
             // New day, new allowance
-            if (new Date().toDateString() !== today) {
-                today = new Date().toDateString();
-                charsToday = 0;
-            }
+            startNewDay();
 
             // The whole line or none of it: every piece still to be made has to fit. Counted up front so a burst of
             // requests can't slip past the limits (a piece someone else is making right now costs nothing more).

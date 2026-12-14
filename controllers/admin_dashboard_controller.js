@@ -3,6 +3,7 @@ import PromptAnswer from "../models/PromptAnswer.js";
 import { CONTENT_SOURCES } from "../db/adminContent.js";
 import { tidyLevel } from "./admin_content_controller.js";
 import { voiceStorage, clearUnplayed } from "./voiceStore.js";
+import { voiceAllowanceToday, elevenLabsCredits } from "./tts_controller.js";
 
 // 📊 The Dashboard tab's numbers. Each report is limited to the decks the signed-in account
 // manages for that game (the owner sees everything).
@@ -183,6 +184,12 @@ export const library = async (req, res) => {
 // How full the store of the narrator's lines is (controllers/voiceStore.js), for the Library tab's gauge
 export const voiceLines = async (req, res) => {
     res.json(await voiceStorage());
+};
+
+// ---------- 📊 GET /api/admin/dashboard/voice-allowance (owner only) ----------
+// How much narration is left: today's allowance on this server (letters) and the ElevenLabs account's month (credits)
+export const voiceAllowance = async (req, res) => {
+    res.json({ today: voiceAllowanceToday(), month: await elevenLabsCredits() });
 };
 
 // ---------- 🧹 POST /api/admin/dashboard/voice-lines/cleanup (owner only) ----------

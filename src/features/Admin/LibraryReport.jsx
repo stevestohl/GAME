@@ -2,13 +2,15 @@ import React, { useEffect, useState } from 'react';
 import { Card, Alert, Spinner, Form } from 'react-bootstrap';
 import { adminFetch } from './adminApi.js';
 import VoiceStorage from './VoiceStorage.jsx';
+import VoiceAllowance from './VoiceAllowance.jsx';
 
 /**
  * 📚 The Dashboard's Library tab: how much content there is in every deck, shown to everyone who makes content, so a
  * thin deck (like Holiday) is there for all of them to see. "Added by" narrows it to what one person added. Editing
  * still stays within each person's own decks, on the Content tab, and TopCake's content is only shown to the owner.
  * The numbers come from GET /api/admin/dashboard/library (controllers/admin_dashboard_controller.js).
- * The owner also sees how full the narrator's saved lines are (VoiceStorage.jsx), after Game Temple's content.
+ * The owner also sees how much narration is left today and this month (VoiceAllowance.jsx) and how full the narrator's
+ * saved lines are (VoiceStorage.jsx), after Game Temple's content.
  */
 const WHO_KEY = 'gtAdminLibraryWho';   // the "Added by" choice, kept while this browser tab is open
 
@@ -77,13 +79,21 @@ export default function LibraryReport() {
                         </div>
                     </section>
                     {/* Game Temple's narrator, under Game Temple's content (before TopCake's) */}
-                    {data.isOwner && !group.title && <VoiceStorage />}
+                    {data.isOwner && !group.title && <Narrator />}
                 </React.Fragment>
             ))}
-            {data.isOwner && !groups.some((group) => !group.title) && <VoiceStorage />}
+            {data.isOwner && !groups.some((group) => !group.title) && <Narrator />}
         </div>
     );
 }
+
+// 🎙️ The owner's narrator cards: how much narration is left, then how full the saved lines are
+const Narrator = () => (
+    <>
+        <VoiceAllowance />
+        <VoiceStorage />
+    </>
+);
 
 const fmt = (n) => Number(n || 0).toLocaleString();
 const plural = (n, noun) => `${noun}${n === 1 ? '' : 's'}`;
