@@ -9,7 +9,7 @@
 //   gone  - the room has closed
 //   error - the voice service or the network let us down, three times
 
-import { wakeAudio } from './chime.js';
+import { wakeAudio, preferPlaybackAudio } from './chime.js';
 import { isOnCastTV } from './inApp.js';
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
@@ -226,8 +226,14 @@ const playNext = async () => {
         return;
     }
 
-    // wasSpoken: true only if the line played all the way through
+    // wasSpoken: true only if the line played all the way through.
+    // Once per line: a line that fails can say so twice (its "error", then its play() being turned down), and the
+    // second call used to start yet another line on top of the next one, cutting that one off too, and so on down
+    // the queue, so one bad line silenced every line after it.
+    let isFinished = false;
     const finish = (wasSpoken) => {
+        if (isFinished) return;
+        isFinished = true;
         stopWatchingLine();
         player.onended = null;
         player.onerror = null;
@@ -252,6 +258,8 @@ const playNext = async () => {
     player.onended = () => finish(true);
     player.onerror = () => finish(false);
     player.volume = next.volume;   // (iPhones ignore this and always play at full volume)
+    // The narrator is the main sound, even on a page that plays "ambient" sound in the iPhone app (chime.js)
+    preferPlaybackAudio();
     player.src = url;
     player.play().catch((err) => {
         console.warn(`Voice-over blocked by the browser: ${err.message}`);

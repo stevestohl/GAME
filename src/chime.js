@@ -1,6 +1,9 @@
 // 🔔 A short two-note chime, made in the browser (no audio file needed).
 // Used to tell a player "it's your turn" on their phone.
 
+import { isInApp, isInAndroidApp } from './inApp.js';
+import { tvRoomCode } from './cast/tvPages.js';
+
 let audioContext = null;
 
 // Shared with the timer music (one audio context for the whole page)
@@ -56,6 +59,25 @@ export const preferPlaybackAudio = () => {
         // Not allowed here: carry on as before
     }
 };
+
+// 📱📺 In the iPhone app, the phone's page and the TV's page play through the same phone, and iOS gives the sound to
+// one of them at a time, like two Safari tabs: when one starts a sound, the other's stops. During a TV game the
+// phone's page (the join page, then the player's controls) took the sound straight back every time the TV made one
+// (its Web Audio asks for the sound back when it's interrupted: wakeAudio), so each narrator line on the TV was
+// stopped a few milliseconds in, and over AirPlay the narrator was never heard. So in the app, a page that isn't a
+// game's TV screen plays "ambient" sound, which mixes with the TV's instead of taking it. A page that plays music or
+// the narrator itself (a phones-only game, or the phone showing a game's TV screen before a TV is connected) asks for
+// "playback" again (preferPlaybackAudio).
+const shareSoundWithTheTV = () => {
+    if (!isInApp || isInAndroidApp || typeof window === 'undefined') return;
+    if (tvRoomCode(window.location.pathname, window.location.search)) return;   // this page is the TV screen
+    try {
+        if (navigator.audioSession) navigator.audioSession.type = 'ambient';
+    } catch {
+        // Not allowed here: carry on as before
+    }
+};
+shareSoundWithTheTV();
 
 // Is the page's sound switched off right now? Phones keep it "suspended" until the first tap, and iOS can also
 // "interrupt" it: in the iOS app, the phone's page stopping its own sound (as the game moves over to the TV and
