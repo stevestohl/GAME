@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Container, Alert, Spinner } from 'react-bootstrap';
 import { triviaCastSocket as socket } from '../../socket';
@@ -8,7 +8,7 @@ import useRoomGone from '../../hooks/useRoomGone.js';
 import ConnectionLost from '../Menu/ConnectionLost.jsx';
 import useHideBrowserBar from '../../hooks/useHideBrowserBar.js';
 import { useSetBackgroundTheme, triviaCastTheme } from '../Menu/backgroundTheme.js';
-import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound } from '../../voice.js';
+import { speak, stopVoice, preloadVoice, unlockVoice, canPlaySound, isVoiceBusy } from '../../voice.js';
 import { startLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useTimerMusic } from '../../timerMusic.js';
 
@@ -130,8 +130,16 @@ export default function TriviaCastManager() {
             isGameOver: !!room.isGameOver,
         });
     }, [gameState, room]);
+    // When everyone answers before the narrator has finished reading the question, the reveal used to cut the question
+    // off mid-sentence and start it again from the top: it sounded like the voice was cutting out. Now the question
+    // gets to finish, and the answer follows it.
+    const lastVoiceMoment = useRef(null);
     useEffect(() => {
-        stopVoice();
+        const last = lastVoiceMoment.current;
+        lastVoiceMoment.current = voiceMoment;
+        const isStillReadingQuestion = !!room && voiceMoment === `reveal-${room.currentRound}`
+            && last === `question-${room.currentRound}` && isVoiceBusy();
+        if (!isStillReadingQuestion) stopVoice();
         if (!voiceMoment || !room) return;
         const code = room.roomCode;
 
@@ -155,13 +163,15 @@ export default function TriviaCastManager() {
             // Two lines, so the question on its own is cached and re-reading it at the reveal is free
             speak([`Question ${room.currentRound}.`, room.question.text], code);
         } else if (voiceMoment.startsWith('reveal')) {
-            // Read the question again, then the answer (the question is already cached, so it's instant). A long
-            // question doesn't fit the reveal's usual 7 seconds, so the server holds the answer on screen while the
-            // narrator reads ('reveal_reading') until it's done ('reveal_read'), instead of cutting it off.
+            // Read the question again, then the answer (the question is already cached, so it's instant), or just the
+            // answer after the question that's still being read. A long question doesn't fit the reveal's usual 7
+            // seconds, so the server holds the answer on screen while the narrator reads ('reveal_reading') until it's
+            // done ('reveal_read'), instead of cutting it off.
             const round = room.currentRound;
             let isCurrent = true;
             socket.emit('reveal_reading', { roomCode: code, round });
-            speak([room.question.text, `The answer is: ${room.correctAnswer}.`], code).then(() => {
+            const answer = `The answer is: ${room.correctAnswer}.`;
+            speak(isStillReadingQuestion ? [answer] : [room.question.text, answer], code).then(() => {
                 if (isCurrent) socket.emit('reveal_read', { roomCode: code, round });
             });
             return () => { isCurrent = false; };

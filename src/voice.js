@@ -9,7 +9,7 @@
 //   gone  - the room has closed
 //   error - the voice service or the network let us down, three times
 
-import { wakeAudio, preferPlaybackAudio } from './chime.js';
+import { wakeAudio, preferPlaybackAudio, getAudioContext, isAudioAsleep } from './chime.js';
 import { isOnCastTV } from './inApp.js';
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
@@ -18,6 +18,7 @@ const backendBase = isLocal ? window.location.origin : 'https://game-temple-back
 
 // One audio player for every line. Phones only let a page make sound after a tap,
 // and that permission sticks to the player that was started by the tap (see unlockVoice).
+// (Not on a Chromecast or Google TV: there the lines play through the page's Web Audio, see playsThroughWebAudio.)
 const player = new Audio();
 const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA=';
 
@@ -132,7 +133,7 @@ const ASK_TIMEOUT = 20000;          // a line still not here after this is asked
 // Why the backend said no, for a server too old to say
 const reasonFor = (status) => ({ 403: 'off', 429: 'limit', 503: 'unset', 404: 'gone', 400: 'bad' }[status] || 'error');
 
-// One go: { url } for the audio, or { url: null, reason, detail }
+// One go: { url, blob } for the audio, or { url: null, reason, detail }
 const askBackend = async (text, roomCode) => {
     const controller = typeof AbortController === 'function' ? new AbortController() : null;
     const timer = controller ? setTimeout(() => controller.abort(), ASK_TIMEOUT) : null;
@@ -143,7 +144,10 @@ const askBackend = async (text, roomCode) => {
             body: JSON.stringify({ text, roomCode }),
             signal: controller?.signal,
         });
-        if (response.ok) return { url: URL.createObjectURL(await response.blob()), reason: 'ai' };
+        if (response.ok) {
+            const blob = await response.blob();
+            return { url: URL.createObjectURL(blob), blob, reason: 'ai' };
+        }
         const detail = await response.json().catch(() => ({}));
         return { url: null, reason: detail.reason || reasonFor(response.status), detail: `${response.status} ${detail.message || ''}`.trim() };
     } catch (err) {
@@ -179,6 +183,7 @@ const worthAskingAgain = (reason) => reason === 'error' || reason === 'off';
 // Only on a Chromecast or Google TV (isOnCastTV). The day it went in everywhere, the narrator went silent on the iPhone
 // app's own TV screen over AirPlay, which can't be tried in the simulator. If sound over AirPlay is slow to get going,
 // the watch would give up on every line before it was heard, so everywhere else the narrator works as it did before.
+// (With the lines on Web Audio there, below, this watch is only for a line that couldn't be decoded.)
 const STUCK_AFTER_SECONDS = 6;
 const RESUME_TRIES = 2;
 let lineWatch = null;
@@ -208,6 +213,88 @@ const watchLine = (giveUp) => {
     }, 1000);
 };
 
+// 📺 On a Chromecast or Google TV the narrator plays through the page's Web Audio, the way the music and sound effects
+// already do, not through the <audio> player. On a Cast TV (2026-12-14, from the iPhone and Android apps) Trivia Cast's
+// narrator skipped "Welcome to Trivia Cast!" right after "All in!", sometimes went quiet partway through a question, and
+// didn't read the answers, while the lobby music, on Web Audio, never faltered. The lines that went missing were the ones
+// the <audio> player was handed straight after something else: the first line after the silent "may we play sound?"
+// clip, and the reveal's lines right after it cut the question off. A Cast device's media player is made for one long
+// video, not many short clips, so those most likely stalled until the watch above gave up on them. (Not seen happen: the
+// TV can't be inspected without registering it in the Cast console again.) So there each line's recording is decoded
+// as soon as it's queued (while the line before it plays, so there's no gap) and played as a Web Audio sound, which
+// nothing else can pause. A line that can't be decoded falls back to the <audio> player.
+const playsThroughWebAudio = () => isOnCastTV && !!getAudioContext();
+
+// The decoded sound (an AudioBuffer), or null if this device can't decode it
+const decodeLine = async (blob) => {
+    const ctx = getAudioContext();
+    if (!ctx || !blob) return null;
+    try {
+        const data = await blob.arrayBuffer();
+        return await new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject));
+    } catch (err) {
+        console.warn(`Voice-over: a line couldn't be decoded for Web Audio (${err?.message || err}), so the audio player plays it`);
+        return null;
+    }
+};
+
+let currentSound = null;   // the Web Audio line playing now: { source, level }
+const stopSound = () => {
+    if (!currentSound) return;
+    const { source, level } = currentSound;
+    currentSound = null;
+    source.onended = null;
+    try { source.stop(); } catch { /* it had already ended */ }
+    source.disconnect();
+    level.disconnect();
+    setSpeaking(false);
+};
+
+// A Web Audio line can't be paused by anything else, but the page's whole sound can be switched off for a moment
+// (the TV's receiver taps the page every few seconds to switch it back on). While a line plays it's checked every
+// second: if its sound isn't moving it's asked to go on, and a line still stuck after a while is given up on, like the
+// watch above. One whose "ended" never came is finished once its time is up.
+const watchSound = (ctx, endsAt, finished, giveUp) => {
+    stopWatchingLine();
+    let lastTime = -1;
+    let stillFor = 0;
+    lineWatch = setInterval(() => {
+        if (ctx.currentTime >= endsAt + 1) return finished();
+        if (ctx.currentTime !== lastTime) {
+            lastTime = ctx.currentTime;
+            stillFor = 0;
+            return;
+        }
+        if (isAudioAsleep(ctx)) ctx.resume().catch(() => {});
+        if (++stillFor >= STUCK_AFTER_SECONDS) giveUp();
+    }, 1000);
+};
+
+// Plays a decoded line through Web Audio; `finish(wasSpoken)` is called once when it's over
+const playSound = (buffer, volume, text, finish) => {
+    const ctx = getAudioContext();
+    if (isAudioAsleep(ctx)) ctx.resume().catch(() => {});
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    const level = ctx.createGain();
+    level.gain.value = volume;
+    source.connect(level);
+    level.connect(ctx.destination);
+    const sound = { source, level };
+    currentSound = sound;
+    const end = (wasSpoken) => {
+        if (currentSound === sound) stopSound();
+        finish(wasSpoken);
+    };
+    source.onended = () => end(true);
+    source.start();
+    setSpeaking(true);
+    watchSound(ctx, ctx.currentTime + buffer.duration, () => end(true), () => {
+        console.warn(`Voice-over: the TV's sound stayed off, so on to the next line — "${text.slice(0, 40)}"`);
+        end(false);
+    });
+};
+
 const playNext = async () => {
     if (isPlaying) return;
     const next = queue.shift();
@@ -215,7 +302,7 @@ const playNext = async () => {
 
     isPlaying = true;
     const mySession = session;
-    const { url, reason, keep } = await next.audioPromise;
+    const { url, reason, keep, buffer } = await next.audioPromise;
     // A line fetched ahead of time stays for next time; one fetched just now is let go once it's played
     const release = () => { if (url && !keep) URL.revokeObjectURL(url); };
 
@@ -255,6 +342,9 @@ const playNext = async () => {
     }
 
     currentDone = next.done;
+    // 📺 A Chromecast or Google TV: through Web Audio (see playsThroughWebAudio)
+    if (buffer) return playSound(buffer, next.volume, next.text, finish);
+
     player.onended = () => finish(true);
     player.onerror = () => finish(false);
     player.volume = next.volume;   // (iPhones ignore this and always play at full volume)
@@ -281,6 +371,12 @@ const toSpokenText = (text) => String(text || '').replace(/_{2,}/g, 'blank').rep
 // Call this from a tap/click (e.g. the button that starts the game) so the
 // browser lets the narrator speak later without another tap.
 export function unlockVoice() {
+    // 📺 On a Chromecast or Google TV the lines play through Web Audio: wake that, and leave the <audio> player alone
+    if (playsThroughWebAudio()) {
+        const ctx = getAudioContext();
+        if (isAudioAsleep(ctx)) ctx.resume().catch(() => {});
+        return;
+    }
     // iPhones only let the built-in voice talk later if it said something (even nothing) in a tap
     if (deviceVoice && window.SpeechSynthesisUtterance && !deviceVoice.speaking) {
         const hush = new SpeechSynthesisUtterance(' ');
@@ -296,6 +392,9 @@ export function unlockVoice() {
 // False after a page refresh, until someone taps the screen (see unlockVoice).
 export async function canPlaySound() {
     if (isPlaying) return true;
+    // 📺 A Cast TV plays sound without a tap (nobody could tap it), and its receiver keeps the page's Web Audio switched
+    // on. Trying the silent clip in the <audio> player there is what used to make the first line after it stall.
+    if (playsThroughWebAudio()) return true;
     try {
         player.src = SILENCE;
         await player.play();
@@ -347,12 +446,16 @@ export function speak(lines, roomCode) {
             }
             // Start loading straight away so there's no gap between lines. A line fetched ahead of time that didn't
             // come (it may have failed while it was waiting to be said) gets asked for again, not handed to the device.
-            const audioPromise = ready
+            const fetched = ready
                 ? ready.then((result) => {
                     if (result.url) return { ...result, keep: true };
                     return worthAskingAgain(result.reason) ? fetchAudio(text, roomCode) : result;
                 })
                 : fetchAudio(text, roomCode);
+            // 📺 On a Cast TV it's decoded for Web Audio straight away, while the lines before it play
+            const audioPromise = playsThroughWebAudio()
+                ? fetched.then(async (result) => (result.blob ? { ...result, buffer: await decodeLine(result.blob) } : result))
+                : fetched;
             queue.push({ text, volume, audioPromise, done: resolve });
         });
     });
@@ -373,6 +476,7 @@ export function stopVoice() {
     });
     queue = [];
     stopWatchingLine();
+    stopSound();
     player.onended = null;
     player.onerror = null;
     player.pause();
