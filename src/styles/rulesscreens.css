@@ -111,14 +111,7 @@
 }
 .cc-tvset-ch1 { --ch-a: #c43ea3; --ch-b: #4a0f45; }
 .cc-tvset-ch2 { --ch-a: #e0832a; --ch-b: #5c2408; }
-.cc-tvset-screen::after {   /* scan lines */
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: repeating-linear-gradient(180deg, rgba(0, 0, 0, 0) 0 2px, rgba(0, 0, 0, 0.16) 2px 4px);
-  z-index: 3;
-}
+/* (No scan lines across the screen: they ran through the rule's words and made them harder to read) */
 
 /* What's on: the rule, tuning in like an old set warming up */
 .cc-tvset-show {
@@ -392,6 +385,14 @@
   box-shadow: inset 0 0.3cqw 0 rgba(255, 235, 200, 0.4), inset 0 -0.3cqw 0 rgba(0, 0, 0, 0.3);
 }
 .tq-chalk-face.is-back { transform: rotateX(180deg); }
+/* The side turned away is hidden outright from the moment the board is edge-on (0.38 s into the 0.95 s swing).
+   backface-visibility alone isn't enough: on iPhones and iPads, and so on the iPhone app's own TV screen, the chalk
+   being written out drew through the board, mirrored and upside down, on top of the rule facing the room. */
+.tq-chalk-board.is-back-up > .tq-chalk-face.is-front,
+.tq-chalk-board.is-front-up > .tq-chalk-face.is-back {
+  visibility: hidden;
+  transition: visibility 0s 0.38s;
+}
 .tq-chalk-face::before {
   content: '';
   position: absolute;
@@ -498,5 +499,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tq-chalk-board { transition: none; }
+  .tq-chalk-board.is-back-up > .tq-chalk-face.is-front,
+  .tq-chalk-board.is-front-up > .tq-chalk-face.is-back { transition: none; }
   .tq-chalk-count, .tq-chalk-title, .tq-chalk-text { animation: none; }
 }

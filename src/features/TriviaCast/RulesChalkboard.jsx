@@ -51,7 +51,11 @@ export default function RulesChalkboard({ rules, index, onTap }) {
             >
                 <div className="tq-chalk-stand" aria-hidden="true"><span /><span /></div>
                 <div className="tq-chalk-swing">
-                    <div className="tq-chalk-board" style={{ transform: `rotateX(${index * 180}deg)` }} aria-live="polite">
+                    <div
+                        className={`tq-chalk-board ${index % 2 === 0 ? 'is-front-up' : 'is-back-up'}`}
+                        style={{ transform: `rotateX(${index * 180}deg)` }}
+                        aria-live="polite"
+                    >
                         <Face rules={rules} turn={frontTurn} side="front" />
                         <Face rules={rules} turn={backTurn} side="back" />
                     </div>
