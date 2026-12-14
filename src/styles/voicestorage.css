@@ -17,9 +17,11 @@
 .admin-allowance-part { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
 .admin-allowance-part + .admin-allowance-part { padding-left: 24px; margin-left: 24px; border-left: 1px solid #e7e7e7; }
 .admin-allowance-part .admin-library-heading { margin-bottom: 0; }
-.admin-allowance-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-.admin-allowance .admin-voice-gauge { width: 170px; }
-.admin-allowance .admin-voice-figures { flex: 1 1 260px; min-width: 0; }
+.admin-usage-gauge { width: 240px; max-width: 100%; height: auto; display: block; }
+.admin-usage-number { font-size: 34px; font-weight: 400; fill: #0b0b0b; }
+.admin-usage-caption { font-size: 12px; fill: #6c6b66; }
+.admin-usage-end { font-size: 12px; fill: #52514e; }
+.admin-allowance .admin-voice-status { margin-top: 0; }
 @media (max-width: 767px) {
     .admin-allowance-part + .admin-allowance-part { padding-left: 0; margin-left: 0; border-left: none; padding-top: 16px; border-top: 1px solid #e7e7e7; }
 }
