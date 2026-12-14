@@ -419,7 +419,10 @@
   padding: 3cqw 5cqw;
   text-align: center;
   color: #f2f5ee;
-  font-family: 'Chalkboard SE', Chalkduster, 'Comic Sans MS', 'Segoe Print', 'Bradley Hand', cursive;
+  /* Print, never script: Android has none of the named fonts, and its generic `cursive`
+     is a joined-up script that's hard to read, so it gets its hand-printed `casual`
+     (Coming Soon) and then plain sans-serif. */
+  font-family: 'Chalkboard SE', Chalkduster, 'Comic Sans MS', 'Segoe Print', casual, 'Coming Soon', sans-serif;
   text-shadow: 0 0 0.35cqw rgba(255, 255, 255, 0.45), 0.12cqw 0.12cqw 0 rgba(255, 255, 255, 0.12);
 }
 .tq-chalk-count,
