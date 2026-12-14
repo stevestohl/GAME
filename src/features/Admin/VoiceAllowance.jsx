@@ -48,7 +48,7 @@ export default function VoiceAllowance() {
 
     return (
         <section className="d-flex flex-column gap-3">
-            <h5 className="text-dark mb-0">⛽ Narration left</h5>
+            <h5 className="text-dark text-center mb-0">Narration left</h5>
             <Card className="border shadow-sm admin-voice-card">
                 <Card.Body>
                     {!allowance ? (

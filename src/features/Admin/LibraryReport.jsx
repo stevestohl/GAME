@@ -48,51 +48,55 @@ export default function LibraryReport() {
     const shown = who ? data.sources.filter((s) => s.error || s.total > 0) : data.sources;
     // Game Temple's content first, then TopCake's (only the owner sees those)
     const groups = [
-        { title: null, sources: shown.filter((s) => s.game !== 'topcake') },
-        { title: '🎂 TopCake', sources: shown.filter((s) => s.game === 'topcake') },
+        { id: 'gametemple', title: 'Game-Temple', sources: shown.filter((s) => s.game !== 'topcake') },
+        { id: 'topcake', title: 'TopCake', sources: shown.filter((s) => s.game === 'topcake') },
     ].filter((group) => group.sources.length > 0);
 
     return (
         <div className="d-flex flex-column gap-4">
-            {/* "Added by" on the left, and across from it the totals for the first group of content */}
-            <div className="admin-library-top">
-                <CreatorFilter who={who} onPick={pick} creators={data.creators || []} me={data.me} loading={loading} />
-                {groups.length > 0 && <Totals sources={groups[0].sources} byWhom={byWhom} />}
-            </div>
+            <CreatorFilter who={who} onPick={pick} creators={data.creators || []} me={data.me} loading={loading} />
             {error && <Alert variant="danger" className="py-2 mb-0">{error}</Alert>}
             {groups.length === 0 && <p className="text-muted mb-0">Nothing added by {byWhom} yet.</p>}
-            {groups.map((group, i) => (
-                <React.Fragment key={group.title || 'main'}>
+            {groups.map((group) => (
+                <React.Fragment key={group.id}>
                     <section className="d-flex flex-column gap-3">
-                        {/* A later group (TopCake): its title, with its own totals across from it */}
-                        {group.title && (
-                            <div className="admin-library-top">
-                                <h5 className="text-dark mb-0">{group.title}</h5>
-                                {i > 0 && <Totals sources={group.sources} byWhom={byWhom} />}
-                            </div>
-                        )}
+                        {/* Each game's blue title bar, with its own totals in it */}
+                        <TitleBar title={group.title}>
+                            <Totals sources={group.sources} byWhom={byWhom} />
+                        </TitleBar>
                         <div className="admin-library">
                             {group.sources.map((source) => (
-                                // Under the TopCake heading, "🎂 TopCake:" on every card would say it again
+                                // Under the TopCake title, "🎂 TopCake:" on every card would say it again
                                 <SourceCard key={source.id} source={{ ...source, label: source.label.replace(/^🎂\s*TopCake:\s*/, '') }} filtered={!!who} />
                             ))}
                         </div>
                     </section>
                     {/* Game Temple's narrator, under Game Temple's content (before TopCake's) */}
-                    {data.isOwner && !group.title && <Narrator />}
+                    {data.isOwner && group.id === 'gametemple' && <Narrator />}
                 </React.Fragment>
             ))}
-            {data.isOwner && !groups.some((group) => !group.title) && <Narrator />}
+            {data.isOwner && !groups.some((group) => group.id === 'gametemple') && <Narrator />}
         </div>
     );
 }
 
-// 🎙️ The owner's narrator cards: how much narration is left, then how full the saved lines are
+// 🟦 A section's title bar across the page: blue, with the title in white on the left and anything else (totals) on the right
+const TitleBar = ({ title, children }) => (
+    <div className="admin-title-bar">
+        <h4 className="admin-title-bar-text">{title}</h4>
+        {children}
+    </div>
+);
+
+// 🎙️ The owner's narrator cards, under their own title: how much narration is left, then how full the saved lines are
 const Narrator = () => (
-    <>
-        <VoiceAllowance />
-        <VoiceStorage />
-    </>
+    <section className="d-flex flex-column gap-3">
+        <TitleBar title="Narration" />
+        <div className="d-flex flex-column gap-4">
+            <VoiceAllowance />
+            <VoiceStorage />
+        </div>
+    </section>
 );
 
 const fmt = (n) => Number(n || 0).toLocaleString();

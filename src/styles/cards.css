@@ -2724,9 +2724,11 @@ html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
 /* 📚 Library: a card per kind of content (the grid spaces them: no card margins on top) */
 .admin-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; align-items: start; }
 .admin-library > .card { margin: 0; }
-.admin-library-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
 .admin-library-totals { display: flex; flex-wrap: wrap; gap: 16px; }
 .admin-library-totals > .card { margin: 0; }
+/* Each section's title bar (Game-Temple, Narration, TopCake): across the page, white title on the left, totals on the right */
+.admin-title-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 16px; min-height: 64px; padding: 10px 18px; background: #3d4db7; border-radius: 8px; }
+.admin-title-bar-text { margin: 0; font-size: 1.5rem; font-weight: 700; color: #fff; }
 .admin-total-number { font-size: 2.25rem; font-weight: 600; line-height: 1; color: #0b0b0b; }
 .admin-stat-number { font-size: 1.75rem; font-weight: 600; line-height: 1.1; color: #0b0b0b; }
 .admin-library-heading { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #52514e; margin-bottom: 4px; }

@@ -63,7 +63,7 @@ export default function VoiceStorage() {
 
     return (
         <section className="d-flex flex-column gap-3">
-            <h5 className="text-dark mb-0">🎙️ Narrator's saved lines</h5>
+            <h5 className="text-dark text-center mb-0">Narrator's saved lines</h5>
             <Card className="border shadow-sm admin-voice-card">
                 <Card.Body>
                     {!storage ? (
@@ -96,7 +96,7 @@ function StorageBody({ storage, error, cleaning, cleared, onCleanUp }) {
                 {warning && <div className="admin-voice-status"><span aria-hidden="true">{warning.icon} </span>{warning.label}</div>}
             </div>
 
-            <div className="admin-allowance-part admin-voice-cleanup">
+            <div className="admin-allowance-part">
                 <span className="admin-library-heading">Not played in {unplayedDays} days</span>
                 <div className="text-dark">{unplayed.lines ? `${plural(unplayed.lines, 'line')} · ${size(unplayed.bytes)}` : 'None: every line has been played lately'}</div>
                 <Button variant="outline-danger" size="sm" disabled={!unplayed.lines || cleaning} onClick={onCleanUp}>
