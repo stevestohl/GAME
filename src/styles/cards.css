@@ -2721,8 +2721,9 @@ html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
 .admin-subtabs .nav-link { padding: 4px 14px; font-size: 0.9rem; border-radius: 999px; color: #3d4db7; background: #eef0fb; }
 .admin-subtabs.nav-pills .nav-link.active { background: #3d4db7; color: #fff; }
 
-/* 📚 Library: a card per kind of content (the grid spaces them: no card margins on top) */
-.admin-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; align-items: start; }
+/* 📚 Library: a card per kind of content (the grid spaces them: no card margins on top). The cards in a row stretch to
+   the tallest one's height, so each row lines up along the bottom */
+.admin-library { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; align-items: stretch; }
 .admin-library > .card { margin: 0; }
 .admin-library-totals { display: flex; flex-wrap: wrap; gap: 16px; }
 .admin-library-totals > .card { margin: 0; }

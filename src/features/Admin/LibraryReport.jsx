@@ -154,8 +154,9 @@ function Totals({ sources, byWhom }) {
     );
 }
 
-// One kind of content (Couch Cast cards, trivia questions...): its total, a column per deck and who added it. Filtered
-// to one person: their part of it, without the red prompt counts (those are about whole decks).
+// One kind of content (Couch Cast cards, trivia questions...): its total and a column per deck. Who added what is in the
+// "Added by" menu at the top. Filtered to one person: their part of it, without the red prompt counts (those are about
+// whole decks).
 function SourceCard({ source, filtered }) {
     if (source.error) {
         return (
@@ -169,7 +170,6 @@ function SourceCard({ source, filtered }) {
     }
     const { total, noun } = source;
     const retired = source.inPlay === null ? 0 : total - source.inPlay;
-    const people = filtered ? [] : source.people.filter((p) => p.name !== 'system');
     // Content with no decks (some of TopCake's) is one column of its own, if it has parts to show
     const hasDecks = source.decks?.length > 0;
     const columns = hasDecks ? source.decks
@@ -204,13 +204,6 @@ function SourceCard({ source, filtered }) {
                     </>
                 ) : columns.length > 0 && (
                     <DeckColumns decks={columns} split={source.split} noun={noun} heading={hasDecks ? 'Decks' : source.split.label} checkRatio={!filtered} />
-                )}
-
-                {people.length > 0 && (
-                    <div className="small text-muted">
-                        <span className="admin-library-heading d-inline me-1">Added by</span>
-                        {source.people.map((p) => `${p.name === 'system' ? 'the original set' : p.name} ${fmt(p.count)}`).join(' · ')}
-                    </div>
                 )}
             </Card.Body>
         </Card>
