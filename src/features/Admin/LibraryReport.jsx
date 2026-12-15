@@ -197,13 +197,12 @@ function SourceCard({ source, filtered }) {
                         <Meter label="Checked" done={source.checked} total={total} />
                         {hasDecks && (
                             <div>
-                                <div className="admin-library-heading">Decks</div>
                                 {source.decks.map((d) => <Meter key={d.deck} label={d.deck} done={d.checked} total={d.total} compact />)}
                             </div>
                         )}
                     </>
                 ) : columns.length > 0 && (
-                    <DeckColumns decks={columns} split={source.split} noun={noun} heading={hasDecks ? 'Decks' : source.split.label} checkRatio={!filtered} />
+                    <DeckColumns decks={columns} split={source.split} noun={noun} heading={hasDecks ? null : source.split.label} checkRatio={!filtered} />
                 )}
             </Card.Body>
         </Card>
@@ -225,7 +224,7 @@ const partRank = (value) => (PART_ORDER.includes(value) ? PART_ORDER.indexOf(val
 const byPart = (a, b) => partRank(a.value) - partRank(b.value);
 const countOf = (split, value) => split?.find((c) => c.value === value)?.count || 0;
 
-const PLOT = 140;   // px: the tallest bar
+const PLOT = 140;   // px: the tallest bar, at least (a chart grows to fill its card, see below)
 const MIN_BAR = 2;   // px: even one card still shows
 
 // 📊 A group of bars per deck, biggest deck first (with prompts and responses: the most responses first). Each part
@@ -233,6 +232,8 @@ const MIN_BAR = 2;   // px: even one card still shows
 // count on top, so a deck that's short of one part shows it straight away. A part a deck doesn't have at all shows as
 // 0. Hovering or tapping a deck gives its shares; the legend has the totals. A deck with too few responses for its
 // prompts has its prompt count in red (checkRatio), and its tip says how many more would do.
+// The chart fills the rest of its card, and the cards in a row are all as tall as the tallest, so every chart in a row
+// sits on the same baseline: a shorter card's bars stretch taller (its tallest bar still fills the plot).
 function DeckColumns({ decks, split, noun, heading, checkRatio }) {
     const [hovered, setActive] = useState(null);
     // By deck name, so new numbers (another "Added by") never leave a deck lit that isn't there any more
@@ -252,20 +253,22 @@ function DeckColumns({ decks, split, noun, heading, checkRatio }) {
     const grouped = values.length > 1;
 
     return (
-        <div>
-            <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
-                <span className="admin-library-heading mb-0">{heading}</span>
-                {grouped && (
-                    <span className="admin-legend small">
-                        {counts.map((c) => (
-                            <span key={c.value}>
-                                <span className="admin-legend-swatch" style={{ background: colorOf(c.value) }} />
-                                {name(c.value)} {fmt(c.count)}
-                            </span>
-                        ))}
-                    </span>
-                )}
-            </div>
+        <div className="admin-columns-chart">
+            {(heading || grouped) && (
+                <div className="d-flex flex-wrap justify-content-between align-items-baseline gap-2">
+                    {heading && <span className="admin-library-heading mb-0">{heading}</span>}
+                    {grouped && (
+                        <span className="admin-legend small">
+                            {counts.map((c) => (
+                                <span key={c.value}>
+                                    <span className="admin-legend-swatch" style={{ background: colorOf(c.value) }} />
+                                    {name(c.value)} {fmt(c.count)}
+                                </span>
+                            ))}
+                        </span>
+                    )}
+                </div>
+            )}
             <div className="admin-columns" role="list" aria-label={`${plural(2, noun)} by deck`} onMouseLeave={() => setActive(null)}>
                 {shown.map((d, i) => {
                     const parts = partsOf(d);
@@ -274,11 +277,14 @@ function DeckColumns({ decks, split, noun, heading, checkRatio }) {
                             className={`admin-column-slot${active !== null && active !== d.deck ? ' is-dim' : ''}`}
                             style={{ flexBasis: `${grouped ? parts.length * 32 + 14 : 76}px` }}
                             onMouseEnter={() => setActive(d.deck)} onFocus={() => setActive(d.deck)} onBlur={() => setActive(null)} onClick={() => setActive(d.deck)}>
-                            <div className={`admin-column-plot${grouped ? ' is-grouped' : ''}`} style={{ height: `${PLOT + 20}px` }}>
+                            {/* 20px over the bars for the tallest one's count */}
+                            <div className={`admin-column-plot${grouped ? ' is-grouped' : ''}`} style={{ minHeight: `${PLOT + 20}px` }}>
                                 {parts.map((p) => (
                                     <div key={p.value || 'all'} className="admin-column">
-                                        <span className={`admin-column-total${p.value === 'prompt' && shortBy(d) ? ' is-short' : ''}`}>{fmt(p.count)}</span>
-                                        <span style={{ height: `${p.count ? Math.max(MIN_BAR, (p.count / most) * PLOT) : 0}px`, background: colorOf(p.value) }} />
+                                        {/* The count rides on top of its bar */}
+                                        <span className="admin-column-bar" style={{ height: p.count ? `max(${MIN_BAR}px, ${(p.count / most) * 100}%)` : 0, background: colorOf(p.value) }}>
+                                            <span className={`admin-column-total${p.value === 'prompt' && shortBy(d) ? ' is-short' : ''}`}>{fmt(p.count)}</span>
+                                        </span>
                                     </div>
                                 ))}
                             </div>

@@ -2740,16 +2740,17 @@ html[data-gt-casting] body:has(.cc-paused-overlay) .gt-nav { z-index: 10001; }
 
 /* A group of bars per deck on one baseline: a bar for each part (prompts, responses / easy, medium, hard) with 2px of
    white between them, square on the baseline and rounded on top, each with its count above it. The whole slot (bars
-   and deck name) answers the hover. */
-.admin-columns { display: flex; margin-top: 8px; }
-.admin-column-slot { position: relative; flex: 0 1 76px; min-width: 0; cursor: default; outline: none; transition: opacity 0.15s; }
+   and deck name) answers the hover. The chart takes the rest of its card's height (the plot grows, the deck names stay
+   one line), so the charts in a row all sit on one baseline. */
+.admin-columns-chart { flex: 1 1 auto; display: flex; flex-direction: column; }
+.admin-columns { flex: 1 1 auto; display: flex; margin-top: 8px; }
+.admin-column-slot { position: relative; display: flex; flex-direction: column; flex: 0 1 76px; min-width: 0; cursor: default; outline: none; transition: opacity 0.15s; }
 .admin-column-slot.is-dim { opacity: 0.45; }
 .admin-column-slot:focus-visible .admin-column-name { outline: 2px solid #2a78d6; outline-offset: 1px; border-radius: 3px; }
-.admin-column-plot { display: flex; align-items: flex-end; justify-content: center; gap: 2px; padding: 0 6px; border-bottom: 1px solid #c3c2b9; }
-.admin-column { position: relative; display: flex; flex-direction: column; justify-content: flex-end; flex: 1 1 0; min-width: 0; max-width: 40px; }
+.admin-column-plot { flex: 1 1 auto; display: flex; align-items: stretch; justify-content: center; gap: 2px; padding: 20px 6px 0; border-bottom: 1px solid #c3c2b9; }
+.admin-column { display: flex; flex-direction: column; justify-content: flex-end; flex: 1 1 0; min-width: 0; max-width: 40px; }
 .admin-column-plot.is-grouped .admin-column { max-width: 28px; }
-.admin-column > span { display: block; }
-.admin-column > span:last-child { border-radius: 4px 4px 0 0; }
+.admin-column-bar { position: relative; display: block; flex: none; border-radius: 4px 4px 0 0; }
 .admin-column-total { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-size: 0.75rem; color: #52514e; white-space: nowrap; }
 .admin-column-plot.is-grouped .admin-column-total { font-size: 0.7rem; }
 .admin-column-total.is-short, .admin-column-tip-short { color: #c62828; font-weight: 700; }   /* too few responses for the deck's prompts */
