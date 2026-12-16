@@ -16,7 +16,7 @@
 // Safe to run again: a card already in the deck (same type, deck and text) is skipped.
 import "dotenv/config";
 import fs from "fs";
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import ReflippedCard from "../models/ReflippedCard.js";
 import { loadVerbFixes, tagResponse, unconverted } from "./reflippedForms.js";
 

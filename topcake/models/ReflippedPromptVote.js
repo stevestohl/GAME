@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // ⭐ Cast Around Bottom Re-Flipped: a judge's vote for a funny prompt.
 // While everyone else writes, the judge can star any of the prompts they were offered that round

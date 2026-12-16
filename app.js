@@ -2,6 +2,7 @@ import express from 'express'
 import dotenv from 'dotenv'
 import routes from './routes/routes.js'
 import adminRoutes from './routes/admin.js'
+import { topcakeRoutes } from './topcakeHost.js'
 import path from 'path'
 import cors from 'cors'
 import { fileURLToPath } from 'url' // 🎣 Required for absolute pathing in ES Modules
@@ -51,6 +52,8 @@ app.use(express.static('public', {
 // 🔐 game-temple.org/admin's API (sign-in and accounts; see routes/admin.js)
 app.use('/api/admin', adminRoutes)
 app.use('/api', routes)
+// 🎂 topcake.party's API runs here too (see topcakeHost.js)
+app.use('/topcake', topcakeRoutes)
 
 // 5. Catch-all route to serve your Webpack frontend safely
 app.get('*', (req, res, next) => {

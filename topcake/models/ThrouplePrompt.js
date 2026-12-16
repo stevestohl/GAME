@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // ✏️ Something to draw in Throuple Trouble's Pictionary rounds (collection `throupleprompts`).
 // Add more with `npm run throuple:prompts <file.json>`, or straight in MongoDB Compass / Atlas.

@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import PromptAnswer from "../models/PromptAnswer.js";
 
 // An ID is only stored if it really is a MongoDB ID (anything else would make the save fail)

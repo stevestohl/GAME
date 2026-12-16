@@ -5,7 +5,7 @@
 // Safe to run again: topics already in the database (same text and deck) are skipped,
 // so it never makes duplicates and never touches topics you've edited or switched off.
 import 'dotenv/config';
-import mongoose from 'mongoose';
+import mongoose from './mongoose.js';
 import ListCategory from '../models/ListCategory.js';
 import { LIST_CATEGORIES } from './listCategories.js';
 

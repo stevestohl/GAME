@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 📝 A list topic for List Cast and Listopia ("Things in a junk drawer").
 // Lives in the `listcategories` collection. Edit them in MongoDB Compass / Atlas:

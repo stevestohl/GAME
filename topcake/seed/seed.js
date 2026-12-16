@@ -6,7 +6,7 @@
 // text or question) is skipped, so nothing is duplicated and nothing is overwritten.
 import 'dotenv/config';
 import fs from 'fs';
-import mongoose from 'mongoose';
+import mongoose from '../db/mongoose.js';
 import Prompt2 from '../models/Prompt2.js';
 import TriviaTemple from '../models/Temple_Trivia.js';
 

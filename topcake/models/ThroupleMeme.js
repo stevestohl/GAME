@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 🖼️ A blank meme template for Throuple Trouble's meme rounds (collection `throuplememes`).
 // Copied from Imgflip's list of the 100 most popular templates by `npm run seed:throuple-memes`

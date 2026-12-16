@@ -10,7 +10,7 @@
 // Safe to run again: a prompt already saved (same text, any capitals) is skipped.
 import "dotenv/config";
 import fs from "fs";
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import ThrouplePrompt from "../models/ThrouplePrompt.js";
 
 const run = async () => {

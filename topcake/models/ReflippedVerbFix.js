@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 🔀 Cast Around Bottom Re-Flipped: -ing words the automatic "to ___" conversion gets wrong.
 // Lives next to the cards in the `topcake_reflipped` database (collection `verbfixes`).

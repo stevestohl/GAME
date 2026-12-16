@@ -5,7 +5,7 @@
 // add, edit or switch off topics there. The lists below are only
 //   1. the starter set that `npm run seed:lists` loads into MongoDB, and
 //   2. a backup the game uses if the database can't be reached, so a game never fails to start.
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import ListCategory from "../models/ListCategory.js";
 
 export const LIST_CATEGORIES = {

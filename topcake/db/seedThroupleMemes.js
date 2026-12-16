@@ -8,7 +8,7 @@
 // new popular ones are added. Nothing is ever deleted.
 // Imgflip's list is free and needs no account: https://api.imgflip.com/get_memes
 import "dotenv/config";
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import ThroupleMeme from "../models/ThroupleMeme.js";
 
 const IMGFLIP_LIST = 'https://api.imgflip.com/get_memes';

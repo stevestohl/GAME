@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 const TriviaTempleSchema = new mongoose.Schema({
     question: {

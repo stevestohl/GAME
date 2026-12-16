@@ -1,35 +1,23 @@
 import express from 'express'
 import dotenv from 'dotenv'
-import routes from './routes/routes.js'
 import path from 'path'
-import cors from 'cors'
 import { fileURLToPath } from 'url' // 🎣 Required for absolute pathing in ES Modules
+import { topcakeApi, TOPCAKE_PREFIX } from './topcakeServer.js'
 
 // .env is loaded first; .env.local is for secrets (API keys) and is never committed
 dotenv.config()
 dotenv.config({ path: '.env.local' })
 
+// 🎂 TopCake on its own (local development): the page from public/, plus the API that Game Temple's server
+// also serves on Render. The live page itself is on iFastNet with game-temple.org's.
 const app = express()
 
 // 🛠️ Set up absolute directory pathing
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
-// 1. Global Security Middleware
-// Only TopCake's own pages may request data from this server
-app.use(cors({
-  origin: ['https://topcake.party', 'https://www.topcake.party', 'http://localhost:5006'],
-  methods: ['GET', 'POST', 'PATCH', 'DELETE'],
-  credentials: true
-}))
-
-// 2. Request Parsers
-app.use(express.json())
-app.use(express.urlencoded({ extended: false }))
-
-// 3. Serve Frontend Static Assets with Cache Revalidation Headers
-// (We leave this here so your local machine testing doesn't break!)
-app.use(express.static('public', {
+// 1. Serve Frontend Static Assets with Cache Revalidation Headers
+app.use(express.static(path.join(__dirname, 'public'), {
   setHeaders: (res, filePath) => {
     if (filePath.endsWith('.html')) {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
@@ -42,10 +30,10 @@ app.use(express.static('public', {
   }
 }));
 
-// 4. Backend API Routes
-app.use('/api', routes)
+// 2. Backend API Routes (/topcake/api/..., as on Render)
+app.use(TOPCAKE_PREFIX, topcakeApi())
 
-// 5. Catch-all route to serve your Webpack frontend safely
+// 3. Catch-all route to serve your Webpack frontend safely
 app.get('*', (req, res, next) => {
     if (req.path.includes('.')) {
         return next();

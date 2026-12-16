@@ -16,7 +16,7 @@
 //
 // At the end it prints how many cards landed in each group.
 import "dotenv/config";
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import Prompt2Model from "../models/Prompt2.js";
 import ReflippedCard from "../models/ReflippedCard.js";
 import { loadVerbFixes, tagResponse, unconverted } from "./reflippedForms.js";

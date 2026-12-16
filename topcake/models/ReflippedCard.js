@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 🔀 A card for Cast Around Bottom Re-Flipped.
 // Lives in its OWN database (`topcake_reflipped`, collection `cards`) on the same Atlas cluster,

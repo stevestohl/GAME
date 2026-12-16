@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 📊 One row per player per round in Couch Cast and Prompt 2.
 // Written when a round's winner is crowned (or the round is skipped). Built for analysis:

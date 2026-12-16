@@ -18,6 +18,7 @@ import registerWordWeaveNamespace from './sockets/wordweave_handler.js';
 import registerDiceCastNamespace from './sockets/dicecast_handler.js';
 import registerHotMicNamespace from './sockets/hotmic_handler.js';
 import registerFakeOutNamespace from './sockets/fakeout_handler.js';
+import { startTopCake } from './topcakeHost.js';
 
 const PORT = process.env.PORT || 5005;
 const server = http.createServer(app); 
@@ -100,6 +101,9 @@ console.log("Namespace '/hotmic' registered.");
 const FONS = io.of('/fakeout');
 registerFakeOutNamespace(FONS);
 console.log("Namespace '/fakeout' registered.");
+
+// 🎂 topcake.party's games run on this server too, with their own sockets path and database (see topcakeHost.js)
+startTopCake(server);
 
 // Database Connection & Server Startup
 mongoose.connect(process.env.DB || process.env.DATABASE_ACCESS)

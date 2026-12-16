@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // ⚙️ What the owner has hidden (the 🎮 Games tab in game-temple.org/admin saves it here): one document.
 // `hidden`: "couchcast" or "couchcast/halloween" -> true (hidden) or false (showing).

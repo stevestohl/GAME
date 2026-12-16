@@ -17,7 +17,7 @@
 // seed does. Safe to run again: alternates a card already has are skipped, never doubled up.
 import "dotenv/config";
 import fs from "fs";
-import mongoose from "mongoose";
+import mongoose from "./mongoose.js";
 import ReflippedCard from "../models/ReflippedCard.js";
 import { loadVerbFixes, tagResponse, unconverted } from "./reflippedForms.js";
 

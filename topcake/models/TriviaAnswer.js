@@ -1,4 +1,4 @@
-import mongoose from "mongoose";
+import mongoose from "../db/mongoose.js";
 
 // 📊 One row per player per question in a Trivia Cast game.
 // Written when a question's answer is revealed. Built for analysis:
