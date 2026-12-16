@@ -1,0 +1,1987 @@
+/* Centered Full Height Container */
+.page-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0.25rem;
+  overflow-x: hidden;
+  box-sizing: border-box; /* 👈 ADDED: Keeps the 0.25rem padding inside the 100vh calculation */
+  
+  /* Fallback for standard viewports */
+  min-height: calc(100vh - 64px);
+  
+  /* Modern dynamic viewport height (accounts for mobile URL bars) */
+  min-height: calc(100dvh - 64px);
+}
+
+/* Standardized Card Layout */
+.main-card {
+  width: 100%;
+  max-width: 450px;
+  text-align: center;
+  position: relative;
+  border: none !important;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175) !important;
+}
+
+/* Custom Card Header styling */
+.main-card-header {
+  background: linear-gradient(90deg, var(--tc-pink), var(--tc-orange)) !important;
+  color: #f1f2f5 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none !important; 
+  padding-top: 0.5rem !important;
+  padding-bottom: 0.5rem !important;  
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 1rem !important;
+}
+
+/* Custom Text Brand Color */
+.text-brand-primary {
+  color: var(--gt-blue-600);
+}
+
+/* The pill behind "OR / Create New Room" */
+.gt-loot {
+  display: inline-block;
+  line-height: 1.25;
+  padding: 0.45rem 1rem;
+  border-radius: 0.75rem;
+  border: 2px solid transparent;
+  color: #fff;
+  background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(255, 79, 154, 0.35);
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+/* After the heist: just a dashed outline where the pill used to be */
+.gt-loot.stolen {
+  color: rgba(230, 57, 139, 0.6);
+  background: transparent;
+  border-color: rgba(255, 79, 154, 0.55);
+  border-style: dashed;
+  box-shadow: none;
+}
+
+/* -------------------------------------------------- */
+/* 🥷 The Button Burglar (ButtonBurglar.jsx)          */
+/* -------------------------------------------------- */
+
+/* Full-screen layer so he can run edge to edge without causing sideways scroll */
+.bb-stage {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 9999;
+}
+.bb-runner {
+  position: absolute;
+  /* No off-screen resting transform: his resting spot is the grab point, so if
+     the run animation is delayed or skipped (e.g. iOS Low Power Mode) he still
+     shows up holding the pill. The run itself is driven from ButtonBurglar.jsx. */
+  will-change: transform;
+}
+.bb-bob {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  animation: bbBob 0.28s ease-in-out infinite;
+}
+.bb-img {
+  position: relative;
+  z-index: 2;               /* his fist sits over the end of the pill */
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.25));
+}
+/* The stolen pill, tucked under his front fist */
+.bb-loot {
+  position: absolute;
+  z-index: 1;
+  white-space: nowrap;
+  transform: translate(-12%, -50%) rotate(-10deg) scale(0.6);
+  animation: bbGrab 0.25s ease-out;
+}
+
+/* Lurking behind the TopCake logo (SneakyBurglar.jsx) */
+.bs-wrap {
+  position: relative;
+  isolation: isolate;       /* keeps him above the card but behind the logo */
+  max-width: 100%;
+}
+.bs-front {
+  position: relative;
+  z-index: 1;
+}
+.bs-sneaker {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  pointer-events: none;
+  animation: bsSneak var(--bs-ms, 4200ms) ease-in-out forwards;
+}
+/* Every step uses the same translate / rotate / scaleX list so they blend smoothly */
+@keyframes bsSneak {
+  0%   { transform: translate(0, 0) rotate(0deg) scaleX(1); }
+  10%  { transform: translate(var(--bs-right), 0) rotate(8deg) scaleX(1); }   /* peek right */
+  28%  { transform: translate(var(--bs-right), 0) rotate(8deg) scaleX(1); }
+  36%  { transform: translate(0, 0) rotate(0deg) scaleX(1); }                 /* duck */
+  46%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(1); }     /* pop up top */
+  55%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(1); }
+  57%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(-1); }    /* look the other way */
+  66%  { transform: translate(0, var(--bs-top)) rotate(0deg) scaleX(-1); }
+  72%  { transform: translate(0, 0) rotate(0deg) scaleX(-1); }                /* duck */
+  82%  { transform: translate(var(--bs-left), 0) rotate(-8deg) scaleX(-1); } /* peek left */
+  92%  { transform: translate(var(--bs-left), 0) rotate(-8deg) scaleX(-1); }
+  100% { transform: translate(0, 0) rotate(0deg) scaleX(-1); }
+}
+
+/* Little running bounce */
+@keyframes bbBob {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%      { transform: translateY(-6px) rotate(2deg); }
+}
+/* Pill pops into his hand */
+@keyframes bbGrab {
+  from { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  to   { transform: translate(-12%, -50%) rotate(-10deg) scale(0.6); }
+}
+/* -------------------------------- */
+/* 📱 STICKY SCROLL HACK FOR MOBILE  */
+/* -------------------------------- */
+
+/* 1. The tall wrapper that allows the phone to scroll */
+.fullscreen-gameplay-container {
+  position: fixed; 
+  top: 0;
+  left: 0;
+  width: 100%; 
+  height: 100dvh; 
+  /* Transparent: the themed animated background (AnimatedBackground.jsx) shows through */
+  background-color: transparent; 
+  z-index: 9999;
+  overflow: hidden; 
+  
+  /* --- The Flexbox Uniformity Rules --- */
+  display: flex; 
+  flex-direction: column;
+  align-items: center;      /* <-- Replaces align-items-center */
+  padding-top: 1rem;        /* <-- Replaces py-3 */
+  padding-bottom: 1rem;     /* <-- Replaces py-3 */
+}
+
+/* 2. The sticky game board that stays perfectly framed */
+.fullscreen-gameplay {
+  position: sticky;
+  top: 0;
+  height: 100vh; /* Perfectly fills the visible space */
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 1rem; 
+  box-sizing: border-box; 
+  overflow: hidden; 
+}
+
+/* -------------------------------- */
+/* CARD STYLING & ANIMATIONS        */
+/* -------------------------------- */
+
+@keyframes borderShine {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* 1. The Wrapper (Now with a transparent background) */
+.shining-border-wrapper {
+  position: relative;
+  padding: 5px; /* Sets the border thickness */
+  border-radius: 0.5rem;
+  box-sizing: border-box; 
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.175); 
+  z-index: 1; /* Establishes stacking context */
+}
+/* 2. The Holographic Border (Using a CSS Mask to hollow out the center) */
+.shining-border-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0; /* Stretches to fill the wrapper */
+  border-radius: inherit; /* Matches the outer curve */
+  padding: 5px; /* Matches the wrapper's padding to set border width */
+  
+  /* Your awesome animation */
+  background: linear-gradient(270deg, #ff4f9a, #ff8a3d, #ff4f9a, #f4f4f5);
+  background-size: 400% 400%;
+  animation: borderShine 6s ease infinite;
+  
+  /* THE MAGIC: Cuts out the inside of the gradient so the background shows through */
+  -webkit-mask: 
+    linear-gradient(#fff 0 0) content-box, 
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  
+  z-index: -1; /* Puts the border behind your card */
+  pointer-events: none; /* Allows clicks to pass through to the card */
+}
+
+/* 🐾 Animals deck: the shimmer runs green and gold */
+[data-gt-theme="animals"] .shining-border-wrapper::before {
+  background: linear-gradient(270deg, #1c9562, #073222, #9be7c0, #d6c14a, #0f5239);
+  background-size: 400% 400%;
+}
+
+/* The card inside sits flush against the border (overrides the site-wide .card margin) */
+.shining-border-wrapper > .card {
+  margin: 0;
+}
+
+/* 🍑 Cast Around Bottom: the shimmer runs hot pink and violet */
+[data-gt-theme="couchcast"] .shining-border-wrapper::before {
+  background: linear-gradient(270deg, #ff2e88, #2a0b45, #ff8fd0, #7a1fd6, #12061f);
+  background-size: 400% 400%;
+}
+
+/* 🎃 Halloween deck: the shimmer runs purple and black instead of blue */
+[data-gt-theme="halloween"] .shining-border-wrapper::before {
+  background: linear-gradient(270deg, #7b2cbf, #12061c, #c77dff, #12061c, #5a189a);
+  background-size: 400% 400%;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background-color: #e6398b;
+  border-radius: 4px;
+}
+
+.fullscreen-gameplay-card {
+  border: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1; 
+  margin: 0;
+  border-radius: calc(0.5rem - 2px);
+  overflow: hidden;
+}
+
+/* .fullscreen-gameplay-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+  font-weight: bold;
+  text-transform: uppercase;
+  font-size: 1.5rem; 
+  margin: 0;
+  text-align: center;
+  flex-shrink: 0;
+  background-color: #e6398b !important; 
+  color: #f1f2f5 !important; 
+  letter-spacing: 0.2em;
+} */
+
+.fullscreen-gameplay-header {
+/* From your inline styles */
+  font-size: clamp(1.1rem, 2.5vh, 1.8rem);
+  text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8);
+  letter-spacing: 2px;
+
+  /* From your utility classes */
+  text-align: center;
+  color: white;
+  font-weight: bold;
+  margin-bottom: 0.5rem; /* Standard equivalent for mb-2 */
+  flex-shrink: 0;
+}
+
+/* 📺 "Cast now to screen" banner on the Couch Cast lobby */
+.cc-cast-now {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  align-self: center;
+  flex-shrink: 0;
+  max-width: 100%;
+  margin-bottom: 0.6rem;
+  padding: 0.35rem 1rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: clamp(0.75rem, 2.4vh, 1.25rem);
+  line-height: 1.25;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 16px rgba(0, 0, 0, 0.2);
+}
+.cc-cast-now strong { color: var(--gt-gold); }
+.cc-cast-now-icon {
+  width: clamp(1.4rem, 4.5vh, 2.2rem);
+  height: clamp(1.4rem, 4.5vh, 2.2rem);
+  flex-shrink: 0;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  animation: cc-cast-pulse 2s ease-in-out infinite;
+}
+.cc-cast-now-dot { fill: #fff; stroke: none; }
+@keyframes cc-cast-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-cast-now-icon { animation: none; }
+}
+
+/* 🔋 Small tip line under the lobby cards */
+/* The lobby handles its own padding, so the title sits close to the top */
+.fullscreen-gameplay-container.cc-lobby { padding-top: 0; padding-bottom: 0; }
+/* The room code in "Scan to join Room ABCD" */
+.cc-lobby-code {
+  letter-spacing: 0.12em;
+  margin-left: 0.2em;
+}
+
+.cc-lobby-tip {
+  flex-shrink: 0;
+  margin-top: 0.4rem;
+  padding-right: 9rem;   /* keeps clear of the room code pill in the corner, which sits on the last tip's line */
+  color: rgba(255, 255, 255, 0.9);
+  font-size: clamp(0.65rem, 2.2vh, 1rem);
+  line-height: 1.2;
+  text-align: left;
+  text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.6);
+}
+
+/* ❔ Trivia Cast (TV): the four answers in a 2 x 2 grid */
+.fullscreen-gameplay-header .tc-category {
+  margin-left: 0.75rem;
+  padding: 0.1rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.7em;
+  letter-spacing: 0.05em;
+  color: var(--gt-gold);
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.tc-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: clamp(0.4rem, 2vh, 1rem);
+}
+.tc-option {
+  display: flex;
+  align-items: center;
+  gap: clamp(0.5rem, 2vh, 1rem);
+  min-height: 0;
+  padding: clamp(0.3rem, 2vh, 1rem) clamp(0.6rem, 2.5vh, 1.5rem);
+  border-radius: 14px;
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(0.9rem, 4.5vh, 2rem);
+  line-height: 1.15;
+  text-align: left;
+  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.7);
+  background: rgba(255, 255, 255, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  transition: background-color 0.4s ease, opacity 0.4s ease, transform 0.4s ease;
+}
+.tc-option-letter {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 1.7em;
+  height: 1.7em;
+  border-radius: 50%;
+  color: var(--gt-navy);
+  text-shadow: none;
+  background: #fff;
+}
+.tc-option-text { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+.tc-option-tick { flex-shrink: 0; }
+.tc-option.correct {
+  background: rgba(25, 150, 83, 0.92);
+  border-color: #b9f5cf;
+  transform: scale(1.02);
+}
+.tc-option.wrong { opacity: 0.4; }
+
+/* 🎬 Reveal: each answer sits in a slot; the wrong ones leave, the right one zooms in */
+.tc-slot {
+  position: relative;
+  display: flex;
+  min-height: 0;
+  min-width: 0;
+}
+.tc-slot > .tc-option,
+.tc-slot .tc-walker,
+.tc-slot .tc-eaten,
+.tc-slot .tc-placeholder { flex: 1 1 auto; min-width: 0; display: flex; }
+.tc-slot .tc-walker > .tc-option,
+.tc-slot .tc-eaten > .tc-option,
+.tc-slot .tc-placeholder > .tc-option,
+.tc-shard > .tc-option { flex: 1 1 auto; min-width: 0; }
+/* During the reveal the wrong answers keep full colour until they leave */
+.tc-fx-shatter .tc-option.wrong,
+.tc-fx-walk .tc-option.wrong,
+.tc-fx-chomp .tc-option.wrong { opacity: 1; }
+
+/* The right answer: waits for the others to go, then glides to the middle, zooms in and glows */
+.tc-slot-correct { z-index: 3; }
+.tc-option.correct.tc-zoom {
+  position: relative;
+  z-index: 3;
+  animation: tc-zoom 0.8s cubic-bezier(.3, 1.3, .5, 1) 2.1s both, tc-glow 1.6s ease-in-out 2.9s infinite;
+}
+@keyframes tc-zoom {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(calc(var(--cx, 0) * 104%), calc(var(--cy, 0) * 108%)) scale(1.18); }
+}
+@keyframes tc-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(185, 245, 207, 0.0), 0 8px 24px rgba(0, 0, 0, 0.25); }
+  50%      { box-shadow: 0 0 28px 6px rgba(185, 245, 207, 0.75), 0 8px 24px rgba(0, 0, 0, 0.25); }
+}
+
+/* 💥 Shatter: the card cracks, then its pieces fly apart */
+.tc-fx-shatter .tc-placeholder { visibility: hidden; }
+.tc-shard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  animation: tc-shake 0.35s ease-in-out var(--delay) both, tc-fly 1.1s cubic-bezier(.5, 0, .9, .6) calc(var(--delay) + 0.45s) both;
+}
+.tc-cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.4;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9));
+  pointer-events: none;
+  animation: tc-cracks 0.8s ease-out var(--delay) both;
+}
+@keyframes tc-shake {
+  0%, 100% { transform: translate(0, 0); }
+  25%      { transform: translate(-1.5%, 1%); }
+  50%      { transform: translate(1.5%, -1%); }
+  75%      { transform: translate(-1%, -1%); }
+}
+@keyframes tc-fly {
+  from { transform: translate(0, 0) rotate(0); opacity: 1; }
+  to   { transform: translate(var(--dx), var(--dy)) rotate(var(--rot)) scale(0.85); opacity: 0; }
+}
+@keyframes tc-cracks {
+  0%   { opacity: 0; }
+  30%  { opacity: 1; }
+  60%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 🦵 Walk: the card sprouts legs and strolls off the side of the screen */
+.tc-fx-walk .tc-walker {
+  position: relative;
+  animation: tc-walk-off 2.4s ease-in calc(var(--delay) + 0.5s) both;
+}
+.tc-legs {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 92%;
+  height: clamp(10px, 3.2vh, 28px);
+  display: flex;
+  justify-content: space-between;
+  transform-origin: top center;
+  animation: tc-legs-grow 0.4s ease-out var(--delay) both;
+}
+.tc-leg {
+  position: relative;
+  width: clamp(4px, 0.9vh, 8px);
+  height: 100%;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+  transform-origin: top center;
+  animation: tc-leg-swing 0.28s ease-in-out calc(var(--delay) + 0.5s) infinite alternate;
+}
+.tc-leg.right { animation-direction: alternate-reverse; }
+/* Little shoes */
+.tc-leg::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: calc(50% - 2px);
+  width: 220%;
+  height: 35%;
+  border-radius: 6px;
+  background: #fff;
+  transform: translateX(calc(-30% * var(--dir, 1)));
+}
+@keyframes tc-legs-grow {
+  from { transform: scaleY(0); }
+  to   { transform: scaleY(1); }
+}
+@keyframes tc-leg-swing {
+  from { transform: rotate(-24deg); }
+  to   { transform: rotate(24deg); }
+}
+@keyframes tc-walk-off {
+  0%   { transform: translate(0, 0); }
+  10%  { transform: translate(calc(var(--dir) * 2vw), -1.2vh); }
+  20%  { transform: translate(calc(var(--dir) * 6vw), 0); }
+  30%  { transform: translate(calc(var(--dir) * 12vw), -1.2vh); }
+  40%  { transform: translate(calc(var(--dir) * 20vw), 0); }
+  100% { transform: translate(calc(var(--dir) * 120vw), 0); }
+}
+
+/* 🟢 Chomp: Chompy runs across the card and eats it as he goes */
+.tc-fx-chomp .tc-eaten {
+  animation: tc-eat 1.6s linear calc(var(--delay) + 0.2s) both;
+}
+.tc-chompy-runner {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  height: 85%;
+  aspect-ratio: 1 / 1;
+  z-index: 2;
+  transform: translate(-100%, -50%);
+  animation: tc-chompy-run 1.6s linear calc(var(--delay) + 0.2s) both;
+}
+.tc-chompy { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4)); }
+.tc-chompy path:not(.tc-chompy-bow) { fill: var(--chompy-color, #3ee6b5); }
+.tc-chompy-eye { fill: #1b1b1f; }
+.tc-chompy-bow { fill: #ff4f9a; stroke: #fff; stroke-width: 1.5; }
+.tc-jaw {
+  transform-origin: 50px 50px;
+  animation: tc-chomp 0.18s ease-in-out infinite alternate;
+}
+.tc-jaw.top    { --open: -38deg; }
+.tc-jaw.bottom { --open: 38deg; }
+@keyframes tc-chomp {
+  from { transform: rotate(0deg); }
+  to   { transform: rotate(var(--open)); }
+}
+@keyframes tc-eat {
+  from { clip-path: inset(0 0 0 0); }
+  to   { clip-path: inset(0 0 0 100%); }
+}
+@keyframes tc-chompy-run {
+  0%   { left: 0;    opacity: 0; }   /* hidden while he waits his turn */
+  4%   { left: 4%;   opacity: 1; }
+  92%  { left: 100%; opacity: 1; }
+  100% { left: 112%; opacity: 0; }
+}
+
+/* Reduce motion: no effects, the wrong answers just fade back */
+@media (prefers-reduced-motion: reduce) {
+  .tc-slot *, .tc-slot *::after { animation: none !important; }
+  .tc-fx-shatter, .tc-fx-walk, .tc-fx-chomp { opacity: 0.4; }
+  .tc-chompy-runner, .tc-legs, .tc-cracks { display: none; }
+}
+
+/* 🔁 End of game: Play Again / Home (on the final scores) */
+.game-over-actions {
+  display: flex;
+  justify-content: center;
+  gap: clamp(0.5rem, 2vw, 1.25rem);
+  flex-wrap: wrap;
+}
+.game-over-btn {
+  min-width: clamp(8rem, 22vw, 14rem);
+  padding: clamp(0.4rem, 1.8vh, 0.9rem) 1.25rem;
+  border-radius: 999px;
+  border: 2px solid rgba(255, 255, 255, 0.75);
+  color: #fff;
+  font-weight: 800;
+  font-size: clamp(0.9rem, 3.2vh, 1.4rem);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 6px 18px rgba(0, 0, 0, 0.35);
+  transition: transform 0.1s ease, filter 0.15s ease;
+}
+.game-over-btn.again { background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange)); }
+.game-over-btn.home  { background: rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.game-over-btn:hover:not(:disabled) { filter: brightness(1.1); }
+.game-over-btn:active:not(:disabled) { transform: scale(0.97); }
+.game-over-btn:disabled { opacity: 0.6; }
+.game-over-btn:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 3px; }
+
+.tc-results {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  color: #fff;
+  font-size: clamp(0.8rem, 3.4vh, 1.4rem);
+  text-shadow: 1px 1px 4px rgba(0, 0, 0, 0.8);
+}
+.tc-result-chip {
+  padding: 0.1rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(25, 150, 83, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  text-shadow: none;
+}
+.tc-result-chip strong { color: var(--gt-gold); margin-left: 0.25rem; }
+
+/* ❔ Trivia Cast (phone): big, easy-to-hit answer buttons */
+.tc-answer-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.9rem 1rem;
+  border: none;
+  border-radius: 0.9rem;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.05rem;
+  text-align: left;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25);
+  transition: transform 0.1s ease;
+}
+.tc-answer-btn:active { transform: scale(0.97); }
+.tc-answer-btn:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 2px; }
+.tc-answer-letter {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.25);
+}
+.tc-answer-0 { background: linear-gradient(160deg, #6f88e6, #3a53c4); }
+.tc-answer-1 { background: linear-gradient(160deg, #f0963c, #c9601a); }
+.tc-answer-2 { background: linear-gradient(160deg, #4fc48a, #1b7a5a); }
+.tc-answer-3 { background: linear-gradient(160deg, #b07be6, #6f3fb5); }
+
+/* 🔇 "Tap to turn sound back on" (only shown on the TV after a page refresh) */
+.cc-sound-button {
+  position: fixed;
+  left: 50%;
+  bottom: 0.5rem;
+  transform: translateX(-50%);
+  z-index: 10001;         /* above the TV screens and the rotate-your-device overlay */
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--gt-gold);
+  color: #fff;
+  font-weight: 700;
+  font-size: clamp(0.8rem, 3vh, 1.2rem);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  animation: cc-cast-pulse 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cc-sound-button { animation: none; }
+}
+
+/* 🔑 Room code pinned to the lower right of every Couch Cast TV screen */
+.cc-room-code {
+  position: fixed;
+  right: 0.75rem;
+  bottom: 0.5rem;
+  z-index: 9999;          /* same layer as the TV screens, drawn after them */
+  padding: 0.15rem 0.75rem;
+  border-radius: 999px;
+  color: #fff;
+  font-size: clamp(0.7rem, 2.4vh, 1.1rem);
+  letter-spacing: 0.05em;
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: none;
+}
+.cc-room-code strong {
+  color: var(--gt-gold);
+  letter-spacing: 0.15em;
+  margin-left: 0.25rem;
+}
+
+/* The full-screen blur overlay */
+.landscape-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 15, 40, 0.95);
+  color: white;
+  z-index: 10000; /* Ensure it stays above everything */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  text-align: center;
+  backdrop-filter: blur(5px);
+}
+
+/* The animated phone icon */
+.rotate-device-icon {
+  width: 80px;
+  height: 80px;
+  fill: white;
+  margin-bottom: 20px;
+  /* Plays the tilt animation below infinitely */
+  animation: tilt-phone 2s infinite ease-in-out;
+}
+
+/* Animates the icon from portrait to landscape */
+@keyframes tilt-phone {
+  0% { transform: rotate(0deg); }
+  30%, 70% { transform: rotate(-90deg); } /* Holds the landscape position briefly */
+  100% { transform: rotate(0deg); }
+}
+
+
+/* Add this to Cards.css to use on any page! */
+.frosted-glass-panel {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important; /* For Safari */
+  border: 1px solid rgba(255, 255, 255, 0.3) !important;
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37) !important;
+}
+
+
+/* ✨ Glass shimmer for game buttons */
+.glass-btn {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+}
+
+/* Static gloss: brighter top half, like light hitting glass */
+.glass-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.35) 0%,
+        rgba(255, 255, 255, 0.08) 48%,
+        rgba(255, 255, 255, 0) 52%
+    );
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+}
+
+/* Moving shimmer band */
+.glass-btn::after {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -75%;
+    width: 50%;
+    height: 200%;
+    background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0) 0%,
+        rgba(255, 255, 255, 0.55) 50%,
+        rgba(255, 255, 255, 0) 100%
+    );
+    transform: rotate(25deg);
+    animation: glass-shimmer 4s ease-in-out infinite;
+    animation-delay: var(--shimmer-delay, 0s);
+    pointer-events: none;
+    z-index: 2;
+}
+
+@keyframes glass-shimmer {
+    0%   { left: -75%; }
+    30%  { left: 130%; }   /* sweep takes ~1.2s… */
+    100% { left: 130%; }   /* …then rests until the next pass */
+}
+
+/* Speed up the sweep on hover */
+.glass-btn:hover::after {
+    animation-duration: 1.5s;
+}
+
+/* No shimmer on disabled buttons */
+.glass-btn:disabled::after {
+    animation: none;
+    display: none;
+}
+
+/* Respect users who turn off motion */
+@media (prefers-reduced-motion: reduce) {
+    .glass-btn::after { animation: none; display: none; }
+}
+
+/* 🔢 Rounds picker: a row of glass pills (Couch Cast, Prompt 2 and Trivia setup) */
+.gt-rounds {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);   /* equal pills that shrink to fit narrow phones */
+    gap: 0.4rem;
+}
+.gt-rounds-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0.4rem 0.25rem;
+    border-radius: 0.9rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    color: #fff;
+    background: linear-gradient(160deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 4px 12px rgba(0, 0, 0, 0.25);
+    opacity: 0.55;
+    transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.gt-rounds-pill.selected {
+    opacity: 1;
+    border-color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 3px var(--tc-charcoal), 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+.gt-rounds-pill:active:not(:disabled) { transform: scale(0.96); }
+.gt-rounds-pill:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 2px; }
+.gt-rounds-number { font-size: 1.5rem; font-weight: 800; line-height: 1.1; }
+.gt-rounds-label {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 0.55rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    opacity: 0.9;
+}
+
+/* Three decks side by side (Trivia): tighten the text so it still fits on a phone */
+.cc-deck-card.compact { aspect-ratio: 4 / 7; padding: 0.5rem 0.3rem; gap: 0.25rem; }
+.cc-deck-card.compact .cc-deck-tag { font-size: 0.48rem; letter-spacing: 0.06em; padding: 0.1rem 0.35rem; }
+.cc-deck-card.compact .cc-deck-icon { width: 62%; }
+.cc-deck-card.compact .cc-deck-title { font-size: 0.85rem; }
+.cc-deck-card.compact .cc-deck-desc { font-size: 0.6rem; line-height: 1.2; }
+
+/* 🃏 Couch Cast deck cards: tall glass playing cards, tinted per deck */
+.cc-deck-card {
+    width: 100%;
+    aspect-ratio: 5 / 7;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    padding: 0.75rem 0.6rem;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    border-radius: 1rem;
+    color: #fff;
+    text-align: center;
+    background: linear-gradient(160deg, var(--deck-from, var(--gt-blue-300)), var(--deck-to, var(--gt-blue-600)));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 6px 18px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.cc-deck-card:hover:not(:disabled) {
+    transform: translateY(-3px);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+.cc-deck-card:active:not(:disabled) { transform: scale(0.97); }
+.cc-deck-card:focus-visible {
+    outline: 3px solid var(--gt-gold);
+    outline-offset: 2px;
+}
+.cc-deck-card:disabled { opacity: 0.6; }
+
+/* Pick-one mode (Prompt 2): the chosen deck gets a gold ring, the rest fade back */
+.cc-deck-card[aria-pressed="false"] { opacity: 0.6; filter: saturate(0.7); }
+.cc-deck-card.selected,
+.cc-deck-card.selected:hover:not(:disabled) {
+    border-color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), 0 0 0 3px var(--tc-charcoal), 0 8px 20px rgba(0, 0, 0, 0.35);
+}
+
+.cc-deck-tag {
+    font-size: 0.6rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.15rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+.cc-deck-icon {
+    width: 58%;
+    max-width: 110px;
+    aspect-ratio: 1 / 1;
+    overflow: visible;
+    filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+}
+/* Glass artwork: frosted panes, a bright edge, and solid white cut-outs */
+.cc-deck-icon .deck-glass {
+    fill: rgba(255, 255, 255, 0.24);
+    stroke: rgba(255, 255, 255, 0.92);
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+}
+.cc-deck-icon .deck-shine {
+    fill: none;
+    stroke: rgba(255, 255, 255, 0.85);
+    stroke-width: 2.5;
+    stroke-linecap: round;
+}
+.cc-deck-icon .deck-line {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+/* A dark opening (the Spooky Bottoms pumpkin's hole) */
+.cc-deck-icon .deck-hole {
+    fill: rgba(40, 10, 40, 0.85);
+    stroke: #fff;
+    stroke-width: 2.5;
+}
+.cc-deck-icon .deck-solid {
+    fill: #fff;
+    stroke: #fff;
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+}
+.cc-deck-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    line-height: 1.15;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.cc-deck-desc {
+    font-size: 0.72rem;
+    line-height: 1.25;
+    opacity: 0.92;
+}
+
+/* =========================================================
+   TOPCAKE THEME
+   ========================================================= */
+:root {
+    /* TopCake palette: charcoal, pink and orange.
+       (The --gt-blue-* names are kept from the original code; here they hold the pinks.) */
+    --gt-blue-200: #ffc2dd;
+    --gt-blue-300: #ff8fc0;
+    --gt-blue-400: #ff6aa9;
+    --gt-blue-500: #ff4f9a;
+    --gt-blue-600: #e6398b;
+    --gt-blue-800: #2a2a30;
+    --gt-navy:     #1b1b1f;
+    --gt-ice:      #ffd9c2;
+    --gt-gold:     #ffa24a;
+    --tc-pink:     #ff4f9a;
+    --tc-orange:   #ff8a3d;
+    --tc-charcoal: #1b1b1f;
+
+    /* Bootstrap's "primary" colour becomes pink everywhere (text, borders, badges) */
+    --bs-primary: #ff4f9a;
+    --bs-primary-rgb: 255, 79, 154;
+    --bs-link-color: #e6398b;
+    --bs-link-color-rgb: 230, 57, 139;
+    --bs-link-hover-color: #c22a74;
+    --bs-link-hover-color-rgb: 194, 42, 116;
+}
+
+/* Pink buttons in place of Bootstrap blue */
+.btn-primary {
+    --bs-btn-bg: #ff4f9a;
+    --bs-btn-border-color: #ff4f9a;
+    --bs-btn-hover-bg: #e6398b;
+    --bs-btn-hover-border-color: #e6398b;
+    --bs-btn-active-bg: #d02f7c;
+    --bs-btn-active-border-color: #d02f7c;
+    --bs-btn-disabled-bg: #ff8fc0;
+    --bs-btn-disabled-border-color: #ff8fc0;
+    --bs-btn-focus-shadow-rgb: 255, 79, 154;
+}
+.btn-outline-primary {
+    --bs-btn-color: #e6398b;
+    --bs-btn-border-color: #e6398b;
+    --bs-btn-hover-bg: #e6398b;
+    --bs-btn-hover-border-color: #e6398b;
+    --bs-btn-active-bg: #d02f7c;
+    --bs-btn-active-border-color: #d02f7c;
+    --bs-btn-disabled-color: #ff8fc0;
+    --bs-btn-disabled-border-color: #ff8fc0;
+    --bs-btn-focus-shadow-rgb: 255, 79, 154;
+}
+.progress { --bs-progress-bar-bg: #ff4f9a; }
+.form-control:focus {
+    border-color: #ff8fc0;
+    box-shadow: 0 0 0 0.25rem rgba(255, 79, 154, 0.25);
+}
+
+/* =========================================================
+   🌌 ANIMATED BACKGROUND
+   ========================================================= */
+.gt-bg {
+    position: fixed;
+    inset: 0;
+    z-index: -1;               /* sits behind everything */
+    overflow: hidden;
+    pointer-events: none;
+    /* Charcoal sky with pink and orange glows */
+    --gt-navy:     #121215;
+    --gt-blue-800: #1c1c21;
+    --gt-blue-500: #2a2a31;
+    --gt-blue-400: #36363f;
+    --gt-blue-300: #ff4f9a;
+    --gt-ice:      #ff9a55;
+    --gt-bg-accent: #ff6aa9;
+    --gt-bg-vignette: rgba(0, 0, 0, 0.5);
+    background:
+        linear-gradient(165deg, var(--gt-navy) 0%, var(--gt-blue-800) 35%, var(--gt-blue-500) 75%, var(--gt-blue-400) 100%);
+}
+
+/* Fullscreen TV screens: lift the background above the nav bar (they sit at 9999) */
+.gt-bg.gt-bg-cover { z-index: 9998; }
+
+/* 🎃 Halloween deck: same recipe, pumpkin-orange palette */
+.gt-bg.theme-halloween {
+    --gt-floater:  #ffe9c2;
+    --gt-navy:     #3d1404;
+    --gt-blue-800: #8a3208;
+    --gt-blue-500: #e06a12;
+    --gt-blue-400: #f79a3a;
+    --gt-blue-300: #ffb45c;
+    --gt-ice:      #ffe9c2;
+    --gt-bg-accent: #8a3fd0;
+    --gt-bg-vignette: rgba(45, 12, 0, 0.5);
+}
+
+/* 🍑 Cast Around Bottom: late-night club, deep purple with hot-pink and violet glows */
+.gt-bg.theme-couchcast {
+    --gt-floater:  #ffc2e6;
+    --gt-navy:     #12061f;
+    --gt-blue-800: #2a0b45;
+    --gt-blue-500: #4b1475;
+    --gt-blue-400: #6a1fa3;
+    --gt-blue-300: #ff2e88;
+    --gt-ice:      #b46cff;
+    --gt-bg-accent: #ff4fd8;
+    --gt-bg-vignette: rgba(10, 0, 20, 0.55);
+}
+
+/* 🐾 Animals deck: same recipe, forest-green palette */
+.gt-bg.theme-animals {
+    --gt-floater:  #e3fff0;
+    --gt-navy:     #082a1e;
+    --gt-blue-800: #0f5239;
+    --gt-blue-500: #1c9562;
+    --gt-blue-400: #4fc48a;
+    --gt-blue-300: #8fe0b3;
+    --gt-ice:      #e3fff0;
+    --gt-bg-accent: #d6c14a;
+    --gt-bg-vignette: rgba(4, 28, 18, 0.5);
+}
+
+/* 📝 The Gay Agenda: deep purple with hot-pink glows (matches the Cast tiles) */
+.gt-bg.theme-lists {
+    --gt-navy:     #14061f;
+    --gt-blue-800: #2a0d47;
+    --gt-blue-500: #5a17a3;
+    --gt-blue-400: #7a1fd6;
+    --gt-blue-300: #ff2e88;
+    --gt-ice:      #ff8fc0;
+    --gt-floater:  #ffc2e0;
+    --gt-bg-accent: #ff4f9a;
+    --gt-bg-vignette: rgba(10, 0, 20, 0.55);
+}
+
+/* Soft drifting light */
+.gt-blob {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(70px);
+    opacity: 0.55;
+    will-change: transform;
+}
+.gt-blob.b1 {
+    width: 55vmax; height: 55vmax;
+    top: -20vmax; left: -15vmax;
+    background: radial-gradient(circle, var(--gt-blue-300), transparent 65%);
+    animation: gt-blob-a 46s ease-in-out infinite alternate;
+}
+.gt-blob.b2 {
+    width: 45vmax; height: 45vmax;
+    bottom: -18vmax; right: -12vmax;
+    background: radial-gradient(circle, var(--gt-ice), transparent 65%);
+    opacity: 0.35;
+    animation: gt-blob-b 58s ease-in-out infinite alternate;
+}
+.gt-blob.b3 {
+    width: 35vmax; height: 35vmax;
+    top: 35%; left: 40%;
+    background: radial-gradient(circle, var(--gt-bg-accent, #7f6cf0), transparent 65%);
+    opacity: 0.3;
+    animation: gt-blob-a 64s ease-in-out infinite alternate-reverse;
+}
+@keyframes gt-blob-a {
+    0%   { transform: translate(0, 0) scale(1); }
+    100% { transform: translate(12vw, 10vh) scale(1.15); }
+}
+@keyframes gt-blob-b {
+    0%   { transform: translate(0, 0) scale(1.1); }
+    100% { transform: translate(-14vw, -8vh) scale(0.95); }
+}
+
+/* Floating outlined icons */
+.gt-floater {
+    position: absolute;
+    animation: gt-drift var(--dur, 40s) ease-in-out var(--delay, 0s) infinite alternate;
+    will-change: transform;
+}
+.gt-floater-svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke: var(--gt-floater, #ffb3d4);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    opacity: 0.22;
+    filter: drop-shadow(0 0 10px rgba(255, 143, 192, 0.35));
+}
+.gt-floater-svg .gt-icon-dot {
+    fill: var(--gt-floater, #ffb3d4);
+    stroke: none;
+}
+@keyframes gt-drift {
+    0%   { transform: translate(0, 0)        rotate(var(--rot)); }
+    50%  { transform: translate(18px, -26px) rotate(calc(var(--rot) + 6deg)); }
+    100% { transform: translate(-14px, 14px) rotate(calc(var(--rot) - 5deg)); }
+}
+
+/* Darken the edges slightly so the white card pops */
+.gt-vignette {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse at center, transparent 55%, var(--gt-bg-vignette, rgba(10, 16, 50, 0.45)) 100%);
+}
+
+/* =========================================================
+   🧭 NAV BAR
+   ========================================================= */
+.gt-nav {
+    position: sticky;
+    top: 0;
+    z-index: 1000;
+    background: rgba(255, 255, 255, 0.14);
+    backdrop-filter: blur(16px) saturate(160%);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.22);
+    box-shadow: 0 8px 30px rgba(10, 16, 50, 0.25);
+}
+.gt-nav-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    height: 64px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.gt-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: #fff;
+}
+.gt-brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 11px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 12px rgba(0, 0, 0, 0.35);
+}
+.gt-brand-mark .gt-nav-icon {
+    width: 22px;
+    height: 22px;
+    stroke: #fff;
+}
+.gt-brand-text {
+    font-weight: 800;
+    font-size: 1.15rem;
+    letter-spacing: 0.02em;
+    color: #fff;
+}
+.gt-brand-text span {
+    font-weight: 400;
+    margin-left: 2px;
+    color: var(--gt-blue-200);
+}
+
+.gt-nav-pills {
+    display: flex;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 999px;
+    background: rgba(10, 16, 50, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.gt-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    color: rgba(255, 255, 255, 0.78);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    transition: background 0.25s, color 0.25s, box-shadow 0.25s;
+}
+.gt-pill:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.1);
+}
+.gt-pill.active {
+    color: #fff;
+    background: linear-gradient(180deg, var(--gt-blue-300), var(--gt-blue-500));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 4px 14px rgba(255, 79, 154, 0.55);
+}
+.gt-nav-icon {
+    width: 18px;
+    height: 18px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    flex-shrink: 0;
+}
+
+/* Small phones: icons only in the pills */
+@media (max-width: 420px) {
+    .gt-pill-label { display: none; }
+    .gt-pill { padding: 8px 12px; }
+}
+
+/* =========================================================
+   🏛️ HERO LOGO
+   ========================================================= */
+.gt-hero {
+    max-width: 100%;
+    margin: 0 auto;
+    filter: drop-shadow(0 10px 22px rgba(58, 83, 196, 0.35));
+}
+.gt-hero svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.gt-stop-top    { stop-color: var(--tc-pink); }
+.gt-stop-bottom { stop-color: var(--tc-orange); }
+.gt-stop-gloss  { stop-color: #fff; stop-opacity: 0.32; }
+.gt-stop-clear  { stop-color: #fff; stop-opacity: 0; }
+
+.gt-hero-bg    { fill: url(#gtHeroBg); }
+.gt-hero-gloss { fill: url(#gtHeroGloss); }
+.gt-hero-sweep {
+    fill: rgba(255, 255, 255, 0.28);
+    transform: rotate(20deg);
+    animation: gt-sweep 6s ease-in-out infinite;
+}
+@keyframes gt-sweep {
+    0%, 55% { transform: translateX(0) rotate(20deg); }
+    80%, 100% { transform: translateX(420px) rotate(20deg); }
+}
+
+.gt-line {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 3.2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+.gt-fill-white { fill: #fff; }
+
+/* Spinning star in the roof */
+.gt-medallion {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gt-spin 9s linear infinite;
+}
+@keyframes gt-spin { to { transform: rotate(360deg); } }
+
+/* Dice */
+.gt-die-face { fill: #fff; }
+.gt-pip      { fill: var(--gt-blue-500); }
+.gt-die {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+}
+.gt-die.d1 { animation: gt-roll 3.2s cubic-bezier(.45, 0, .3, 1) infinite; }
+.gt-die.d2 { animation: gt-roll 3.2s cubic-bezier(.45, 0, .3, 1) 0.35s infinite; }
+@keyframes gt-roll {
+    0%   { transform: translateY(0) rotate(0deg); }
+    8%   { transform: translateY(0) scale(1.08, 0.9); }       /* crouch */
+    35%  { transform: translateY(-26px) rotate(-120deg); }    /* up & spin */
+    58%  { transform: translateY(0) rotate(-180deg) scale(1.06, 0.92); } /* land */
+    66%  { transform: translateY(-5px) rotate(-180deg); }     /* little bounce */
+    74%, 100% { transform: translateY(0) rotate(-180deg); }
+}
+.gt-die-shadow {
+    fill: rgba(0, 0, 0, 0.35);
+    transform-box: fill-box;
+    transform-origin: center;
+}
+.gt-die-shadow.s1 { animation: gt-shadow 3.2s cubic-bezier(.45, 0, .3, 1) infinite; }
+.gt-die-shadow.s2 { animation: gt-shadow 3.2s cubic-bezier(.45, 0, .3, 1) 0.35s infinite; }
+@keyframes gt-shadow {
+    0%, 8%, 58%, 74%, 100% { transform: scale(1);   opacity: 1; }
+    35%                    { transform: scale(0.5); opacity: 0.4; }
+    66%                    { transform: scale(0.85); opacity: 0.8; }
+}
+
+/* Floating card */
+.gt-card {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: gt-wiggle 4s ease-in-out infinite;
+}
+.gt-card-face { fill: #fff; }
+.gt-heart     { fill: #ff6b8a; }
+@keyframes gt-wiggle {
+    0%, 100% { transform: translateY(0) rotate(10deg); }
+    50%      { transform: translateY(-7px) rotate(-6deg); }
+}
+
+/* Floating pawn */
+.gt-pawn {
+    animation: gt-bob 3.6s ease-in-out 0.6s infinite;
+}
+@keyframes gt-bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-8px); }
+}
+
+/* Sparkles */
+.gt-sparkle {
+    fill: #fff;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gt-twinkle 2.4s ease-in-out infinite;
+}
+.gt-sparkle.k2 { animation-delay: 0.5s; fill: var(--gt-gold); }
+.gt-sparkle.k3 { animation-delay: 1.1s; }
+.gt-sparkle.k4 { animation-delay: 1.6s; fill: var(--gt-ice); }
+.gt-sparkle.k5 { animation-delay: 0.9s; fill: var(--gt-gold); }
+@keyframes gt-twinkle {
+    0%, 100% { transform: scale(0.4) rotate(0deg);  opacity: 0.2; }
+    50%      { transform: scale(1.15) rotate(45deg); opacity: 1; }
+}
+
+/* Confetti */
+.gt-confetti {
+    fill: rgba(255, 255, 255, 0.85);
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gt-rise 5s linear infinite;
+}
+.gt-confetti.c2 { animation-delay: 0.8s; fill: var(--gt-gold); }
+.gt-confetti.c3 { animation-delay: 1.7s; fill: var(--gt-ice); }
+.gt-confetti.c4 { animation-delay: 2.5s; }
+.gt-confetti.c5 { animation-delay: 3.3s; fill: var(--gt-gold); }
+.gt-confetti.c6 { animation-delay: 4.1s; fill: var(--gt-ice); }
+@keyframes gt-rise {
+    0%   { transform: translateY(0) rotate(0deg);      opacity: 0; }
+    15%  { opacity: 1; }
+    100% { transform: translateY(-150px) rotate(240deg); opacity: 0; }
+}
+
+/* =========================================================
+   🎂 TOPCAKE: logo details, nav badge and the adults-only gate
+   ========================================================= */
+.gt-line.thin { stroke-width: 2.4; }
+.gt-icing   { fill: #ff8fc0; }
+.gt-icing.o { fill: #ffb27a; }
+.gt-cherry  { fill: #e0245e; }
+.gt-cherry-shine { fill: rgba(255, 255, 255, 0.75); }
+.gt-wordmark {
+    fill: #fff;
+    font-size: 24px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    paint-order: stroke;
+    stroke: rgba(0, 0, 0, 0.18);
+    stroke-width: 3px;
+}
+
+/* "18+" badge in the nav bar */
+.gt-adult-chip {
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    color: #fff;
+    font-weight: 800;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+/* 🔞 Full-screen adult content warning */
+.age-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 20000;                 /* above everything, including the fullscreen TV screens */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    overflow-y: auto;
+    background: rgba(18, 18, 21, 0.86);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+}
+.age-gate-card {
+    width: 100%;
+    max-width: 420px;
+    margin: auto;
+    padding: 1.5rem 1.25rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    color: #fff;
+    border-radius: 1.5rem;
+    background: rgba(42, 42, 48, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.age-gate-badge {
+    margin-top: 1rem;
+    width: 4.25rem;
+    height: 4.25rem;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-size: 1.5rem;
+    font-weight: 900;
+    color: #fff;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: 0 8px 24px rgba(255, 79, 154, 0.4);
+}
+.age-gate-title {
+    margin: 0.75rem 0 0.5rem;
+    font-size: 1.9rem;
+    font-weight: 800;
+}
+.age-gate-text {
+    margin: 0 0 0.75rem;
+    color: rgba(255, 255, 255, 0.85);
+    line-height: 1.45;
+}
+.age-gate-text strong { color: #ffb27a; }
+.age-gate-question {
+    margin: 0 0 1rem;
+    font-size: 1.15rem;
+    font-weight: 700;
+}
+.age-gate-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+}
+.age-gate-enter,
+.age-gate-leave {
+    width: 100%;
+    padding: 0.85rem 1rem;
+    border-radius: 0.9rem;
+    font-weight: 800;
+    font-size: 1.05rem;
+    transition: transform 0.1s ease, filter 0.15s ease;
+}
+.age-gate-enter {
+    border: none;
+    color: #fff;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 8px 20px rgba(255, 79, 154, 0.35);
+}
+.age-gate-leave {
+    color: rgba(255, 255, 255, 0.85);
+    background: transparent;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    font-weight: 600;
+}
+.age-gate-enter:hover { filter: brightness(1.08); }
+.age-gate-leave:hover { background: rgba(255, 255, 255, 0.08); }
+.age-gate-enter:active,
+.age-gate-leave:active { transform: scale(0.98); }
+.age-gate-enter:focus-visible,
+.age-gate-leave:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.age-gate-fine {
+    margin: 1rem 0 0;
+    font-size: 0.75rem;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.55);
+}
+
+/* =========================================================
+   Respect "reduce motion"
+   ========================================================= */
+@media (prefers-reduced-motion: reduce) {
+    .gt-bg *,
+    .gt-hero * {
+        animation: none !important;
+    }
+}
+
+/* =========================================================
+   📺 TOP CAST: the "How to play on your TV" steps
+   ========================================================= */
+.gt-cast-steps { background: linear-gradient(180deg, #fff0f6, #fff7f0); }
+.gt-cast-steps-title {
+    font-weight: 800;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--gt-blue-600, #3a53c4);
+    margin: 0.15rem 0 0.4rem;
+}
+.gt-cast-steps-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+.gt-cast-step {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    padding: 0.4rem;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 2px 8px rgba(20, 31, 87, 0.08);
+}
+.gt-cast-step-icon {
+    position: relative;
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--tc-pink), var(--tc-orange));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 4px 10px rgba(20, 31, 87, 0.25);
+}
+.gt-cast-step-icon svg {
+    width: 48px;
+    height: 40px;
+    fill: none;
+    stroke: #fff;
+    stroke-width: 4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.gt-cast-step-num {
+    position: absolute;
+    top: -6px;
+    left: -6px;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-size: 0.75rem;
+    font-weight: 800;
+    color: var(--gt-navy, #0b1a4a);
+    background: var(--gt-gold, #ffcf4a);
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* 🎬 Game-Cast step icon animations */
+/* Each icon bobs gently, a little out of step with the others */
+.gt-cast-step-icon svg { animation: gt-step-bob 3.2s ease-in-out infinite; }
+.gt-cast-step:nth-child(2) .gt-cast-step-icon svg { animation-delay: -1.1s; }
+.gt-cast-step:nth-child(3) .gt-cast-step-icon svg { animation-delay: -2.2s; }
+@keyframes gt-step-bob {
+    0%, 100% { transform: translateY(0); }
+    50%      { transform: translateY(-3px); }
+}
+
+/* Step 1 & 3: signal waves ripple out one after another */
+.gt-cast-step-icon .gt-wave { animation: gt-wave-pulse 2s ease-in-out infinite; }
+.gt-cast-step-icon .gt-wave.w2 { animation-delay: 0.3s; }
+.gt-cast-step-icon .gt-wave.w3 { animation-delay: 0.6s; }
+@keyframes gt-wave-pulse {
+    0%, 100% { opacity: 0.25; }
+    35%, 60% { opacity: 1; }
+}
+.gt-cast-step-icon .gt-cast-dot { fill: #fff; stroke: none; }
+
+/* Step 2: the tiles light up in turn and the pointer taps the middle one */
+.gt-cast-step-icon .gt-tile { animation: gt-tile-pick 3s ease-in-out infinite; }
+.gt-cast-step-icon .gt-tile.t2 { animation-delay: 0.5s; }
+.gt-cast-step-icon .gt-tile.t3 { animation-delay: 1s; }
+@keyframes gt-tile-pick {
+    0%, 30%, 100% { fill: transparent; }
+    12%           { fill: rgba(255, 255, 255, 0.55); }
+}
+.gt-cast-step-icon .gt-pointer {
+    fill: #fff;
+    transform-box: fill-box;
+    transform-origin: top left;
+    animation: gt-pointer-tap 3s ease-in-out infinite;
+}
+@keyframes gt-pointer-tap {
+    0%, 100% { transform: translate(0, 0) scale(1); }
+    18%      { transform: translate(-2px, -6px) scale(0.85); }
+    26%      { transform: translate(0, 0) scale(1); }
+}
+
+/* Step 3: the TV glows softly, like it's on */
+.gt-cast-step-icon .gt-cast-tv { animation: gt-tv-glow 2s ease-in-out infinite; }
+@keyframes gt-tv-glow {
+    0%, 100% { filter: none; }
+    50%      { filter: drop-shadow(0 0 3px rgba(255, 255, 255, 0.9)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .gt-cast-step-icon svg,
+    .gt-cast-step-icon .gt-wave,
+    .gt-cast-step-icon .gt-tile,
+    .gt-cast-step-icon .gt-pointer,
+    .gt-cast-step-icon .gt-cast-tv { animation: none; }
+    .gt-cast-step-icon .gt-wave { opacity: 1; }
+}
+
+/* ---------- 🙂 Player avatars (src/avatars.jsx) ---------- */
+.gt-avatar { border-radius: 50%; box-shadow: 0 3px 8px rgba(0, 0, 0, 0.35), 0 1px 2px rgba(0, 0, 0, 0.25); }
+.gt-avatar-picker {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+    gap: 6px;
+    justify-items: center;
+}
+.gt-avatar-choice {
+    border: 3px solid transparent;
+    background: none;
+    border-radius: 50%;
+    padding: 1px;
+    line-height: 0;
+    transition: transform 0.15s ease;
+}
+.gt-avatar-choice.selected { border-color: var(--bs-primary, #ff2e88); transform: scale(1.08); }
+.gt-avatar-choice:focus-visible { outline: 2px solid var(--bs-primary, #ff2e88); outline-offset: 2px; }
+
+/* 📱 iPhone: a cast screen is pinned in place, so give the page a little room to scroll underneath.
+   One swipe up and the browser tucks its address bar away (see src/hooks/useHideBrowserBar.js).
+   A whole extra screen of room: Chrome shrinks its bar bit by bit as the page scrolls and springs it
+   back open if a swipe runs out of room halfway, so it needs more than Safari's flip-it-on-any-scroll. */
+html.cast-screen body {
+  min-height: calc(200lvh);
+}
+/* ...and no pull-to-refresh: a swipe down on the TV screen shouldn't reload the game */
+html.cast-screen {
+  overscroll-behavior-y: none;
+}
+
+/* 🎵 The music on/off button, pinned to the top right of the TV screen (MusicToggle.jsx) */
+.cc-caster-controls {
+  position: fixed;
+  top: 0.5rem;
+  right: 0.75rem;
+  z-index: 10001;         /* above the TV screens and the rotate-your-device overlay */
+  display: flex;
+  gap: 0.4rem;
+}
+.cc-caster-button {
+  width: clamp(2.2rem, 7vh, 3rem);
+  height: clamp(2.2rem, 7vh, 3rem);
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  color: #fff;
+  font-size: clamp(1rem, 3.2vh, 1.4rem);
+  line-height: 1;
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cc-caster-button:hover { background: rgba(0, 0, 0, 0.6); }
+.cc-caster-button:focus-visible { outline: 3px solid var(--gt-gold); outline-offset: 2px; }
+.cc-caster-button.is-on { border-color: var(--gt-gold); }
+
+/* =========================================================
+   🏗️ Tower Party: the lobby mini-game on the phones (TowerParty.jsx)
+   ========================================================= */
+.tp-card {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  border-radius: 1rem;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  text-align: center;
+}
+.tp-header { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.5rem; }
+.tp-title { font-weight: 800; color: #22348f; }
+.tp-score { font-size: 0.85rem; font-weight: 700; color: #555; }
+.tp-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 300px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.75rem;
+  padding: 0;
+  background: linear-gradient(180deg, #bfe6ff 0%, #e8f5ff 70%, #fff6e0 100%);
+  touch-action: manipulation;
+  cursor: default;
+}
+.tp-stage.is-my-turn { cursor: pointer; box-shadow: inset 0 0 0 3px #ffd36e; }
+.tp-stage:disabled { opacity: 1; }
+.tp-block {
+  position: absolute;
+  left: 50%;
+  line-height: 0;
+  transition: bottom 0.35s ease;
+}
+.tp-swinger { transition: none; filter: drop-shadow(0 6px 6px rgba(0, 0, 0, 0.25)); }
+/* Someone else's turn: their avatar sways on its own (each phone's swing is its own) */
+.tp-swing-demo { animation: tp-sway 1.6s ease-in-out infinite alternate; }
+@keyframes tp-sway {
+  from { transform: translateX(calc(-50% - 60px)); }
+  to   { transform: translateX(calc(-50% + 60px)); }
+}
+.tp-ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 8px;
+  background: #6b8f3a;
+}
+/* A clear gap: a tap meant for the game mustn't land on the start button */
+.tp-start { margin-top: 0.9rem; }
+.tp-turn { margin-top: 0.5rem; font-weight: 700; color: #333; min-height: 1.5em; }
+.tp-turn.is-my-turn { color: #c2185b; font-size: 1.15rem; }
+.tp-last { font-size: 0.85rem; color: #666; min-height: 1.3em; }
+.tp-team { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem; margin-top: 0.6rem; }
+.tp-teammate {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.5rem 0.15rem 0.15rem;
+  border-radius: 999px;
+  background: #f1f3f9;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #333;
+}
+.tp-teammate.is-up { background: #ffd36e; }
+.tp-hint { margin-top: 0.5rem; font-size: 0.75rem; color: #777; }
+
+/* 🎬 The end credits (TowerCredits.jsx): roll up over the final scores, then go away */
+.tp-credits {
+  position: fixed;
+  inset: 0;
+  z-index: 10003;
+  overflow: hidden;
+  pointer-events: none;     /* the Play Again / Home buttons underneath still work */
+  background: rgba(0, 0, 0, 0.82);   /* dark enough to read over the bright champion banner */
+}
+.tp-credits-roll {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: min(90vw, 560px);
+  text-align: center;
+  color: #fff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+  animation: tp-credits-roll linear forwards;
+}
+@keyframes tp-credits-roll {
+  from { transform: translate(-50%, 0); }
+  to   { transform: translate(-50%, calc(-100% - 100vh)); }
+}
+.tp-credits-kicker { font-style: italic; opacity: 0.85; }
+.tp-credits h2 { font-weight: 800; font-size: clamp(1.8rem, 6vh, 3rem); margin: 0.3rem 0 0.6rem; color: var(--gt-gold, #ffd36e); }
+.tp-credits-best { font-size: clamp(1.1rem, 3.5vh, 1.6rem); }
+.tp-credits-sub { opacity: 0.85; margin-top: 0.2rem; }
+.tp-credits-heading { margin: 1.4rem 0 0.6rem; text-transform: uppercase; letter-spacing: 0.2em; opacity: 0.8; }
+.tp-credits-line { display: flex; align-items: center; justify-content: center; gap: 0.6rem; margin: 0.6rem 0; }
+.tp-credits-name { font-weight: 800; font-size: clamp(1rem, 3vh, 1.4rem); }
+.tp-credits-role { opacity: 0.85; }
+.tp-credits-end { margin-top: 1.6rem; font-style: italic; }
+
+/* 🎬 Between rounds: "Round 3" on the TV, "Next: Round 3" on the phones (CouchCastRoundIntro.jsx) */
+.cc-round-intro {
+  text-align: center;
+  color: #fff;
+  animation: cc-round-intro-in 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.cc-round-intro .cc-round-intro-title {
+  font-size: clamp(4rem, 16vw, 11rem);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  text-shadow: 0 6px 0 rgba(0, 0, 0, 0.25), 0 0 40px rgba(255, 255, 255, 0.35);
+}
+.cc-round-intro .cc-round-intro-of {
+  margin-top: 0.6rem;
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  font-weight: 700;
+  opacity: 0.85;
+}
+.cc-round-intro-final {
+  display: inline-block;
+  margin-bottom: 1rem;
+  padding: 0.3rem 1.2rem;
+  border-radius: 999px;
+  background: #ffc107;
+  color: #212529;
+  font-weight: 800;
+  font-size: clamp(1.1rem, 3vw, 1.8rem);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.cc-round-intro-phone {
+  margin: 4rem auto 0;
+  width: calc(100% - 2rem);
+  max-width: 400px;
+  padding: 2.5rem 1.5rem;
+  border-radius: 1rem;
+  background: #f8f9fa;
+  text-align: center;
+  box-shadow: 0 0.125rem 0.25rem rgba(0, 0, 0, 0.075);
+  animation: cc-round-intro-in 0.6s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.cc-round-intro-phone .cc-round-intro-next {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #6c757d;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.cc-round-intro-phone .cc-round-intro-title {
+  font-size: clamp(2.5rem, 14vw, 3.5rem);
+  white-space: nowrap;
+  font-weight: 900;
+  color: #0d6efd;
+  line-height: 1.1;
+}
+.cc-round-intro-phone .cc-round-intro-final {
+  margin: 1rem 0 0;
+}
+@keyframes cc-round-intro-in {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* 🔑 The owner's key in the nav bar, and the Hidden badge on what the public can't see */
+.gt-key {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    color: rgba(255, 255, 255, 0.78);
+    background: rgba(10, 16, 50, 0.25);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    transition: background 0.25s, color 0.25s;
+}
+.gt-key:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.gt-key.is-on { color: #2a2006; background: var(--gt-gold, #ffd36e); border-color: rgba(255, 255, 255, 0.5); }
+.gt-key-box { position: relative; flex-shrink: 0; }
+.gt-key-menu {
+    position: absolute;
+    top: calc(100% + 8px);
+    right: 0;
+    min-width: 150px;
+    padding: 6px;
+    border-radius: 12px;
+    background: #fff;
+    box-shadow: 0 10px 30px rgba(10, 16, 50, 0.35);
+    text-align: left;
+    z-index: 1;
+}
+.gt-key-name { padding: 4px 10px 6px; font-size: 0.75rem; color: #666; border-bottom: 1px solid #eee; margin-bottom: 4px; }
+.gt-key-menu button {
+    display: block;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: #22348f;
+    font-weight: 600;
+    text-align: left;
+}
+.gt-key-menu button:hover { background: #eef1fb; }
+/* On a game or deck only the owner and admins can see */
+.gt-hidden-badge {
+    display: inline-block;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    font-size: 0.65rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #2a2006;
+    background: var(--gt-gold, #ffd36e);
+}
+.cc-deck-hidden { position: absolute; top: 0.4rem; right: 0.4rem; z-index: 2; }
+
+
+/* 🎬 The video at the top of the Top Cast page (TopCastVideo.jsx) */
+.cast-hero-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border-radius: 14px;
+  background: #2a1033;
+  box-shadow: 0 6px 18px rgba(120, 30, 110, 0.35);
+}

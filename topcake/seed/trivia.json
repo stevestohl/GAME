@@ -1,0 +1,626 @@
+[
+  {
+    "question": "In what year did the Stonewall uprising take place?",
+    "correct_answer": "1969",
+    "incorrect_answers": [
+      "1959",
+      "1975",
+      "1981"
+    ],
+    "category": "History",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In which city is the Stonewall Inn?",
+    "correct_answer": "New York City",
+    "incorrect_answers": [
+      "San Francisco",
+      "Chicago",
+      "Los Angeles"
+    ],
+    "category": "History",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Who designed the original rainbow Pride flag in 1978?",
+    "correct_answer": "Gilbert Baker",
+    "incorrect_answers": [
+      "Harvey Milk",
+      "Keith Haring",
+      "Andy Warhol"
+    ],
+    "category": "History",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "How many stripes are on the most common version of the rainbow Pride flag?",
+    "correct_answer": "Six",
+    "incorrect_answers": [
+      "Five",
+      "Seven",
+      "Eight"
+    ],
+    "category": "Pride",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "What color is the top stripe of the six-stripe Pride flag?",
+    "correct_answer": "Red",
+    "incorrect_answers": [
+      "Purple",
+      "Orange",
+      "Pink"
+    ],
+    "category": "Pride",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Harvey Milk was elected to the Board of Supervisors of which city?",
+    "correct_answer": "San Francisco",
+    "incorrect_answers": [
+      "New York City",
+      "Los Angeles",
+      "Seattle"
+    ],
+    "category": "History",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which month is celebrated as Pride Month in the United States?",
+    "correct_answer": "June",
+    "incorrect_answers": [
+      "May",
+      "July",
+      "October"
+    ],
+    "category": "Pride",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In 2001, which country became the first to legalize same-sex marriage?",
+    "correct_answer": "The Netherlands",
+    "incorrect_answers": [
+      "Canada",
+      "Sweden",
+      "Spain"
+    ],
+    "category": "History",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In what year did the U.S. Supreme Court legalize same-sex marriage nationwide?",
+    "correct_answer": "2015",
+    "incorrect_answers": [
+      "2011",
+      "2013",
+      "2017"
+    ],
+    "category": "History",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Who is the host of 'RuPaul's Drag Race'?",
+    "correct_answer": "RuPaul",
+    "incorrect_answers": [
+      "Michelle Visage",
+      "Bianca Del Rio",
+      "Trixie Mattel"
+    ],
+    "category": "Drag",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "On 'RuPaul's Drag Race', which phrase sends a queen home?",
+    "correct_answer": "Sashay away",
+    "incorrect_answers": [
+      "Shantay, you stay",
+      "Pack your wigs",
+      "You're fired"
+    ],
+    "category": "Drag",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Who won the very first season of 'RuPaul's Drag Race'?",
+    "correct_answer": "BeBe Zahara Benet",
+    "incorrect_answers": [
+      "Nina Flowers",
+      "Tyra Sanchez",
+      "Raja"
+    ],
+    "category": "Drag",
+    "difficulty": "hard",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In drag slang, what does 'reading' someone mean?",
+    "correct_answer": "Wittily insulting them",
+    "incorrect_answers": [
+      "Doing their makeup",
+      "Guessing their age",
+      "Copying their look"
+    ],
+    "category": "Drag",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "What does it mean to 'throw shade'?",
+    "correct_answer": "To subtly insult someone",
+    "incorrect_answers": [
+      "To leave a party early",
+      "To wear sunglasses indoors",
+      "To steal the spotlight"
+    ],
+    "category": "Slang",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "The old slang phrase 'friend of Dorothy' was a discreet way of saying a man was what?",
+    "correct_answer": "Gay",
+    "incorrect_answers": [
+      "From Kansas",
+      "A Broadway actor",
+      "A drag performer"
+    ],
+    "category": "Slang",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which singer released the anthem 'Born This Way' in 2011?",
+    "correct_answer": "Lady Gaga",
+    "incorrect_answers": [
+      "Katy Perry",
+      "Madonna",
+      "Kesha"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which artist, nicknamed the Goddess of Pop, had a huge hit with 'Believe'?",
+    "correct_answer": "Cher",
+    "incorrect_answers": [
+      "Madonna",
+      "Celine Dion",
+      "Tina Turner"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which 1990 Madonna hit brought voguing to the mainstream?",
+    "correct_answer": "Vogue",
+    "incorrect_answers": [
+      "Express Yourself",
+      "Like a Prayer",
+      "Holiday"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Freddie Mercury was the lead singer of which band?",
+    "correct_answer": "Queen",
+    "incorrect_answers": [
+      "The Who",
+      "Genesis",
+      "Wham!"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which singer-songwriter is known for 'Rocket Man' and 'Your Song'?",
+    "correct_answer": "Elton John",
+    "incorrect_answers": [
+      "George Michael",
+      "David Bowie",
+      "Billy Joel"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "George Michael first rose to fame as half of which duo?",
+    "correct_answer": "Wham!",
+    "incorrect_answers": [
+      "Erasure",
+      "Pet Shop Boys",
+      "Soft Cell"
+    ],
+    "category": "Music",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which Village People song is famous for its arm-letter dance?",
+    "correct_answer": "Y.M.C.A.",
+    "incorrect_answers": [
+      "Macho Man",
+      "In the Navy",
+      "Go West"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which Gloria Gaynor disco hit became an anthem of resilience?",
+    "correct_answer": "I Will Survive",
+    "incorrect_answers": [
+      "It's Raining Men",
+      "Last Dance",
+      "Dancing Queen"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which group sang the 1982 hit 'It's Raining Men'?",
+    "correct_answer": "The Weather Girls",
+    "incorrect_answers": [
+      "The Pointer Sisters",
+      "Sister Sledge",
+      "The Supremes"
+    ],
+    "category": "Music",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which Swedish group recorded 'Dancing Queen'?",
+    "correct_answer": "ABBA",
+    "incorrect_answers": [
+      "Roxette",
+      "Ace of Base",
+      "The Cardigans"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which artist topped the charts in 2019 with 'Old Town Road'?",
+    "correct_answer": "Lil Nas X",
+    "incorrect_answers": [
+      "Frank Ocean",
+      "Troye Sivan",
+      "Sam Smith"
+    ],
+    "category": "Music",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which 1990 documentary explored New York City's ballroom scene?",
+    "correct_answer": "Paris Is Burning",
+    "incorrect_answers": [
+      "The Queen",
+      "Kiki",
+      "Tongues Untied"
+    ],
+    "category": "Film",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which TV series is set in New York's ballroom scene of the 1980s and 90s?",
+    "correct_answer": "Pose",
+    "incorrect_answers": [
+      "Looking",
+      "Queer as Folk",
+      "Glee"
+    ],
+    "category": "TV",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which comedian came out in 1997 on a magazine cover that read 'Yep, I'm Gay'?",
+    "correct_answer": "Ellen DeGeneres",
+    "incorrect_answers": [
+      "Rosie O'Donnell",
+      "Wanda Sykes",
+      "Jane Lynch"
+    ],
+    "category": "TV",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In 'Will & Grace', what is Jack's last name?",
+    "correct_answer": "McFarland",
+    "incorrect_answers": [
+      "Truman",
+      "Adler",
+      "Walker"
+    ],
+    "category": "TV",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In which city is 'The Golden Girls' set?",
+    "correct_answer": "Miami",
+    "incorrect_answers": [
+      "Palm Springs",
+      "Phoenix",
+      "Atlanta"
+    ],
+    "category": "TV",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which of 'The Golden Girls' was played by Bea Arthur?",
+    "correct_answer": "Dorothy",
+    "incorrect_answers": [
+      "Blanche",
+      "Rose",
+      "Sophia"
+    ],
+    "category": "TV",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which makeover show features a team known as the Fab Five?",
+    "correct_answer": "Queer Eye",
+    "incorrect_answers": [
+      "Project Runway",
+      "What Not to Wear",
+      "Extreme Makeover"
+    ],
+    "category": "TV",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In 'Schitt's Creek', who does David Rose marry?",
+    "correct_answer": "Patrick",
+    "incorrect_answers": [
+      "Ted",
+      "Jake",
+      "Roland"
+    ],
+    "category": "TV",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which 2005 film starred Heath Ledger and Jake Gyllenhaal as cowboys in love?",
+    "correct_answer": "Brokeback Mountain",
+    "incorrect_answers": [
+      "Call Me by Your Name",
+      "Moonlight",
+      "Milk"
+    ],
+    "category": "Film",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which film about a young man named Chiron won the Oscar for Best Picture?",
+    "correct_answer": "Moonlight",
+    "incorrect_answers": [
+      "Carol",
+      "Call Me by Your Name",
+      "The Danish Girl"
+    ],
+    "category": "Film",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Who played Dorothy in the 1939 film 'The Wizard of Oz'?",
+    "correct_answer": "Judy Garland",
+    "incorrect_answers": [
+      "Liza Minnelli",
+      "Shirley Temple",
+      "Debbie Reynolds"
+    ],
+    "category": "Film",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which 1996 comedy starring Robin Williams is based on 'La Cage aux Folles'?",
+    "correct_answer": "The Birdcage",
+    "incorrect_answers": [
+      "To Wong Foo",
+      "Mrs. Doubtfire",
+      "In & Out"
+    ],
+    "category": "Film",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which Broadway musical features the song 'Seasons of Love'?",
+    "correct_answer": "Rent",
+    "incorrect_answers": [
+      "Wicked",
+      "Hairspray",
+      "Chicago"
+    ],
+    "category": "Theater",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "In the musical 'Wicked', what is the name of the green-skinned witch?",
+    "correct_answer": "Elphaba",
+    "incorrect_answers": [
+      "Glinda",
+      "Nessarose",
+      "Evanora"
+    ],
+    "category": "Theater",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which musical follows drag performers on a bus trip across the Australian outback?",
+    "correct_answer": "Priscilla, Queen of the Desert",
+    "incorrect_answers": [
+      "Kinky Boots",
+      "La Cage aux Folles",
+      "Hairspray"
+    ],
+    "category": "Theater",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which island off Long Island is a famous gay summer getaway?",
+    "correct_answer": "Fire Island",
+    "incorrect_answers": [
+      "Martha's Vineyard",
+      "Nantucket",
+      "Block Island"
+    ],
+    "category": "Places",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which town at the tip of Cape Cod is nicknamed 'P-town'?",
+    "correct_answer": "Provincetown",
+    "incorrect_answers": [
+      "Plymouth",
+      "Portsmouth",
+      "Pittsfield"
+    ],
+    "category": "Places",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which San Francisco neighborhood is the city's historic gay district?",
+    "correct_answer": "The Castro",
+    "incorrect_answers": [
+      "The Mission",
+      "Haight-Ashbury",
+      "Nob Hill"
+    ],
+    "category": "Places",
+    "difficulty": "easy",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "The Stonewall Inn is in which New York neighborhood?",
+    "correct_answer": "Greenwich Village",
+    "incorrect_answers": [
+      "Chelsea",
+      "SoHo",
+      "Harlem"
+    ],
+    "category": "Places",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Which tennis champion won the famous 1973 'Battle of the Sexes' match?",
+    "correct_answer": "Billie Jean King",
+    "incorrect_answers": [
+      "Martina Navratilova",
+      "Chris Evert",
+      "Margaret Court"
+    ],
+    "category": "Sports",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Who wrote 'The Picture of Dorian Gray'?",
+    "correct_answer": "Oscar Wilde",
+    "incorrect_answers": [
+      "E. M. Forster",
+      "Walt Whitman",
+      "Truman Capote"
+    ],
+    "category": "Literature",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  },
+  {
+    "question": "Alan Turing is famous for helping to break which wartime code?",
+    "correct_answer": "Enigma",
+    "incorrect_answers": [
+      "Morse code",
+      "The Caesar cipher",
+      "The Zimmermann code"
+    ],
+    "category": "History",
+    "difficulty": "medium",
+    "points": 1,
+    "expansion": "core"
+  }
+]

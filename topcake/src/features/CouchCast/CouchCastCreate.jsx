@@ -1,0 +1,60 @@
+import { couchCastSocket } from "../../socket";
+import { unlockVoice } from "../../voice.js";
+import { startLobbyMusic, stopLobbyMusic, lobbyTrackFor } from "./lobbyMusic.js";
+
+import { enterFullscreen } from "../../fullscreen.js";
+
+export function handleCreateCouchCast(playerName, navigate, setIsCreatingRoom, expansion = 'core', totalRounds = 3) {
+    const cleanName = 'Caster';
+    console.log(`Request Cast Around Bottom Room creation from ${cleanName} (deck: ${expansion}, rounds: ${totalRounds})`);
+
+    // Trigger fullscreen without locking orientation or scroll
+    enterFullscreen();
+
+    // We're inside the tap that starts the game: the moment browsers allow sound to be switched on
+    unlockVoice();
+    startLobbyMusic(lobbyTrackFor('castAroundBottom', expansion));
+
+    if (setIsCreatingRoom) setIsCreatingRoom(true);
+
+    // Set the timeout
+    const timeout = setTimeout(() => {
+        setIsCreatingRoom(false);
+        stopLobbyMusic();
+        alert("The server is taking too long to wake up. Please try again.");
+        couchCastSocket.off('roomCreated');
+    }, 60000);
+
+    const emitCreate = () => {
+        couchCastSocket.emit('createRoom', { playerName: cleanName, expansion, totalRounds });
+    };
+
+    // Sets up the Success Listener
+    couchCastSocket.off('roomCreated');
+    couchCastSocket.once('roomCreated', ({ roomCode }) => {
+        clearTimeout(timeout); // Stops timeout on success
+        console.log(`CouchCast room created successfully! Code: ${roomCode}`);
+        
+        if (setIsCreatingRoom) setIsCreatingRoom(false);
+
+        // 👈 ADDED: Strip away Bootstrap modal scroll locks before React Router takes us away
+        document.body.style.overflow = 'unset';
+        document.body.classList.remove('modal-open');
+        document.body.style.paddingRight = '';
+
+        navigate(`/cast-around-bottom?room=${roomCode}&role=caster&name=${encodeURIComponent(cleanName)}`);
+    });
+
+    // Handle Connection
+    if (couchCastSocket.connected) {
+        emitCreate();
+    } else {
+        console.warn("Socket disconnected! Waiting for connection to emit...");
+        couchCastSocket.connect();
+        
+        couchCastSocket.once('connect', () => {
+            console.log("Socket connected, now emitting createRoom...");
+            emitCreate();
+        });
+    }
+}
