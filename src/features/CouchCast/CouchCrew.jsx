@@ -3,6 +3,7 @@ import { Witch, HoaPresident, Vampire, Ghost, GothicCouch, Castle, Chandelier, B
 import { HolidayRobot, HolidayDog, HolidayAlien, HolidayCat, HolidayCouch, Sleigh, Santa } from './HolidayCrew.jsx';
 import { SpringRobot, SpringDog, SpringAlien, SpringCat, SpringCouch, FlowerHill, SpringSasquatch } from './SpringCrew.jsx';
 import { MulletMitch, AerobicsAngie, DiscoDuke, BoomerBoombox, Pixel, JeffCouch, Jeffcom, DanaComputer, DialUpDana } from './JeffCrew.jsx';
+import { SnackTrendy, SnackKing, SnackBoxo, SnackSpicy, SnackBooth, BurgerCouch, SnackGrinald, SnackOtto, SnackDefs } from './SnackCrew.jsx';
 
 // 🛋️ The Couch Cast crew (Core deck lobby): a couch on little legs crawls in and sits down, then a
 // robot, a dog and an alien wander in, hop onto it, and the robot casts to "the screen", which is
@@ -37,11 +38,20 @@ import { MulletMitch, AerobicsAngie, DiscoDuke, BoomerBoombox, Pixel, JeffCouch,
 // and the QR card flickers on like an old TV. Then everyone plays (holding controllers) whenever they're seated.
 // Pixel, a keychain pet, is the pest all four chase off, and Dial-Up Dana rolls in on her computer desk and
 // climbs out of the monitor in place of Sasquatch.
+//
+// 🍔 The Snack Attack deck (SnackCrew.jsx) is a drive-thru at closing time: a burger couch on french-fry legs, and
+// Trendy Burns, the Bun King and Box O'Bones on it. Out-of-Order Otto, a self-order kiosk, stands between the couch
+// and the QR card (the menu board) in place of the projector: the crew orders, Otto glitches ("PLEASE SEE CASHIER"),
+// and the menu board lights up anyway. He glitches again now and then. Lil' Spicy is the pest who yaps at the menu
+// board until the Bun King chases him off, and in place of Sasquatch's mountain a drive-thru pushes up out of the
+// lot and Grinald comes out of its door to say hello to everyone, a little too warmly.
 
 // Who sits where, left to right: `caster` is nearest the screen and `chaser` is in the middle
 const SEATS = ['caster', 'chaser', 'third'];
 const JEFF_SEATS = ['caster', 'chaser', 'third', 'fourth'];
 const BAT_COUNT = 3;
+const OTTO_ROOM = 46;    // 🖥️ the Snack Attack kiosk's spot, between the couch and the QR card (couch units)
+const OTTO_LINES = ['TAP TO START!', 'NOT THERE.', 'PLEASE SEE CASHIER', 'ERROR 7', 'TAP TO START!', 'SORRY!! :('];
 const HIP = 30;          // where a character bends to sit (units up from its feet)
 const SEAT_TOP = 44;     // the couch cushions' top (units up from the floor)
 
@@ -55,7 +65,9 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
     const isHoliday = theme === 'holiday';
     const isJeff = theme === 'jeffinitely';
     const isSpring = theme === 'spring';   // 🌷 Full Bloom: the Core show, in garden clothes (SpringCrew.jsx)
-    const hasProjector = !isHalloween && !isJeff;   // the witch has a wand instead, and Jeffinitely has the Jeffcom
+    const isSnacks = theme === 'snacks';   // 🍔 Snack Attack: a drive-thru (SnackCrew.jsx)
+    const hasProjector = !isHalloween && !isJeff && !isSnacks;   // the witch has a wand instead, Jeffinitely has the Jeffcom, and Snack Attack has Otto
+    const hasDoor = isHalloween || isSnacks;   // the visitor comes out of a door (the castle's, or the drive-thru's)
     const hasWand = isHalloween;
     const seats = isJeff ? JEFF_SEATS : SEATS;
     const couchWidth = isJeff ? 240 : 200;   // couch units, arm to arm
@@ -71,6 +83,8 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
     const chandelierRef = useRef(null);
     const batRefs = useRef([]);
     const consoleRef = useRef(null);
+    const ottoRef = useRef(null);
+    const sayRef = useRef(null);
     const actorEls = { caster: useRef(null), chaser: useRef(null), third: useRef(null), fourth: useRef(null), cat: useRef(null), sasquatch: useRef(null) };
     const engineRef = useRef(null);
 
@@ -92,8 +106,9 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             const qr = (qrRef?.current || screenRef.current).getBoundingClientRect();
             const cs = Math.max(0.4, Math.min((stage.width * 0.92) / couchWidth, stage.height / 128));
             const half = couchWidth / 2 + 4;   // the couch's half-width, with a little room
+            const lead = isSnacks ? OTTO_ROOM : 0;   // 🖥️ room for Otto on the screen side
             // Toward the screen side of its spot, clear of the room code pill in the bottom corner
-            const cx = stage.left - root.left + Math.min(stage.width / 2, half * cs + 8);
+            const cx = stage.left - root.left + Math.min(stage.width / 2 + (lead * cs) / 2, (half + lead) * cs + 8);
             const floorY = stage.bottom - root.top - 2;
             const s = cs * 0.95;   // character scale
             // ⛰️ The free ground to the right of the couch (no mountain if there's hardly any)
@@ -107,6 +122,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                     sy: Math.min(stage.height * 0.74, 150 * cs) / 160,   // low enough that Sasquatch fits on the peak
                     sleigh: Math.min(free / 225, stage.height / 140, cs),
                     desk: Math.min(free / 118, (stage.height - 4) / 114, cs),   // 🖥️ Dana's computer
+                    booth: Math.min(free / 200, (stage.height - 4) / 160, cs),   // 🏪 the drive-thru (it keeps its shape)
                 }
                 : null;
             L = {
@@ -119,6 +135,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 stageTop: stage.top - root.top,
                 seatX: seatOffsets.map((u) => cx + u * cs),
                 seatY: floorY - SEAT_TOP * cs + HIP * s,   // feet position for a seated character
+                ottoX: cx - (half + lead / 2) * cs,
                 offRight: root.width + 120 * cs,
                 screenRight: screen.right - root.left,
                 qrRect: { right: qr.right - root.left, top: qr.top - root.top, bottom: qr.bottom - root.top },
@@ -138,7 +155,11 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
         const couch = { x: 0, y: 0, el: couchRef.current };
         const actors = Object.fromEntries(seats.map((name, i) => [name, {
             name, seat: i, x: 0, y: 0, rot: 0, lift: 0, size: 1, flip: 1, spot: 'off', busy: true, el: actorEls[name].current,
+            hip: Number(actorEls[name].current?.dataset.hip) || HIP,   // how far up from its feet it sits
         }]));
+        const seatYOf = (a) => L.seatY + (a.hip - HIP) * L.s;
+        // 🖥️ Otto stands where he is: just draw him there
+        const drawOtto = () => ottoRef.current?.setAttribute('transform', `translate(${L.ottoX} ${L.floorY}) scale(${L.cs})`);
         // 🐈 Not one of the crew: it turns up now and then (see catVisit)
         const cat = { name: 'cat', x: 0, y: 0, rot: 0, lift: 0, size: 0.9, flip: 1, spot: 'off', el: actorEls.cat.current };
         // ⛰️ The big one: Sasquatch, on a mountain that grows out of the floor (see sasquatchVisit)
@@ -168,7 +189,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
         const snap = () => {
             if (couch.spot === 'home') { couch.x = L.cx; couch.y = L.floorY; drawCouch(); }
             Object.values(actors).forEach((a) => {
-                if (a.spot === 'seat') { a.x = L.seatX[a.seat]; a.y = L.seatY; draw(a); }
+                if (a.spot === 'seat') { a.x = L.seatX[a.seat]; a.y = seatYOf(a); draw(a); }
                 else if (a.spot === 'off') { a.x = L.offRight; a.y = L.floorY; draw(a); }
             });
             if (couch.spot === 'off') { couch.x = L.offRight; couch.y = L.floorY; drawCouch(); }
@@ -177,6 +198,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             drawMountain();
             drawChandelier();
             drawConsole();
+            drawOtto();
         };
         const drawMountain = () => {
             const m = L.mountain;
@@ -185,6 +207,12 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 if (!m) return;
                 if (desk.landed) desk.x = m.x;
                 mountain.el.setAttribute('transform', `translate(${desk.x} ${L.floorY}) scale(${m.desk})`);
+                return;
+            }
+            if (isSnacks) {
+                // 🏪 It grows up out of the lot like the mountain, but keeps its shape (it has a sign to read)
+                mountain.el.style.display = m && mountain.grow > 0 ? '' : 'none';
+                if (m) mountain.el.setAttribute('transform', `translate(${m.x} ${L.floorY + 2}) scale(${m.booth} ${m.booth * mountain.grow})`);
                 return;
             }
             if (isHoliday) {
@@ -219,7 +247,8 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             const from = a.x;
             const ms = (Math.abs(x - from) / (speed * L.cs)) * 1000;
             a.el.classList.add(gait);
-            if (a === cat || a === sasquatch) a.flip = x < from ? 1 : -1;   // side-on: face where it's going
+            // Side-on: face where it's going (Grinald faces us, so he doesn't turn: his name tag would read backwards)
+            if (a === cat || (a === sasquatch && !isSnacks)) a.flip = x < from ? 1 : -1;
             else look(a, x < from ? 'left' : 'right');
             await tween(ms, linear, (t) => { a.x = from + (x - from) * t; draw(a); });
             a.el.classList.remove(gait);
@@ -235,7 +264,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             });
         };
         const sitDown = async (a) => {
-            await hop(a, L.seatX[a.seat], L.seatY, 22);
+            await hop(a, L.seatX[a.seat], seatYOf(a), 22);
             a.spot = 'seat';
             look(a, 'left');
             if (gaming) a.el.classList.add('crew-gaming');
@@ -388,8 +417,54 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             setGaming(true);
         };
 
+        // 💬 Otto talks in a speech bubble beside his screen (the players card is right above him, so not over his
+        // head), low enough to miss the crew's faces
+        const say = async (text, ms = 1300) => {
+            const bubble = sayRef.current;
+            if (!bubble) return;
+            const width = Math.round(text.length * 8.6 - 4);
+            bubble.querySelector('path').setAttribute('d', `M -4 -14 H ${width} a 6 6 0 0 1 6 6 V 6 a 6 6 0 0 1 -6 6 H 8 L -2 20 L 0 12 H -4 a 6 6 0 0 1 -6 -6 V -8 a 6 6 0 0 1 6 -6 Z`);
+            const label = bubble.querySelector('text');
+            label.setAttribute('x', width / 2 - 2);
+            label.textContent = text;
+            bubble.setAttribute('transform', `translate(${L.ottoX + 14 * L.cs} ${L.floorY - 74 * L.cs}) scale(${L.s})`);
+            bubble.classList.add('is-on');
+            await wait(ms);
+            bubble.classList.remove('is-on');
+        };
+        // 🖥️ Otto glitches: his screen judders and he says something unhelpful
+        const glitch = async (text) => {
+            const kiosk = ottoRef.current?.classList;
+            kiosk?.add('is-glitching');
+            await say(text);
+            kiosk?.remove('is-glitching');
+        };
+        // 🍔 The order: Trendy leans over to the kiosk, Otto has a moment, and the menu board (the QR card) lights up anyway
+        const takeOrder = async () => {
+            const trendy = actors.caster;
+            look(trendy, 'left');
+            trendy.el.classList.add('crew-ordering');
+            await say('TAP TO START!', 1200);
+            await wait(250);
+            await glitch('PLEASE SEE CASHIER');
+            trendy.el.classList.remove('crew-ordering');
+            await wait(200);
+            qrRef?.current?.classList.add('cc-qr-on');
+            await wait(900);
+        };
+        const ottoNow = (delay) => {
+            const id = setTimeout(async () => {
+                timers.delete(id);
+                if (dead) return;
+                if (!eventRunning) await glitch(OTTO_LINES[Math.floor(Math.random() * OTTO_LINES.length)]);
+                ottoNow(rand(16000, 28000));
+            }, delay);
+            timers.add(id);
+        };
+
         const cast = async () => {
             if (isJeff) { await bootUp(); return; }
+            if (isSnacks) { await takeOrder(); return; }
             if (hasProjector) { await project(); return; }
             const witch = actors.caster;
             const bolt = boltRef.current;
@@ -454,7 +529,8 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
         // 🐕 "WOOF!" over the dog's head ("VIOLATION!" over the HOA president's)
         const bark = async (dog) => {
             const bubble = barkRef.current;
-            bubble.setAttribute('transform', `translate(${dog.x + (isHalloween ? 30 : 16) * L.s} ${dog.y - dog.lift - 104 * L.s}) scale(${L.s})`);
+            // (the Bun King's is lower, beside his crown: his crown already reaches the players card)
+            bubble.setAttribute('transform', `translate(${dog.x + (isHalloween ? 30 : 16) * L.s} ${dog.y - dog.lift - (isSnacks ? 80 : 104) * L.s}) scale(${L.s})`);
             bubble.classList.add('is-on');
             await wait(900);
             bubble.classList.remove('is-on');
@@ -559,7 +635,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             a.el.classList.add('crew-walking');
             for (const p of points) {
                 const from = { x: a.x, y: a.y, size: a.size };
-                a.flip = p.x < from.x ? 1 : -1;
+                if (!isSnacks) a.flip = p.x < from.x ? 1 : -1;
                 // Far away, a step covers less of the screen
                 const dist = Math.hypot(p.x - from.x, p.y - from.y) / ((from.size + p.size) / 2 / L.sqSize);
                 await tween(Math.max(250, (dist / (speed * L.cs)) * 1000), linear, (t) => {
@@ -688,11 +764,11 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             const groundY = L.floorY + 3 * L.cs;   // a touch nearer than the couch
 
             // 🏰 The castle's way out: from a tiny figure in the doorway, straight out toward us
-            const start = m && (isHalloween
+            const start = m && (hasDoor
                 ? { x: m.x, y: L.floorY, size: near * 0.2 }
                 : { x: m.x + 10 * m.sx, y: L.floorY - 160 * m.sy, size: near * 0.22 });
             // The path down: over the peak, zig-zagging down the slope, out onto the floor
-            const slope = m && isHalloween ? [
+            const slope = m && hasDoor ? [
                 { x: m.x - 12 * m.sx, y: L.floorY + 1 * L.cs, size: near * 0.5 },
                 { x: m.left + 8 * L.cs, y: groundY, size: near },
             ] : m ? [
@@ -729,10 +805,11 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 await tween(1700, (t) => 1 - (1 - t) ** 3 + Math.sin(t * Math.PI * 3) * 0.04 * (1 - t), (t) => { mountain.grow = t; drawMountain(); });
                 rumble(false);
                 await wait(500);
-                if (isHalloween) {
-                    mountain.el.classList.add('is-open');   // the castle door swings open
+                if (hasDoor) {
+                    mountain.el.classList.add('is-open');   // the castle door (or the drive-thru's) swings open
                     await wait(600);
                 }
+                if (isSnacks) await hoHoHo(m.x - 20 * m.booth, m.booth);   // 🤡 hello, friends
                 // He steps over the peak (or out of the door), small and far away
                 sasquatch.spot = 'mountain';
                 sasquatch.x = start.x;
@@ -755,11 +832,12 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
 
             // Fist bumps down the couch: alien, dog, robot
             // (Dana's the crew's size, so she stands closer, and jumps up to reach)
-            const fistReach = isJeff ? 85 : 127;   // how far right of a character he stands so the fists meet (character units)
+            const fistReach = isJeff ? 85 : isSnacks ? 74 : 127;   // how far right of a character he stands so the fists meet (character units)
             for (const name of [...seats].reverse()) {
                 const a = actors[name];
                 await walkTo(sasquatch, a.x + fistReach * L.s, 55);
                 sasquatch.flip = 1;
+                if (isSnacks) sasquatch.el.classList.add('is-offering');   // 🍔 Grinald holds out the burger
                 if (isJeff) sasquatch.lift = sasquatch.y - L.seatY;
                 draw(sasquatch);
                 look(a, 'right');
@@ -767,13 +845,13 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 sasquatch.el.classList.add('sq-bumping');
                 await wait(300);
                 pow(a.x + 46 * L.s, a.y - 74 * L.s);
-                a.lift = 3 * L.cs;
+                a.lift = (isSnacks ? 9 : 3) * L.cs;   // (🤡 a little startled)
                 draw(a);
                 await wait(450);
                 a.lift = 0;
                 draw(a);
                 a.el.classList.remove('crew-bumping');
-                sasquatch.el.classList.remove('sq-bumping');
+                sasquatch.el.classList.remove('sq-bumping', 'is-offering');
                 if (isJeff) { sasquatch.lift = 0; draw(sasquatch); }
                 await wait(350);
             }
@@ -811,7 +889,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 await sleighOut();
             } else if (m) {
                 mountain.el.classList.remove('is-open');
-                await wait(isHalloween ? 800 : 400);
+                await wait(hasDoor ? 800 : 400);
                 rumble(true);
                 await tween(1200, easeInOut, (t) => { mountain.grow = 1 - t; drawMountain(); });
                 rumble(false);
@@ -866,6 +944,7 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
             timers.add(id);
             catNow(rand(26000, 34000));
             sasquatchNow(rand(60000, 75000));
+            if (isSnacks) ottoNow(rand(12000, 18000));
         };
         if (isHalloween && !reduceMotion) batsNow(rand(10000, 16000));
 
@@ -912,10 +991,11 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
     if (isHoliday) cast = [HolidayRobot, HolidayDog, HolidayAlien, HolidayCat, Sleigh, HolidayCouch, Santa];
     if (isSpring) cast = [SpringRobot, SpringDog, SpringAlien, SpringCat, FlowerHill, SpringCouch, SpringSasquatch];
     if (isJeff) cast = [MulletMitch, AerobicsAngie, DiscoDuke, Pixel, DanaComputer, JeffCouch, DialUpDana, BoomerBoombox];
+    if (isSnacks) cast = [SnackTrendy, SnackKing, SnackBoxo, SnackSpicy, SnackBooth, BurgerCouch, SnackGrinald];
     const [Caster, Chaser, Third, Pest, Hill, TheCouch, Visitor, Fourth] = cast;
     // What gets shouted: at the pest (the chaser's bubble), and by the visitor's ride
-    const barkText = isHalloween ? 'VIOLATION!' : isJeff ? 'SCRAM, PIXEL!' : 'WOOF!';
-    const shoutText = isJeff ? 'EEEE-KSSHH!' : 'HO HO HO!';
+    const barkText = isHalloween ? 'VIOLATION!' : isJeff ? 'SCRAM, PIXEL!' : isSnacks ? 'BAD DOG!' : 'WOOF!';
+    const shoutText = isJeff ? 'EEEE-KSSHH!' : isSnacks ? 'HELLO, FRIENDS.' : 'HO HO HO!';
     const bubbleWidth = (text) => Math.round(text.length * 8.6 - 4);
 
     return (
@@ -944,10 +1024,12 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 <circle className="crew-bolt-hit" r={0} />
             </svg>
         )}
-        <svg ref={svgRef} className={`cc-crew ${isHalloween ? 'cc-crew-halloween' : ''} ${isHoliday ? 'cc-crew-holiday' : ''} ${isJeff ? 'cc-crew-jeff' : ''} ${isSpring ? 'cc-crew-spring' : ''}`} aria-hidden="true" preserveAspectRatio="none">
+        <svg ref={svgRef} className={`cc-crew ${isHalloween ? 'cc-crew-halloween' : ''} ${isHoliday ? 'cc-crew-holiday' : ''} ${isJeff ? 'cc-crew-jeff' : ''} ${isSpring ? 'cc-crew-spring' : ''} ${isSnacks ? 'cc-crew-snacks' : ''}`} aria-hidden="true" preserveAspectRatio="none">
+            {isSnacks && <SnackDefs />}
             <g className="crew-world">
                 {isHalloween && <Chandelier chandelierRef={chandelierRef} />}
                 <Hill mountainRef={mountainRef} castleRef={mountainRef} sleighRef={mountainRef} />
+                {isSnacks && <SnackOtto ottoRef={ottoRef} />}
                 <TheCouch couchRef={couchRef} />
                 <Caster elRef={actorEls.caster} />
                 <Chaser elRef={actorEls.chaser} />
@@ -968,6 +1050,13 @@ export default function CouchCrew({ stageRef, screenRef, qrRef, playerCount = 0,
                 <path d={`M -4 -14 H ${bubbleWidth(shoutText)} a 6 6 0 0 1 6 6 V 6 a 6 6 0 0 1 -6 6 H 8 L -2 20 L 0 12 H -4 a 6 6 0 0 1 -6 -6 V -8 a 6 6 0 0 1 6 -6 Z`} fill="#fff" stroke="#16161d" strokeWidth={2.4} strokeLinejoin="round" />
                 <text x={bubbleWidth(shoutText) / 2 - 2} y={4} textAnchor="middle" fontSize={13} fontWeight={900} fill="#16161d" fontFamily="system-ui, sans-serif">{shoutText}</text>
             </g>
+
+            {isSnacks && (
+                <g ref={sayRef} className="crew-bark">
+                    <path d="" fill="#fff" stroke="#16161d" strokeWidth={2.4} strokeLinejoin="round" />
+                    <text y={4} textAnchor="middle" fontSize={13} fontWeight={900} fill="#16161d" fontFamily="system-ui, sans-serif" />
+                </g>
+            )}
 
             <g ref={barkRef} className="crew-bark">
                 <path d={`M -4 -14 H ${bubbleWidth(barkText)} a 6 6 0 0 1 6 6 V 6 a 6 6 0 0 1 -6 6 H 8 L -2 20 L 0 12 H -4 a 6 6 0 0 1 -6 -6 V -8 a 6 6 0 0 1 6 -6 Z`} fill="#fff" stroke="#16161d" strokeWidth={2.4} strokeLinejoin="round" />

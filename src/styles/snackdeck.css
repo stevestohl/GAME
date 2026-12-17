@@ -1,0 +1,143 @@
+/* =========================================================
+   🍔 SNACK ATTACK DECK THEME (Couch Cast's snacks deck)
+   A drive-thru at closing time: a dusk-to-night sky over a parking lot (SnackBackdrop.jsx), ketchup-and-mustard
+   card borders, and in the lobby the menu board (the QR card) in a frame of chasing bulbs, with the crew on a
+   burger couch beside it (SnackCrew.jsx, run by CouchCrew.jsx).
+   It hangs off .gt-bg.theme-snacks, <html data-gt-theme="snacks"> and .cc-lobby.crew-snacks, which only Couch Cast
+   sets, and only for this deck. (Its own file, imported by AnimatedBackground.jsx.)
+   ========================================================= */
+
+/* 🌃 The background */
+.gt-bg.theme-snacks {
+    --gt-bg-vignette: rgba(8, 4, 24, 0.45);
+    background: #120d30;
+}
+.gt-bg.theme-snacks .gt-blob { display: none; }   /* the scene has its own light */
+.gt-snack-scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.gt-snack-star { animation: gt-snack-twinkle 3s ease-in-out infinite; }
+@keyframes gt-snack-twinkle { 50% { opacity: 0.25; } }
+.gt-snack-lamp { animation: gt-snack-lamp 7s steps(1) infinite; }
+@keyframes gt-snack-lamp { 0%, 100% { opacity: 1; } 61% { opacity: 0.35; } 62% { opacity: 1; } 64% { opacity: 0.5; } 65% { opacity: 1; } }
+
+/* The card borders run ketchup red and mustard yellow */
+[data-gt-theme="snacks"] .shining-border-wrapper::before {
+    background: linear-gradient(270deg, #e8352f, #ffc83d, #fff4dc, #ffc83d, #e8352f);
+    background-size: 400% 400%;
+}
+
+/* 🍟 The lobby's QR card is the drive-thru's menu board: a frame of bulbs, chasing. Two sets of bulbs take
+   turns (each tile holds one of each set on every edge), and `round` fits the tiles to the card exactly, so the
+   bulbs sit in the middle of the frame on all four sides. */
+.cc-lobby.crew-snacks .cc-lobby-screen-col .shining-border-wrapper { padding: 9px; }
+.cc-lobby.crew-snacks .cc-lobby-screen-col .shining-border-wrapper::before {
+    padding: 9px;
+    background-color: #8f1420;
+    background-image:
+        radial-gradient(circle at 25% 25%, #fffbe0 0 1.3px, #ffd23f 2.4px, rgba(255, 210, 63, 0) 3.3px),
+        radial-gradient(circle at 75% 75%, #fffbe0 0 1.3px, #ffd23f 2.4px, rgba(255, 210, 63, 0) 3.3px),
+        radial-gradient(circle at 75% 25%, #a8581c 0 2.4px, rgba(168, 88, 28, 0) 3.3px),
+        radial-gradient(circle at 25% 75%, #a8581c 0 2.4px, rgba(168, 88, 28, 0) 3.3px);
+    background-size: 18px 18px;
+    background-repeat: round;
+    background-position: 0 0;
+    animation: gt-snack-marquee 0.9s steps(1) infinite;
+}
+@keyframes gt-snack-marquee {
+    50% {
+        background-image:
+            radial-gradient(circle at 75% 25%, #fffbe0 0 1.3px, #ffd23f 2.4px, rgba(255, 210, 63, 0) 3.3px),
+            radial-gradient(circle at 25% 75%, #fffbe0 0 1.3px, #ffd23f 2.4px, rgba(255, 210, 63, 0) 3.3px),
+            radial-gradient(circle at 25% 25%, #a8581c 0 2.4px, rgba(168, 88, 28, 0) 3.3px),
+            radial-gradient(circle at 75% 75%, #a8581c 0 2.4px, rgba(168, 88, 28, 0) 3.3px);
+    }
+}
+.cc-lobby.crew-snacks .cc-lobby-code,
+.cc-lobby.crew-snacks .cc-lobby-type strong { color: #b3141f; }
+/* The order goes through (somehow): the menu board lights up warm */
+.cc-lobby.crew-snacks .cc-lobby-qr.cc-qr-on {
+    animation: cc-snack-qr-on 1.4s ease-out;
+    box-shadow: 0 0 22px 5px rgba(255, 200, 61, 0.65) !important;
+}
+@keyframes cc-snack-qr-on {
+    0% { box-shadow: 0 0 0 0 rgba(255, 200, 61, 0); }
+    30% { box-shadow: 0 0 46px 16px rgba(255, 210, 63, 0.95); }
+    100% { box-shadow: 0 0 22px 5px rgba(255, 200, 61, 0.65); }
+}
+
+/* --- The crew (SnackCrew.jsx) --- */
+
+/* The drawings' own little motions (from the concept page). Only the parts that move get their own box. */
+.cc-crew-snacks .sa-tilt { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-tilt 5s ease-in-out infinite; }
+@keyframes sa-tilt { 0%, 100% { transform: rotate(-2.5deg); } 50% { transform: rotate(2.5deg); } }
+.cc-crew-snacks .sa-smoke { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-smoke 3.4s ease-out infinite; }
+@keyframes sa-smoke { 0% { transform: translateY(6px) scale(0.6); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(-10px) scale(1.25); opacity: 0; } }
+.cc-crew-snacks .sa-twitch { transform-box: fill-box; transform-origin: 50% 50%; animation: sa-twitch 5.5s linear infinite; }
+@keyframes sa-twitch { 0%, 86%, 100% { transform: scaleY(1); } 87.5% { transform: scaleY(0.7); } 89% { transform: scaleY(1); } 90.5% { transform: scaleY(0.78); } 92% { transform: scaleY(1); } }
+.cc-crew-snacks .sa-creep { transform-box: fill-box; transform-origin: 50% 100%; animation: sa-creep 9s ease-in-out infinite; }
+@keyframes sa-creep { 0%, 28%, 100% { transform: rotate(0); } 46%, 70% { transform: rotate(9deg); } }
+.cc-crew-snacks .sa-jazz { transform-box: fill-box; transform-origin: 30% 100%; animation: sa-jazz 1.6s ease-in-out infinite; }
+@keyframes sa-jazz { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(8deg); } }
+.cc-crew-snacks .sa-pick { transform-box: fill-box; transform-origin: 0% 100%; animation: sa-pick 2.4s ease-in-out infinite; }
+@keyframes sa-pick { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-9deg); } 55% { transform: rotate(4deg); } }
+.cc-crew-snacks .sa-ear { transform-box: fill-box; transform-origin: 90% 95%; animation: sa-ear 3.4s infinite; }
+@keyframes sa-ear { 0%, 84%, 100% { transform: rotate(0); } 88% { transform: rotate(-12deg); } 93% { transform: rotate(5deg); } }
+.cc-crew-snacks .sa-shiver { animation: sa-shiver 0.24s steps(2) infinite; }
+@keyframes sa-shiver { 50% { transform: translate(0.8px, -0.5px); } }
+.cc-crew-snacks .sa-ping { transform-box: fill-box; transform-origin: 50% 50%; animation: sa-ping 3.4s ease-out infinite; }
+@keyframes sa-ping { 0%, 30% { transform: scale(0); opacity: 0; } 40% { transform: scale(1.25); opacity: 1; } 48%, 88% { transform: scale(1); opacity: 1; } 100% { transform: scale(1); opacity: 0; } }
+.cc-crew-snacks .sa-flicker { animation: sa-flicker 4.6s steps(1) infinite; }
+@keyframes sa-flicker { 0%, 100% { opacity: 1; } 30% { opacity: 0.4; } 31% { opacity: 1; } 32.5% { opacity: 0.65; } 34% { opacity: 1; } 77% { opacity: 0.25; } 78% { opacity: 1; } }
+.cc-crew-snacks .sa-glitch { animation: sa-glitch 2.8s steps(1) infinite; }
+@keyframes sa-glitch { 0%, 100% { transform: translate(0, 0); opacity: 1; } 10% { transform: translate(-4px, 2px); } 12% { transform: translate(3px, -5px); } 14% { transform: translate(0, 0); } 48% { opacity: 0; } 56% { opacity: 1; } 70% { transform: translate(6px, 3px); } 72% { transform: translate(-2px, 0); } 74% { transform: translate(0, 0); } }
+.cc-crew-snacks .sa-spin { transform-box: fill-box; transform-origin: 50% 50%; animation: sa-spin 1s steps(8) infinite; }
+@keyframes sa-spin { to { transform: rotate(360deg); } }
+.cc-crew-snacks .sa-blink { animation: sa-blink 1.3s steps(1) infinite; }
+@keyframes sa-blink { 50% { opacity: 0.15; } }
+.cc-crew-snacks .sa-flick { animation: sa-flick 6s linear infinite; }
+@keyframes sa-flick { 0%, 38% { fill-opacity: 1; stroke-opacity: 1; } 39% { fill-opacity: 0.1; stroke-opacity: 0.1; } 41% { fill-opacity: 1; stroke-opacity: 1; } 42%, 64% { fill-opacity: 0.06; stroke-opacity: 0.06; } 65%, 100% { fill-opacity: 1; stroke-opacity: 1; } }
+
+/* Walking: the mascots' legs are drawn at about two and a half times the crew's size, so they lift further */
+.cc-crew-snacks .crew-walking .crew-leg-l { animation-name: snack-step; }
+.cc-crew-snacks .crew-walking .crew-leg-r { animation-name: snack-step; }
+.cc-crew-snacks .crew-running .crew-leg-l { animation-name: snack-step; }
+.cc-crew-snacks .crew-running .crew-leg-r { animation-name: snack-step; }
+@keyframes snack-step { from { transform: translateY(0); } to { transform: translateY(-12px); } }
+
+/* 💁‍♀️ Trendy leans over to the kiosk to order */
+.cc-crew .snack-trendy .crew-fig { transform-origin: 50% 100%; transition: transform 0.35s ease; }
+.cc-crew .snack-trendy.crew-ordering .crew-fig { transform: rotate(-9deg); }
+
+/* 🌶️ Lil' Spicy yaps at the menu board */
+.cc-crew .snack-spicy.crew-cat-swat .crew-fig { transform-origin: 50% 100%; animation: snack-yap 0.16s ease-in-out infinite alternate; }
+@keyframes snack-yap { from { transform: translateY(0) rotate(0); } to { transform: translateY(-4px) rotate(-4deg); } }
+
+/* 🤡 Grinald fades in at the drive-thru's door (and out again), and leans in with the burger */
+.cc-crew .snack-grinald.is-arriving { animation: crew-fade-in 0.5s ease-out; }
+.cc-crew .snack-grinald.is-leaving { animation: crew-fade-in 0.5s ease-in reverse forwards; }
+.cc-crew .snack-grinald .crew-fig { transform-origin: 50% 100%; transition: transform 0.3s ease; }
+.cc-crew .snack-grinald.is-offering .crew-fig { transform: rotate(-7deg); }
+
+/* 🏪 The drive-thru's door swings open */
+.cc-crew .snack-booth-door { transform-box: fill-box; transform-origin: 0% 50%; transition: transform 0.5s ease; }
+.cc-crew .snack-booth.is-open .snack-booth-door { transform: scaleX(0.08); }
+
+/* 🖥️ Otto: a little wobble every so often, and a proper judder when he glitches */
+.cc-crew .snack-otto-fig { transform-box: fill-box; transform-origin: 50% 100%; animation: snack-otto-wobble 7s infinite; }
+@keyframes snack-otto-wobble { 0%, 8%, 100% { transform: rotate(0); } 2% { transform: rotate(-2.5deg); } 4% { transform: rotate(2.5deg); } 6% { transform: rotate(-1deg); } }
+.cc-crew .snack-otto.is-glitching .snack-otto-fig { animation: snack-otto-glitch 0.12s steps(2) infinite; }
+@keyframes snack-otto-glitch { 0% { transform: translate(-1.5px, 0) rotate(-1.5deg); } 100% { transform: translate(1.5px, -1px) rotate(1.5deg); } }
+
+/* 📺 On a Chromecast or Google TV (see .gt-cast-tv in cards.css): no glowing blurs on Otto's face and the neon
+   sign, and the bulbs hold still */
+.gt-cast-tv .cc-crew-snacks [filter] { filter: none; }
+.gt-cast-tv .cc-lobby.crew-snacks .cc-lobby-screen-col .shining-border-wrapper::before { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+    .gt-snack-star, .gt-snack-lamp,
+    .cc-lobby.crew-snacks .cc-lobby-screen-col .shining-border-wrapper::before { animation: none; }
+}

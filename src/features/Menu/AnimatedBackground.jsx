@@ -3,6 +3,8 @@ import { useBackgroundTheme } from './backgroundTheme.js';
 import RetroBackdrop from './RetroBackdrop.jsx';
 import GardenBackdrop from './GardenBackdrop.jsx';
 import '../../styles/springdeck.css';   // 🌷 the Full Bloom deck's colours (its background, lobby and crew)
+import SnackBackdrop from './SnackBackdrop.jsx';
+import '../../styles/snackdeck.css';    // 🍔 the Snack Attack deck's (its drive-thru background, lobby and crew)
 
 /**
  * 🌌 Full-screen animated background.
@@ -481,6 +483,7 @@ const THEMES = {
     fakeout: FAKEOUT_FLOATERS,     // 🎭 Fake Out: disguises, question marks and pencils, on a violet night
     jeffinitely: [],   // 📼 draws its own full-colour retro scene instead (RetroBackdrop.jsx)
     spring: [],        // 🌷 draws its own full-colour garden instead (GardenBackdrop.jsx)
+    snacks: [],        // 🍔 draws its own drive-thru parking lot at night instead (SnackBackdrop.jsx)
 };
 
 export default function AnimatedBackground() {
@@ -494,6 +497,7 @@ export default function AnimatedBackground() {
             <div className="gt-blob b3" />
             {theme === 'jeffinitely' && <RetroBackdrop />}
             {theme === 'spring' && <GardenBackdrop />}
+            {theme === 'snacks' && <SnackBackdrop />}
 
             {floaters.map((f, i) => (
                 <div

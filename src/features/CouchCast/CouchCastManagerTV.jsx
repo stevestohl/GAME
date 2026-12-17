@@ -110,6 +110,8 @@ export default function CouchCastManager() {
     const lobbyTrack = lobbyTrackFor('couchCast', roomData?.expansion);
     const hasCrew = !!roomData;   // 🛋️ the Couch Cast crew shows up in every deck
     const crewTheme = crewThemeFor(roomData?.expansion);
+    // 🍔 Snack Attack has its own crew in the lobby (a drive-thru); the rest of its game keeps the Core crew for now
+    const lobbyCrewTheme = roomData?.expansion === 'snacks' ? 'snacks' : crewTheme;
 
     // 🎭 Fetch the end credits' music ("Curtain Call") once the game's under way, so it's ready for the end
     useEffect(() => { if (gameState && !['creating', 'lobby'].includes(gameState)) preloadCreditsSong('couch'); }, [gameState]);
@@ -404,7 +406,7 @@ export default function CouchCastManager() {
                     <CouchCastLobby 
                         roomCode={roomData.roomCode} 
                         players={playersArray} musicTrack={lobbyTrack}
-                        crew crewTheme={crewTheme}
+                        crew crewTheme={lobbyCrewTheme}
                         scoreFor={(player) => roomData.attack?.scores?.[player.name]?.hits} />
                 );
 

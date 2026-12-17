@@ -16,7 +16,7 @@ import CircusShow from '../Mixup/CircusShow.jsx';
 import FakeOutSpyShow from '../FakeOut/FakeOutSpyShow.jsx';
 
 // `crew`: the couch and its characters crawl in under the players card (Couch Cast's decks;
-// `crewTheme` says which cast, and the Holiday deck also gets snow). `scoreFor`: a player's lobby game score, if the game has one
+// `crewTheme` says which cast, and the Holiday deck also gets snow; 'snacks' is Snack Attack's drive-thru). `scoreFor`: a player's lobby game score, if the game has one
 // `quizShow`: game show contestants take the couch's spot under the players card (Trivia Cast)
 // `circusShow`: two clowns do the same (Temple Mix Up)
 // Players go two to a row with small avatars, scrolling if there are more than fit, and "Waiting for..." sits beside "Players" to leave them room
@@ -160,7 +160,7 @@ export default function CouchCastLobby({ roomCode, players = [], title = 'Couch 
                     <QRCodeSVG 
                       value={joinUrl} 
                       style={{ width: '100%', height: '100%', maxWidth: '100%', maxHeight: '100%', objectFit: 'contain' }}
-                      fgColor={crew && crewTheme === 'jeffinitely' ? '#3d1a7a' : crew && crewTheme === 'spring' ? '#17603a' : '#014eb6'}   // 📼 deep purple on the Jeffinitely deck, 🌷 leaf green on Full Bloom
+                      fgColor={crew && crewTheme === 'jeffinitely' ? '#3d1a7a' : crew && crewTheme === 'spring' ? '#17603a' : crew && crewTheme === 'snacks' ? '#8f1420' : '#014eb6'}   // 📼 deep purple on the Jeffinitely deck, 🌷 leaf green on Full Bloom, 🍔 ketchup on Snack Attack
                       level="H" 
                       includeMargin={false}
                     />
