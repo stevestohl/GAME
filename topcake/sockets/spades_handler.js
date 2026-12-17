@@ -1,4 +1,5 @@
 import SpadesGame from '../models/SpadesGame.js';
+import { determineWinner } from '../utils/spades_logic.js';
 
 /**
  * Registers the Spades namespace on the socket.io server.
@@ -135,6 +136,9 @@ export default function registerSpadesNamespace(namespace) {
         const game = await SpadesGame.findOne({ gameId });
         if (!game) return socket.emit('errorMsg', 'Game not found.');
 
+        if (game.status === 'completed') {
+          return socket.emit('errorMsg', 'Game is over.');
+        }
         if (game.currentTurn !== userId) {
           return socket.emit('errorMsg', "It's not your turn.");
         }
@@ -163,50 +167,18 @@ export default function registerSpadesNamespace(namespace) {
         });
 
         if (game.trick.length === 4) {
-          // Determine winner logic
-          const { trick } = game;
-          const { trumpSuit } = game;
-          let bestTrump = null;
-          let bestLead = null;
-          let currentHighestTrumpRank = -1;
-          let currentHighestLeadRank = -1;
-          const leadSuit = trick[0].card.suit;
-
-          for (const played of trick) {
-            const card = played.card;
-            if (card.suit === trumpSuit) {
-              if (card.rank > currentHighestTrumpRank) {
-                currentHighestTrumpRank = card.rank;
-                bestTrump = played;
-              }
-            } else if (card.suit === leadSuit) {
-              if (card.rank > currentHighestLeadRank) {
-                currentHighestLeadRank = card.rank;
-                bestLead = played;
-              }
-            }
-          }
-
-          let winner = null;
-          if (bestTrump) {
-            winner = bestTrump.userId;
-          } else if (bestLead) {
-            winner = bestLead.userId;
-          } else {
-            winner = trick[trick.length - 1].userId;
-          }
-
+          const winnerId = determineWinner(game);
           game.finishedTricks.push({
-            winnerId: winner,
-            cards: trick.map(t => t.card)
+            winnerId,
+            cards: game.trick.map(t => t.card)
           });
-
           game.trick = [];
-          const winnerPlayer = game.players.find(p => p.userId === winner);
+          const winnerPlayer = game.players.find(p => p.userId === winnerId);
           if (winnerPlayer) {
             winnerPlayer.wonTricks += 1;
           }
-          game.currentTurn = winner;
+          game.currentTurn = winnerId;
+
         }
 
         await game.save();
