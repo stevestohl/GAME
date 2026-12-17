@@ -1,0 +1,260 @@
+/* ♠️ Spades on phones: the whole table on every phone, with your own cards underneath */
+
+/* ===================== CARDS ===================== */
+/* Sized by their width; the writing scales with the card (container units), so one card works at every size */
+.sp-card {
+  container-type: inline-size;
+  position: relative;
+  flex-shrink: 0;
+  aspect-ratio: 5 / 7;
+  border-radius: 9%/6.5%;
+  background: #fff;
+  color: #1b1b1b;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 3px 8px rgba(0, 0, 0, 0.16);
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sp-card.is-red { color: #d6283a; }
+.sp-card-corner {
+  position: absolute;
+  top: 5%;
+  left: 8%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 0.92;
+  font-weight: 800;
+}
+.sp-card-rank { font-size: 30cqw; letter-spacing: -0.04em; }
+.sp-card-suit { font-size: 26cqw; }
+.sp-card-pip { position: absolute; right: 9%; bottom: 4%; font-size: 58cqw; line-height: 1; }
+/* The back: TopCake pink and purple stripes with a gold spade-ish dot */
+.sp-card.is-back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255, 209, 102, 0.95) 0 14%, transparent 15%),
+    repeating-linear-gradient(45deg, #c2185b 0 6%, #7a1fd6 6% 12%);
+  border: 2px solid #fff;
+}
+
+.sp-bot-face {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: #f1f3f5;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+/* ===================== THE SCORES ===================== */
+.sp-scores { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 0.5rem; }
+.sp-score {
+  border-radius: 12px;
+  padding: 0.35rem 0.5rem;
+  background: #f8f9fa;
+  border-top: 5px solid var(--team);
+  text-align: left;
+  line-height: 1.15;
+  min-width: 0;
+}
+.sp-score.is-mine { background: #fff5fa; }
+.sp-score-top { display: flex; align-items: baseline; justify-content: space-between; gap: 0.3rem; }
+.sp-score-name { font-weight: 800; color: var(--team-ink); font-size: 0.9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-score-points { font-weight: 900; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.sp-score-meta { font-size: 0.72rem; color: #52514e; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===================== THE TABLE ===================== */
+/* You at the bottom, your partner across the top, the other team either side, the trick in the middle */
+.sp-table {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr);
+  grid-template-areas:
+    ".    top    ."
+    "left middle right"
+    ".    bottom .";
+  gap: 4px;
+  align-items: center;
+  justify-items: center;
+  padding: 6px;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 50% 45%, #2f9e6b 0%, #1d6b48 75%);
+  box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.12), inset 0 4px 16px rgba(0, 0, 0, 0.35);
+  margin-bottom: 0.5rem;
+}
+.sp-pos-top { grid-area: top; }
+.sp-pos-left { grid-area: left; }
+.sp-pos-right { grid-area: right; }
+.sp-pos-bottom { grid-area: bottom; }
+
+.sp-seat {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  max-width: 100px;
+  padding: 4px 3px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 2px solid transparent;
+  color: #fff;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.sp-seat-face { position: relative; border-radius: 50%; box-shadow: 0 0 0 3px var(--team); line-height: 0; }
+.sp-seat-name { font-weight: 800; font-size: 0.75rem; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-seat-name small { font-weight: 500; opacity: 0.8; }
+.sp-seat.is-turn { border-color: #ffd166; box-shadow: 0 0 12px rgba(255, 209, 102, 0.7); }
+.sp-seat.is-taking { border-color: #ffd166; animation: sp-bump 0.4s ease-out; }
+.sp-seat.is-away { opacity: 0.7; }
+.sp-dealer {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  color: #1b1b1b;
+  font-size: 0.65rem;
+  font-weight: 900;
+  line-height: 18px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+}
+.sp-chips { display: flex; gap: 3px; justify-content: center; flex-wrap: wrap; }
+.sp-chip {
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: #1b1b1b;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.sp-chip.is-empty { background: rgba(255, 255, 255, 0.22); color: #fff; }
+.sp-chip.is-thinking { background: #ffd166; animation: sp-pulse 0.8s ease-in-out infinite alternate; }
+.sp-chip.is-nil { background: #c77dff; color: #fff; }
+.sp-chip.is-took { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.sp-chip.is-made { background: #2f9e44; color: #fff; }
+.sp-seat-clock { font-size: 0.7rem; font-weight: 900; color: #ffd166; font-variant-numeric: tabular-nums; }
+.sp-seat-clock.is-low { color: #ff8787; animation: sp-pulse 0.5s ease-in-out infinite alternate; }
+
+/* The trick in the middle: each card lands in front of whoever played it */
+.sp-middle {
+  grid-area: middle;
+  position: relative;
+  width: 100%;
+  height: 150px;
+  --w: 44px;
+  transition: height 0.25s ease;
+}
+.sp-table.is-bidding .sp-middle { height: 84px; }
+.sp-slot { position: absolute; width: var(--w); }
+.sp-slot .sp-card { width: 100%; animation: sp-land 0.25s ease-out; }
+.sp-slot-top { top: 0; left: 50%; transform: translateX(-50%); }
+.sp-slot-bottom { bottom: 0; left: 50%; transform: translateX(-50%); }
+.sp-slot-left { left: 2px; top: 50%; transform: translateY(-50%) rotate(-6deg); }
+.sp-slot-right { right: 2px; top: 50%; transform: translateY(-50%) rotate(6deg); }
+.sp-slot.is-winner { z-index: 2; }
+.sp-slot.is-winner .sp-card { box-shadow: 0 0 0 3px #ffd166, 0 0 16px rgba(255, 209, 102, 0.85); }
+.sp-slot.is-loser { opacity: 0.7; }
+.sp-middle-message {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  text-align: center;
+  font-size: 0.8rem;
+  line-height: 1.25;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+  pointer-events: none;
+}
+.sp-middle-message strong { color: #ffd166; font-size: 0.95rem; }
+.sp-deal { display: flex; justify-content: center; margin-bottom: 4px; }
+.sp-deal .sp-card { width: 24px; animation: sp-deal 0.6s ease-in-out infinite alternate; }
+.sp-deal .sp-card + .sp-card { margin-left: -14px; }
+.sp-deal .sp-card:nth-child(2) { animation-delay: 0.1s; }
+.sp-deal .sp-card:nth-child(3) { animation-delay: 0.2s; }
+.sp-deal .sp-card:nth-child(4) { animation-delay: 0.3s; }
+
+/* ===================== YOUR TURN ===================== */
+.sp-turn { font-weight: 800; font-size: 1.05rem; margin: 0.1rem 0 0.4rem; }
+.sp-turn.is-mine { color: #2b8a3e; }
+.sp-clock { font-weight: 800; font-variant-numeric: tabular-nums; }
+.sp-clock.is-low { color: #ffd43b; }
+.sp-note { font-size: 0.78rem; color: #6c757d; margin: 0.4rem 0 0; }
+
+/* My hand: seven to a row, big enough to tap */
+.sp-hand { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0.3rem 0; }
+.sp-hand-card {
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 9%/6.5%;
+  transition: transform 0.15s ease, opacity 0.15s ease, filter 0.15s;
+}
+.sp-hand-card .sp-card { width: 100%; }
+.sp-hand-card.is-dim { opacity: 0.4; filter: grayscale(0.4); }
+.sp-hand-card.is-selected { transform: translateY(-10px); }
+.sp-hand-card.is-selected .sp-card { box-shadow: 0 0 0 3px #ffd166, 0 6px 14px rgba(0, 0, 0, 0.3); }
+.sp-hand-card:focus-visible { outline: 3px solid #2a78d6; outline-offset: 2px; }
+
+/* Bidding: 0 (Nil) to 13 */
+.sp-bids { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin: 0.4rem 0; }
+.sp-bid {
+  padding: 0.5rem 0;
+  border-radius: 10px;
+  border: 2px solid #dee2e6;
+  background: #fff;
+  font-weight: 800;
+  font-size: 1.05rem;
+  color: #1b1b1b;
+}
+.sp-bid.is-nil { font-size: 0.85rem; color: #7b2cbf; }
+.sp-bid.is-suggested { border-color: #ff8fc2; }
+.sp-bid.is-picked { background: #e6398b; border-color: #e6398b; color: #fff; }
+.sp-bid-hint { font-size: 0.8rem; color: #52514e; }
+
+/* ===================== LOBBY ===================== */
+.sp-lobby-seats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0.5rem 0; }
+.sp-lobby-seat {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 10px;
+  background: #f8f9fa;
+  border-left: 5px solid var(--team);
+  font-size: 0.9rem;
+  text-align: left;
+  min-width: 0;
+}
+.sp-lobby-seat.is-me { background: #fff3bf; }
+.sp-lobby-seat span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sp-lobby-team { font-size: 0.75rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--team-ink); text-align: left; margin-top: 0.3rem; }
+.sp-rules { text-align: left; font-size: 0.85rem; }
+.sp-rules p { margin-bottom: 0.45rem; }
+
+/* ===================== THE HAND'S SCORE ===================== */
+.sp-result { border-radius: 12px; padding: 0.5rem 0.6rem; background: #f8f9fa; border-top: 5px solid var(--team); text-align: left; }
+.sp-result + .sp-result { margin-top: 0.5rem; }
+.sp-result.is-mine { background: #fff5fa; }
+.sp-history { width: 100%; font-size: 0.8rem; font-variant-numeric: tabular-nums; margin-top: 0.5rem; }
+.sp-history th, .sp-history td { padding: 0.15rem 0.3rem; text-align: right; }
+.sp-history th:first-child, .sp-history td:first-child { text-align: left; }
+.sp-history thead th { border-bottom: 1px solid #dee2e6; }
+.sp-big { font-size: 2.6rem; line-height: 1.1; }
+
+/* ===================== MOTION ===================== */
+@keyframes sp-pulse { from { opacity: 1; } to { opacity: 0.55; } }
+@keyframes sp-land { from { transform: scale(1.25); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes sp-deal { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-5px) rotate(4deg); } }
+@keyframes sp-bump { 0% { transform: scale(1); } 50% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .sp-card, .sp-slot, .sp-chip, .sp-seat, .sp-middle, .sp-hand-card { animation: none !important; transition: none !important; }
+}

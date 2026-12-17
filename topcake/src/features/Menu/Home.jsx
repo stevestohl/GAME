@@ -43,9 +43,9 @@ const GAMES = [
     {
         id: 'spades',
         title: 'Spades',
-        players: '4 players',
+        players: '1-4 players',
         to: '/spades-create',
-        description: 'A trick-taking card game where players work in teams to win tricks. Win your bids and claim victory!',
+        description: 'The classic partners card game, right on your phones. Bid your tricks, follow suit and watch out for spades. Short on players? Bots take the empty seats.',
     },
 ];
 

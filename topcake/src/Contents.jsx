@@ -31,6 +31,8 @@ import BarHome from './features/Bar/BarHome.jsx'
 import DrinkQuiz from './features/Bar/DrinkQuiz.jsx'
 import DrinkList from './features/Bar/DrinkList.jsx'
 import BarFlashcards from './features/Bar/BarFlashcards.jsx'
+import SpadesManager from './features/Spades/SpadesManager.jsx'
+import SpadesCreate from './features/Spades/SpadesCreate.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 
 // Redirect that keeps the ?room=... part of the address
@@ -74,6 +76,9 @@ export default function Contents() {
             <Route path="/tictactoe-create" element={<GameGate game="tictactoe"><TicTacToeCreateScreen /></GameGate>} /> 
             <Route path="/trivia" element={<TriviaManager />} />
             <Route path="/trivia-create" element={<GameGate game="trivia"><TriviaCreateScreen /></GameGate>} />
+            {/* ♠️ Spades (phones only, bots fill empty seats) */}
+            <Route path="/spades" element={<SpadesManager />} />
+            <Route path="/spades-create" element={<GameGate game="spades"><SpadesCreate /></GameGate>} />
             
             {/* Manager Routes */}
             <Route path="/prompt2" element={<Prompt2GameManager />} />

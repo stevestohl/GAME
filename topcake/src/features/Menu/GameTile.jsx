@@ -101,6 +101,19 @@ const ICONS = {
             </g>
         </>
     ),
+    // ♠️ Spades: two fanned cards with a spade on the front one
+    spades: (
+        <>
+            <g transform="rotate(-12 100 116)">
+                <rect x="64" y="36" width="52" height="74" rx="8" />
+            </g>
+            <g transform="rotate(10 100 116)">
+                {/* Filled with the tile's own colors, so the card behind doesn't show through */}
+                <rect x="84" y="36" width="52" height="74" rx="8" fill="url(#tileBg-spades)" />
+                <path d="M110 54 C104 64 94 70 94 80 C94 87 102 90 107 85 C106 91 104 95 101 97 H119 C116 95 114 91 113 85 C118 90 126 87 126 80 C126 70 116 64 110 54 Z" fill="#fff" />
+            </g>
+        </>
+    ),
     // Noughts and crosses grid
     tictactoe: (
         <>
@@ -158,6 +171,7 @@ const LABELS = {
     trivia: 'Trivia',
     prompt2: 'Prompt 2',
     tictactoe: 'Tic-Tac-Toe',
+    spades: 'Spades',
     join: 'Join Room',
 };
 

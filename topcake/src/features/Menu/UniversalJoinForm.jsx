@@ -95,6 +95,9 @@ export default function UniversalJoinScreen() {
             case 'T':
                 targetRoute = `/tictactoe?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
                 break;
+            case 'S':   // Spades
+                targetRoute = `/spades?room=${code}&name=${encodeURIComponent(playerName.trim())}`;
+                break;
             case 'R':
                 // FIXED: Now properly routes to the TriviaManager with guest credentials
                 targetRoute = `/trivia?room=${code}&role=guest&name=${encodeURIComponent(playerName.trim())}`;
