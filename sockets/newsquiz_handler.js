@@ -1,4 +1,4 @@
-// 📰 The comedy news quiz (its name is in shared/newsQuiz.js): one week's deck of 20 questions, on a TV with phones.
+// 📰 The comedy news quiz (its name is in shared/newsQuiz.js): one week's deck of questions, on a TV with phones.
 //
 //   lobby -> rules -> [segment -> leadin -> question, or write then vote -> reveal -> leadout -> scores] ... -> final
 //
@@ -14,7 +14,7 @@ import { randomUUID } from "crypto";
 import { guardCreateRoom } from '../db/gameVisibility.js';
 import { questionsForGame, playableDecks } from '../db/newsDecks.js';
 import { userFromToken } from '../controllers/admin_auth.js';
-import { QUESTIONS_PER_DECK, SEGMENTS, SCORES_LINE, GAME_NAME, POINTS, RULES_LINES, questionLines, revealLine, segmentOf } from '../shared/newsQuiz.js';
+import { SCORES_LINE, GAME_NAME, POINTS, partOf, questionLines, revealLine, rulesLines, showParts } from '../shared/newsQuiz.js';
 import { startRoomJanitor } from "./roomJanitor.js";
 import { handleBotLobby, botLater, clearBotTimers, nobodyLeft, between } from "./bots.js";
 import { botAnswer, answerDelay } from "./triviaBot.js";
@@ -71,8 +71,8 @@ const getSafeRoom = (room) => {
         week: room.week,
         isPreview: !!room.isPreview,
         number: q ? room.index + 1 : 0,
-        total: room.questions.length || QUESTIONS_PER_DECK,
-        segment: q ? segmentOf(q.slot) : null,
+        total: room.total,   // how many questions are being played
+        segment: q ? partOf(room.index + 1, room.total) : null,   // which of showParts(total), from 0
         endTime: room.endTime,
         serverTime: Date.now(),
         isPaused: !!room.isPaused,
@@ -210,8 +210,8 @@ export default function registerNewsQuizNamespace(NNS) {
             sendLines(room);
         }
 
-        if (state === 'rules') talk(room, talkTime(RULES_LINES.join(' '), { min: 4000, extra: 15000 }));
-        if (state === 'segment') talk(room, talkTime(SEGMENTS[segmentOf(q.slot)].line, { min: 3500 }));
+        if (state === 'rules') talk(room, talkTime(rulesLines(room.total).join(' '), { min: 4000, extra: 15000 }));
+        if (state === 'segment') talk(room, talkTime(showParts(room.total)[partOf(index + 1, room.total)].line, { min: 3500 }));
         if (state === 'leadin' || state === 'leadout') {
             const bumper = state === 'leadin' ? q.leadIn : q.leadOut;
             talk(room, talkTime(bumper.line || '', { min: bumper.picture ? 4000 : 2500, extra: bumper.line ? 8000 : 2000 }));
@@ -382,27 +382,27 @@ export default function registerNewsQuizNamespace(NNS) {
 
         // ---------- The TV makes a room, for one week's deck ----------
         socket.on('createRoom', guardCreateRoom('newsquiz', socket, async (data) => {
-            let questions = null;
+            let deck = null;
             let canPreview = false;
             try {
                 canPreview = !!(await userFromToken(data.authToken));
-                questions = await questionsForGame(data.week, canPreview);
+                deck = await questionsForGame(data.week, canPreview);
             } catch (err) {
                 console.error(`${LABEL} Couldn't load a deck:`, err.message);
                 return socket.emit('joinError', "Couldn't load that week's questions just now. Try again in a moment.");
             }
-            if (!questions) return socket.emit('joinError', "That week's questions aren't out yet. Pick another week.");
+            if (!deck) return socket.emit('joinError', "That week's questions aren't out yet. Pick another week.");
             leaveOtherRooms(socket);
             const roomCode = makeRoomCode();
             const room = {
                 roomCode, week: data.week, played: [], gameState: 'lobby', step: 0, hostId: null, timerId: null, playerCount: 0, canPreview,
-                isPreview: questions.length < QUESTIONS_PER_DECK,
+                isPreview: !deck.isLive, total: deck.questions.length,
                 players: { [socket.id]: { id: socket.id, name: data.playerName || 'Caster', isCaster: true, isPlayerHost: false, isConnected: true, joinOrder: -1 } },
             };
             clearGame(room);
             rooms[roomCode] = room;
             socket.join(roomCode);
-            console.log(`${LABEL} Room ${roomCode} made (week ending ${room.week}, ${questions.length} questions).`);
+            console.log(`${LABEL} Room ${roomCode} made (week ending ${room.week}, ${room.total} questions).`);
             return socket.emit('roomCreated', { roomCode });
         }));
 
@@ -461,13 +461,13 @@ export default function registerNewsQuizNamespace(NNS) {
             if (here(room).length < MIN_PLAYERS) return socket.emit('joinError', `${GAME_NAME} needs at least ${MIN_PLAYERS} players.`);
             room.starting = true;
             // Read again here, so a fix made on the admin tab since the room was made is in
-            const questions = await questionsForGame(room.week, room.canPreview)
+            const deck = await questionsForGame(room.week, room.canPreview)
                 .catch((err) => { console.error(`${LABEL} Room ${roomCode}: couldn't load the questions:`, err.message); return null; });
             room.starting = false;
             if (rooms[roomCode] !== room || room.gameState !== 'lobby') return;
-            if (!questions) return socket.emit('joinError', "Couldn't load the questions just now. Try starting again in a moment.");
+            if (!deck) return socket.emit('joinError', "Couldn't load the questions just now. Try starting again in a moment.");
             clearGame(room);
-            room.questions = questions;
+            Object.assign(room, { questions: deck.questions, total: deck.questions.length, isPreview: !deck.isLive });
             room.played = [...new Set([...room.played, room.week])];
             sendPictures(room);
             sendLines(room);
@@ -523,7 +523,8 @@ export default function registerNewsQuizNamespace(NNS) {
             broadcast(roomCode);
         });
 
-        // Same players, back to the lobby: with the newest week they haven't played, if there is one
+        // Same players, back to the lobby: with the newest week they haven't played, if there is one (a deck that's being
+        // tried out before it's live just plays again)
         socket.on('playAgain', async ({ roomCode } = {}) => {
             const room = rooms[roomCode];
             if (!room || room.gameState !== 'final' || room.starting || !isTV(room, socket)) return;
@@ -531,8 +532,8 @@ export default function registerNewsQuizNamespace(NNS) {
             const decks = await playableDecks(false).catch(() => []);
             room.starting = false;
             if (rooms[roomCode] !== room || room.gameState !== 'final') return;
-            const fresh = decks.find((deck) => !room.played.includes(deck.week));
-            if (fresh) { room.week = fresh.week; room.isPreview = false; }
+            const fresh = !room.isPreview && decks.find((deck) => !room.played.includes(deck.week));
+            if (fresh) Object.assign(room, { week: fresh.week, total: fresh.questions });
             Object.keys(room.players).forEach((id) => { if (!room.players[id].isCaster && !room.players[id].isConnected) delete room.players[id]; });
             handLeaderOn(room);
             clearGame(room);

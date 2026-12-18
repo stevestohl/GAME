@@ -1,7 +1,7 @@
 // 📰 The news quiz's rules: the order of the show, the clocks, and the points.
 // The name, the point values and the host's lines are in shared/newsQuiz.js; checking a fake and mixing the answers are
 // Fake Out's own rules (fakeoutRules.js). No sockets or database here: node --test sockets/newsquizRules.test.js
-import { POINTS, segmentOf } from "../shared/newsQuiz.js";
+import { POINTS, partOf } from "../shared/newsQuiz.js";
 import { buildOptions, scoreRound, voteSeconds } from "./fakeoutRules.js";
 
 export const MIN_PLAYERS = 2;
@@ -32,13 +32,13 @@ export const truthAt = (results) => REVEAL.suspense + results.filter((r) => !r.i
 /**
  * What comes after `state`, for the question at `index` (0-based) of `questions`: { state, index }.
  *   segment -> leadin -> question, or write then vote -> reveal -> leadout -> scores (at the end of a part) -> ... -> final
- * A bumper is skipped when the question doesn't have one.
+ * A bumper is skipped when the question doesn't have one, and a short show has fewer parts (shared/newsQuiz.js showParts).
  */
 export const nextStep = (state, index, questions) => {
     const q = questions[index];
     const ask = (i) => ({ state: questions[i].type === 'fakeout' ? 'write' : 'question', index: i });
     const open = (i) => (questions[i].leadIn ? { state: 'leadin', index: i } : ask(i));
-    const isNewPart = (i) => i === 0 || segmentOf(questions[i].slot) !== segmentOf(questions[i - 1].slot);
+    const isNewPart = (i) => i === 0 || partOf(i + 1, questions.length) !== partOf(i, questions.length);
     const start = (i) => (isNewPart(i) ? { state: 'segment', index: i } : open(i));
     const finish = () => {
         if (index + 1 >= questions.length) return { state: 'final', index };

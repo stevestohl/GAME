@@ -5,7 +5,7 @@ import { MANAGED_GAMES } from '../db/adminCatalog.js'
 import { listSources, listContent, createContent, updateContent, deleteContent, signContentUpload } from '../controllers/admin_content_controller.js'
 import { topResponses, library, voiceLines, cleanUpVoiceLines, voiceAllowance } from '../controllers/admin_dashboard_controller.js'
 import { visibleGames, updateVisibility, listTopcakeGames, updateTopcakeVisibility } from '../controllers/admin_visibility_controller.js'
-import { listDecks, getDeck, saveQuestion, clearQuestion, swapQuestions, setDeckStatus, recordVoice, signNewsUpload, newsDecksForGame } from '../controllers/admin_news_controller.js'
+import { listDecks, getDeck, saveQuestion, clearQuestion, swapQuestions, setSize, setDeckStatus, recordVoice, signNewsUpload, newsDecksForGame } from '../controllers/admin_news_controller.js'
 import { listReports, updateReport, unblock } from '../controllers/admin_safety_controller.js'
 
 // 🔐 The admin API behind game-temple.org/admin. Everything except signing in needs a valid token.
@@ -49,6 +49,7 @@ router.get('/dashboard/voice-allowance', requireOwner, safe(voiceAllowance))
 router.get('/news', requireOwner, safe(listDecks))
 router.post('/news/upload', requireOwner, safe(signNewsUpload))
 router.get('/news/:week', requireOwner, safe(getDeck))
+router.patch('/news/:week', requireOwner, safe(setSize))
 router.post('/news/:week/swap', requireOwner, safe(swapQuestions))
 router.post('/news/:week/status', requireOwner, safe(setDeckStatus))
 router.post('/news/:week/voice', requireOwner, safe(recordVoice))

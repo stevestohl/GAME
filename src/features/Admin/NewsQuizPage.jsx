@@ -1,14 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Badge, Button, Form, ProgressBar, Spinner, Table } from 'react-bootstrap';
 import { adminFetch, uploadNewsPicture } from './adminApi.js';
-import { GAME_NAME, LIMITS, QUESTIONS_PER_DECK, QUESTIONS_PER_SEGMENT, QUESTION_TYPES, SEGMENTS, weekLabel } from '../../../shared/newsQuiz.js';
+import { GAME_NAME, LIMITS, MAX_QUESTIONS, QUESTION_TYPES, showParts, weekLabel } from '../../../shared/newsQuiz.js';
 import '../../styles/newsadmin.css';
 
 /**
- * 📰 The News quiz tab (owner only): pick the week, then write its 20 questions, one row each. Every row is always open
- * for editing, and the boxes it shows follow its type. A row saves on its own, finished or not. The bumpers (a picture
- * and a line for the host) play before and after a question; the pictures in the middle column show while it's played.
- * When all 20 are done the deck can be marked Ready: it goes live by itself on Thursday night (db/newsDecks.js).
+ * 📰 The News quiz tab (owner only): pick the week and how many questions it has (1 to 50), then write them, one row each.
+ * Every row is always open for editing, and the boxes it shows follow its type. A row saves on its own, finished or not.
+ * The bumpers (a picture and a line for the host) play before and after a question; the pictures in the middle column show
+ * while it's played.
+ * When they're all done the deck can be marked Ready: it goes live by itself on Thursday night (db/newsDecks.js).
  */
 const PICTURE_TYPES = 'image/jpeg,image/png,image/webp,image/gif';   // what the server's upload signature allows
 const MAX_PICTURE_MB = 10;
@@ -24,6 +25,8 @@ const boxes = (list, count) => Array.from({ length: Math.max(count, (list || [])
 const toDraft = (q) => ({ ...BLANK_ROW, ...q, wrong: boxes(q.wrong, LIMITS.wrong), fakes: boxes(q.fakes, LIMITS.minFakes), accept: (q.accept || []).join('\n'), pictures: q.pictures || [], isTrue: q.isTrue ?? null });
 const FIELDS = Object.keys(BLANK_ROW);
 const isSame = (a, b) => FIELDS.every((field) => JSON.stringify(a[field]) === JSON.stringify(b[field]));
+
+const SIZES = Array.from({ length: MAX_QUESTIONS }, (_, i) => i + 1);
 
 const liveText = (date) => new Date(date).toLocaleString(undefined, { weekday: 'long', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
 
@@ -60,7 +63,7 @@ export default function NewsQuizPage() {
     const showDeck = (loaded, keep) => {
         setDeck(loaded);
         setDrafts(Object.fromEntries(loaded.questions.map((q) => [q.slot, keep[q.slot] || toDraft(q)])));
-        setDecks((list) => list?.map((d) => (d.week === loaded.week ? { ...d, status: loaded.status, liveAt: loaded.liveAt, done: loaded.done } : d)));
+        setDecks((list) => list?.map((d) => (d.week === loaded.week ? { ...d, status: loaded.status, liveAt: loaded.liveAt, size: loaded.size, done: loaded.done } : d)));
     };
 
     // 🎙️ While the host's lines are being recorded, look again every few seconds
@@ -116,7 +119,7 @@ export default function NewsQuizPage() {
                 return keep;
             });
             setDeck(loaded);
-            setDecks((list) => list?.map((d) => (d.week === loaded.week ? { ...d, status: loaded.status, liveAt: loaded.liveAt, done: loaded.done } : d)));
+            setDecks((list) => list?.map((d) => (d.week === loaded.week ? { ...d, status: loaded.status, liveAt: loaded.liveAt, size: loaded.size, done: loaded.done } : d)));
             return true;
         } catch (err) {
             setError(`Question ${slot}: ${err.message}`);
@@ -151,6 +154,14 @@ export default function NewsQuizPage() {
     };
     const swap = (a, b) => act(() => adminFetch(`/news/${week}/swap`, { method: 'POST', body: { a, b } }), unsaved([a, b]));
 
+    // Fewer questions: the ones past the end stay saved, they just don't play. (Typing that isn't saved would be lost.)
+    const setSize = (size) => {
+        const lost = dirtySlots.filter((slot) => slot > size);
+        if (lost.length) { setError(`Question ${lost[0]} has changes that aren't saved. Save or undo them first.`); return; }
+        setNotice('');
+        act(() => adminFetch(`/news/${week}`, { method: 'PATCH', body: { size } }), unsaved());
+    };
+
     const setStatus = async (action) => {
         if (action === 'post' && !window.confirm(`Post this deck now? Anyone who can see ${GAME_NAME} can play it straight away.`)) return;
         if (action === 'down' && deck.status === 'live' && !window.confirm('Take this deck down? Nobody will be able to start a new game with it until it goes back up.')) return;
@@ -178,7 +189,9 @@ export default function NewsQuizPage() {
 
     if (!decks) return error ? <Alert variant="danger">{error}</Alert> : <Spinner animation="border" />;
 
-    const allDone = deck?.done === QUESTIONS_PER_DECK;
+    const allDone = !!deck && deck.done === deck.size;
+    const parts = deck ? showParts(deck.size) : [];
+    const whenDone = deck?.size === 1 ? 'Once the question is finished' : `Once all ${deck?.size} questions are finished`;
     const isPastLive = deck && new Date(deck.liveAt) <= new Date();
 
     return (
@@ -187,16 +200,24 @@ export default function NewsQuizPage() {
                 <Form.Group controlId="news-week">
                     <Form.Label className="fw-bold small text-secondary mb-1">Week ending</Form.Label>
                     <Form.Select value={week} onChange={(e) => pickWeek(e.target.value)} disabled={working} style={{ minWidth: '300px' }}>
-                        {decks.map((d) => <option key={d.week} value={d.week}>{weekLabel(d.week)} · {d.status === 'draft' ? `${d.done} of ${QUESTIONS_PER_DECK}` : STATUS[d.status].label}</option>)}
+                        {decks.map((d) => <option key={d.week} value={d.week}>{weekLabel(d.week)} · {d.status === 'draft' ? `${d.done} of ${d.size}` : STATUS[d.status].label}</option>)}
                     </Form.Select>
                 </Form.Group>
+                {deck && (
+                    <Form.Group controlId="news-size">
+                        <Form.Label className="fw-bold small text-secondary mb-1">Questions</Form.Label>
+                        <Form.Select value={deck.size} onChange={(e) => setSize(Number(e.target.value))} disabled={working}>
+                            {SIZES.map((n) => <option key={n} value={n}>{n}</option>)}
+                        </Form.Select>
+                    </Form.Group>
+                )}
                 {deck && (
                     <div className="news-progress">
                         <div className="small fw-bold mb-1">
                             <Badge bg={STATUS[deck.status].bg} className="me-2">{STATUS[deck.status].label}</Badge>
-                            {deck.done} of {QUESTIONS_PER_DECK} questions finished
+                            {deck.done} of {deck.size} {deck.size === 1 ? 'question' : 'questions'} finished
                         </div>
-                        <ProgressBar now={deck.done} max={QUESTIONS_PER_DECK} variant={allDone ? 'success' : 'primary'} style={{ height: '8px' }} aria-label="Questions finished" />
+                        <ProgressBar now={deck.done} max={deck.size} variant={allDone ? 'success' : 'primary'} style={{ height: '8px' }} aria-label="Questions finished" />
                     </div>
                 )}
                 {deck && (
@@ -220,9 +241,10 @@ export default function NewsQuizPage() {
                     {deck.status === 'live' && `Live since ${liveText(deck.liveAt)}.`}
                     {deck.status === 'scheduled' && `Goes live by itself on ${liveText(deck.liveAt)}.`}
                     {deck.status === 'draft' && (isPastLive
-                        ? `Thursday night has passed. Once all ${QUESTIONS_PER_DECK} questions are finished, post it whenever you like.`
-                        : `Once all ${QUESTIONS_PER_DECK} questions are finished, mark it Ready and it goes live by itself on ${liveText(deck.liveAt)}.`)}
-                    {' '}Questions play from 1 to {QUESTIONS_PER_DECK}.
+                        ? `Thursday night has passed. ${whenDone}, post it whenever you like.`
+                        : `${whenDone}, mark it Ready and it goes live by itself on ${liveText(deck.liveAt)}.`)}
+                    {deck.size > 1 && ` Questions play from 1 to ${deck.size}.`}
+                    {deck.kept > 0 && ` ${deck.kept} more ${deck.kept === 1 ? 'question is' : 'questions are'} saved past number ${deck.size}. Raise the number to get ${deck.kept === 1 ? 'it' : 'them'} back.`}
                     {deck.voice && (
                         <span className="d-block mt-1">
                             🎙️ {deck.voice.made} of {deck.voice.total} of the host's lines are recorded.{' '}
@@ -256,7 +278,7 @@ export default function NewsQuizPage() {
                             {deck.questions.map((q) => {
                                 const { slot } = q;
                                 const draft = drafts[slot] || toDraft(q);
-                                const segment = (slot - 1) % QUESTIONS_PER_SEGMENT === 0 ? SEGMENTS[(slot - 1) / QUESTIONS_PER_SEGMENT] : null;
+                                const segment = parts.find((part) => part.first === slot);
                                 return (
                                     <React.Fragment key={slot}>
                                         {segment && <tr className="news-segment"><td colSpan={7}>{segment.name}</td></tr>}
@@ -268,7 +290,7 @@ export default function NewsQuizPage() {
                                             busy={busy[slot]}
                                             locked={working || busy[slot] === 'saving'}
                                             canMoveUp={slot > 1 && !isDirty(slot) && !isDirty(slot - 1)}
-                                            canMoveDown={slot < QUESTIONS_PER_DECK && !isDirty(slot) && !isDirty(slot + 1)}
+                                            canMoveDown={slot < deck.size && !isDirty(slot) && !isDirty(slot + 1)}
                                             onChange={(changes) => change(slot, changes)}
                                             onUpload={(files, apply) => upload(slot, files, apply)}
                                             onSave={() => save(slot)}

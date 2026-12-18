@@ -94,7 +94,7 @@ function NewsQuizTV({ roomCode, casterName }) {
     const elapsed = useRevealClock(room?.reveal, isPaused, 100);
     useHost(socket, room, { onLine: (i) => { if (gameState === 'rules') setRuleCard(i); }, now: () => elapsed });
     const lobbyCode = gameState === 'lobby' ? room.roomCode : null;
-    useEffect(() => { if (lobbyCode) { setRuleCard(0); preloadVoice(showLines(), lobbyCode); } }, [lobbyCode]);
+    useEffect(() => { if (lobbyCode) { setRuleCard(0); preloadVoice(showLines(room.total), lobbyCode); } }, [lobbyCode, room?.total]);
     useEffect(() => stopVoice, []);
 
     // 🎺 The sting opens the show and each part of it; 🎵 something quiet plays while everyone thinks
@@ -146,10 +146,10 @@ function NewsQuizTV({ roomCode, casterName }) {
         }
         switch (gameState) {
             case 'lobby': return (
-                <CouchCastLobby title={`${GAME_NAME}: the week ending ${weekLabel(room.week, { short: true })}${room.isPreview ? ' (draft)' : ''}`} roomCode={roomCode}
+                <CouchCastLobby title={`${GAME_NAME}: the week ending ${weekLabel(room.week, { short: true })}${room.isPreview ? ' (not live yet)' : ''}`} roomCode={roomCode}
                     players={Object.values(room.players)} musicTrack={lobbyTrack} qrColor="#14151c" stage={<MoonAnchor mood="asleep" className="nq-lobby-moon" />} />
             );
-            case 'rules': return <RulesTV card={ruleCard} onSkip={() => socket.emit('skip', { roomCode, step: room.step })} />;
+            case 'rules': return <RulesTV total={room.total} card={ruleCard} onSkip={() => socket.emit('skip', { roomCode, step: room.step })} />;
             case 'segment': return <SegmentTV room={room} />;
             case 'leadin':
             case 'leadout': return <BumperTV room={room} />;

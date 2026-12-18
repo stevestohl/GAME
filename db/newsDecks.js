@@ -1,7 +1,7 @@
 import NewsQuestion from "../models/NewsQuestion.js";
 import NewsDeck from "../models/NewsDeck.js";
 import { isTruth, isSameAnswer } from "../sockets/fakeoutRules.js";
-import { QUESTIONS_PER_DECK, LIMITS, BLANK, isQuestionType, rightAnswer, deckWeeks, goesLiveAt, isDeckWeek } from "../shared/newsQuiz.js";
+import { DEFAULT_QUESTIONS, LIMITS, BLANK, isQuestionType, rightAnswer, deckWeeks, goesLiveAt, isDeckWeek } from "../shared/newsQuiz.js";
 
 // 📰 The news quiz's decks: what a row still needs, which decks are up, and the questions for one game.
 // The admin tab (controllers/admin_news_controller.js) and the game (sockets/newsquiz_handler.js) both come here.
@@ -42,23 +42,28 @@ export const rowProblem = (row) => {
     return null;
 };
 
+/** How many questions this week's deck has: the owner's number, or 20 */
+export const deckSize = (deck) => deck?.size || DEFAULT_QUESTIONS;
+
 /** 'draft' (not marked Ready), 'scheduled' (Ready, waiting for Thursday night) or 'live' */
 export const deckStatus = (deck, now = Date.now()) => {
     if (!deck?.ready || !deck.liveAt) return 'draft';
     return new Date(deck.liveAt).getTime() <= now ? 'live' : 'scheduled';
 };
 
-/** Every week's deck, for the admin tab's dropdown and the game's: { week, status, liveAt, done } (done: rows ready to play) */
+/** Every week's deck, for the admin tab's dropdown and the game's: { week, status, liveAt, size, done } (done: rows ready to play) */
 export const allDecks = async (now = Date.now()) => {
     const [rows, decks] = await Promise.all([NewsQuestion.find({}).lean(), NewsDeck.find({}).lean()]);
     return deckWeeks(now).map((week) => {
         const deck = decks.find((d) => d._id === week);
+        const size = deckSize(deck);
+        const mine = rows.filter((row) => row.week === week && row.slot <= size);
         return {
             week,
             status: deckStatus(deck, now),
             liveAt: deck?.ready ? deck.liveAt : goesLiveAt(week),
-            done: rows.filter((row) => row.week === week && !rowProblem(row)).length,
-            started: rows.some((row) => row.week === week && !isEmptyRow(row)),
+            size,
+            done: mine.filter((row) => !rowProblem(row)).length,
         };
     });
 };
@@ -69,7 +74,7 @@ export const allDecks = async (now = Date.now()) => {
  */
 export const playableDecks = async (canPreview) => (await allDecks())
     .filter((deck) => deck.status === 'live' || (canPreview && deck.done > 0))
-    .map(({ week, status, liveAt, done }) => ({ week, status, liveAt, questions: done }))
+    .map(({ week, status, liveAt, size, done }) => ({ week, status, liveAt, size, questions: done }))
     .reverse();
 
 // A saved row -> what the game uses. `_____` is always the same length, so the screens can find it.
@@ -89,16 +94,18 @@ const forGame = (row) => ({
 });
 
 /**
- * One game's questions, in order, or null if this deck can't be played by this person (not up yet, and they're not the
- * owner or an admin). Throws if the database can't be read.
+ * One game's questions, in order: { questions, isLive }, or null if this deck can't be played by this person (not up yet,
+ * and they're not the owner or an admin). An unfinished deck plays just its finished questions. Throws if the database
+ * can't be read.
  */
 export const questionsForGame = async (week, canPreview) => {
     if (!isDeckWeek(week)) return null;
     const deck = await NewsDeck.findById(week).lean();
-    if (deckStatus(deck) !== 'live' && !canPreview) return null;
-    const rows = await NewsQuestion.find({ week, slot: { $gte: 1, $lte: QUESTIONS_PER_DECK } }).sort({ slot: 1 }).lean();
+    const isLive = deckStatus(deck) === 'live';
+    if (!isLive && !canPreview) return null;
+    const rows = await NewsQuestion.find({ week, slot: { $gte: 1, $lte: deckSize(deck) } }).sort({ slot: 1 }).lean();
     const ready = rows.filter((row) => !rowProblem(row)).map(forGame);
-    return ready.length ? ready : null;
+    return ready.length ? { questions: ready, isLive } : null;
 };
 
 /** "What's _ _ _?" typed with any number of underscores becomes the one blank the game draws */

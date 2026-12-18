@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { GAME_NAME, RULES_LINES, SEGMENTS, WRITE_LINE, VOTE_LINE, SCORES_LINE, LAST_SCORES_LINE, askLine, revealLine, POINTS, QUESTIONS_PER_DECK } from '../../../shared/newsQuiz.js';
-import { leadersOf, namesList } from '../FakeOut/fakeOutShared.js';
+import { GAME_NAME, WRITE_LINE, VOTE_LINE, SCORES_LINE, LAST_SCORES_LINE, askLine, revealLine, rulesLines, showParts, POINTS } from '../../../shared/newsQuiz.js';
+import { leadersOf, namesList, plural } from '../FakeOut/fakeOutShared.js';
 import { speak, stopVoice } from '../../voice.js';
 
 // 📰 What the news quiz's screens share. The name, the points and the host's recorded lines are in shared/newsQuiz.js
@@ -14,14 +14,17 @@ export const REVEAL = { suspense: 1600, fake: 3600 };
 // 🎵 Something quiet while everyone thinks (src/timerMusic.js)
 export const MUSIC = { question: 'lounge-wait', write: 'marimba-mull', vote: 'lounge-wait' };
 
-/** The TV's rules, one card for each of the host's lines (RULES_LINES, in the same order) */
-export const RULE_CARDS = [
+/** The TV's rules, one card for each of the host's lines (rulesLines, in the same order) */
+export const ruleCards = (total) => [
     { title: GAME_NAME, text: 'The week’s headlines, read by someone who would rather be in bed.' },
-    { title: 'Multiple choice', text: `${QUESTIONS_PER_DECK} questions in all. Pick the right answer for ${POINTS.choice} points.` },
+    { title: 'Multiple choice', text: `${plural(total, 'question')} in all. Pick the right answer for ${POINTS.choice} points.` },
     { title: 'True or false', text: `Did it really happen? ${POINTS.truefalse} points.` },
     { title: 'Fake out', text: `Write a fake answer, then find the real one for ${POINTS.fakeout}. +${POINTS.fooled} for everyone who falls for yours.` },
     { title: 'Most points wins', text: 'No prize for speed. Take your time. He certainly will.' },
 ];
+
+/** The part of the show that's on: { name, line, first, count } */
+export const partNow = (room) => showParts(room.total)[room.segment];
 
 // 🗞️ The ticker along the bottom of the TV. All made up, and about nobody.
 export const TICKER = [
@@ -70,8 +73,8 @@ export const headlineFor = (room) => {
 // What he says in the parts he talks through. `wait`: ms before he starts (the music sting, the suspense)
 const talkFor = (room) => {
     switch (room.gameState) {
-        case 'rules': return { lines: RULES_LINES, wait: 1400 };
-        case 'segment': return { lines: [SEGMENTS[room.segment].line], wait: 1700 };
+        case 'rules': return { lines: rulesLines(room.total), wait: 1400 };
+        case 'segment': return { lines: [partNow(room).line], wait: 1700 };
         case 'leadin':
         case 'leadout': return { lines: [room.bumper?.line].filter(Boolean), wait: 500 };
         case 'reveal': return { lines: [revealLine({ type: room.question.type, question: room.question.text, answer: room.reveal.answer })], at: room.reveal.truthAt };

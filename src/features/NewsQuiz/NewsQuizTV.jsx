@@ -4,8 +4,8 @@ import MoonAnchor from './MoonAnchor.jsx';
 import { CheckIcon } from '../FakeOut/FakeOutIcons.jsx';
 import { playBell, playStamp } from './newsQuizSounds.js';
 import {
-    GAME_NAME, SEGMENTS, RULE_CARDS, REVEAL, TICKER, WRITE_LINE, VOTE_LINE, byKey, headlineFor, letterFor, namesList, playersOf, plural,
-    splitQuestion, standings, useCountdown, weekLabel,
+    GAME_NAME, REVEAL, TICKER, WRITE_LINE, VOTE_LINE, byKey, headlineFor, letterFor, namesList, partNow, playersOf, plural,
+    ruleCards, showParts, splitQuestion, standings, useCountdown, weekLabel,
 } from './newsQuizShared.js';
 
 // 📰 The news quiz on the TV: a late-night news desk in black, newsprint cream and desk-lamp yellow.
@@ -25,7 +25,7 @@ function TopBar({ room, seconds = null }) {
     return (
         <div className="nq-top">
             <div>
-                <div className="nq-top-part">{SEGMENTS[room.segment]?.name}</div>
+                <div className="nq-top-part">{partNow(room)?.name}</div>
                 <div className="nq-top-count">Question {room.number} of {room.total}</div>
             </div>
             {seconds !== null && <div className={`nq-clock ${seconds <= 5 ? 'is-low' : ''}`}>{seconds}</div>}
@@ -73,8 +73,9 @@ function Faces({ room }) {
 }
 
 // ---------- How to play ----------
-export function RulesTV({ card, onSkip }) {
-    const rule = RULE_CARDS[card] || RULE_CARDS[0];
+export function RulesTV({ total, card, onSkip }) {
+    const rules = ruleCards(total);
+    const rule = rules[card] || rules[0];
     return (
         <div className="fullscreen-gameplay-container nq-tv">
             <div className="nq-split">
@@ -84,7 +85,7 @@ export function RulesTV({ card, onSkip }) {
                         <div className="nq-rule-title">{rule.title}</div>
                         <div className="nq-rule-text">{rule.text}</div>
                     </div>
-                    <div className="nq-dots">{RULE_CARDS.map((r, i) => <span key={r.title} className={i === card ? 'is-on' : ''} />)}</div>
+                    <div className="nq-dots">{rules.map((r, i) => <span key={r.title} className={i === card ? 'is-on' : ''} />)}</div>
                     <button type="button" className="nq-skip" onClick={onSkip}>Skip the rules</button>
                 </div>
             </div>
@@ -95,15 +96,15 @@ export function RulesTV({ card, onSkip }) {
 
 // ---------- A new part of the show ----------
 export function SegmentTV({ room }) {
-    const segment = SEGMENTS[room.segment];
+    const parts = showParts(room.total).length;
     return (
         <div className="fullscreen-gameplay-container nq-tv">
             <div className="nq-center">
                 <div className="nq-segment">
                     <div className="nq-segment-rule" />
-                    <div className="nq-segment-name">{segment.name}</div>
+                    <div className="nq-segment-name">{partNow(room).name}</div>
                     <div className="nq-segment-rule" />
-                    <div className="nq-segment-sub">Part {room.segment + 1} of {SEGMENTS.length}</div>
+                    <div className="nq-segment-sub">{parts > 1 ? `Part ${room.segment + 1} of ${parts}` : plural(room.total, 'question')}</div>
                 </div>
                 <MoonAnchor talks className="nq-host is-small" />
             </div>

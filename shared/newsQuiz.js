@@ -5,7 +5,10 @@
 // game, the admin tab and the host all follow. (Inside the code the game is always "newsquiz", whatever it's called.)
 export const GAME_NAME = 'Slow News Night';
 
-export const QUESTIONS_PER_DECK = 20;
+// How many questions a week's deck has: 20, unless the owner picks another number for it on the admin tab
+export const DEFAULT_QUESTIONS = 20;
+export const MAX_QUESTIONS = 50;
+export const isDeckSize = (n) => Number.isInteger(n) && n >= 1 && n <= MAX_QUESTIONS;
 
 // The question types, and the points for each. A right true/false is worth half: it's a coin flip. In a fake out, the
 // real answer is worth the same as any other right answer, and each player who falls for your fake gets you a bit more.
@@ -17,16 +20,38 @@ export const QUESTION_TYPES = [
 export const isQuestionType = (type) => QUESTION_TYPES.some((t) => t.id === type);
 export const POINTS = { choice: 100, truefalse: 50, fakeout: 100, fooled: 50 };
 
-// The show's four parts, five questions each, in the order the questions are written
-export const SEGMENTS = [
-    { name: 'Front Page', line: 'We begin on the Front Page.' },
-    { name: 'Page Two', line: 'Page Two. The editor stopped reading here, but we go on.' },
-    { name: 'The Fine Print', line: 'The Fine Print. Please hold your phone a little closer.' },
-    { name: 'Back Page', line: 'And finally, the Back Page. Five questions left, and then we can all go to bed.' },
-];
-export const QUESTIONS_PER_SEGMENT = QUESTIONS_PER_DECK / SEGMENTS.length;
-/** Which part a question (1 to 20) is in, 0 to 3 */
-export const segmentOf = (slot) => Math.min(SEGMENTS.length - 1, Math.floor((slot - 1) / QUESTIONS_PER_SEGMENT));
+const ONES = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen'];
+const TENS = ['', '', 'twenty', 'thirty', 'forty', 'fifty'];
+/** 1 to 59 as the host says it, at the start of a sentence: "Twenty-five" */
+export const numberWord = (n) => {
+    const word = n < 20 ? ONES[n] : [TENS[Math.floor(n / 10)], ONES[n % 10]].filter(Boolean).join('-');
+    return word.charAt(0).toUpperCase() + word.slice(1);
+};
+const questionCount = (n) => `${numberWord(n)} ${n === 1 ? 'question' : 'questions'}`;
+
+/**
+ * The parts of a show with `total` questions, in order: [{ name, line, first, count }], `first` being the part's first
+ * question (from 1). Four parts, or fewer in a short show so each has at least three questions; a show always ends on
+ * the Back Page, unless there's only the one part.
+ */
+const MIN_PER_PART = 3;
+export const showParts = (total) => {
+    const front = { name: 'Front Page', line: 'We begin on the Front Page.' };
+    const two = { name: 'Page Two', line: 'Page Two. The editor stopped reading here, but we go on.' };
+    const fine = { name: 'The Fine Print', line: 'The Fine Print. Please hold your phone a little closer.' };
+    const back = { name: 'Back Page' };
+    const only = { ...front, line: 'We begin on the Front Page. We also end there.' };
+    const howMany = Math.max(1, Math.min(4, Math.floor(total / MIN_PER_PART)));
+    const parts = [[only], [front, back], [front, two, back], [front, two, fine, back]][howMany - 1];
+    const startOf = (i) => Math.floor((i * total) / howMany) + 1;
+    return parts.map((part, i) => {
+        const count = startOf(i + 1) - startOf(i);
+        const line = part.line || `And finally, the Back Page. ${questionCount(count)} left, and then we can all go to bed.`;
+        return { name: part.name, line, first: startOf(i), count };
+    });
+};
+/** Which part question `number` (from 1) of `total` is in, from 0 */
+export const partOf = (number, total) => showParts(total).filter((part) => part.first <= number).length - 1;
 
 // What fits on the TV, the phones and in one line from the host
 export const LIMITS = { question: 220, answer: 80, fake: 40, line: 300, wrong: 3, minFakes: 3, maxFakes: 8, maxAccept: 20, pictures: 4 };
@@ -73,11 +98,11 @@ export const weekLabel = (week, { short = false } = {}) => new Date(toDay(week))
 // ---------- 🎙️ What the host says ----------
 // In one place so the lines can be recorded ahead of a game (controllers/newsVoice.js) word for word as the TV asks for
 // them. Nothing here has a player's name in it: those lines are in src/features/NewsQuiz/newsQuizShared.js.
-export const RULES_LINES = [
+export const rulesLines = (total) => [
     `Good evening. This is ${GAME_NAME}, and I'm awake, technically.`,
-    `Twenty questions about the week's headlines. Some are multiple choice, for ${POINTS.choice} points each.`,
-    `Some are true or false, for ${POINTS.truefalse}, because a coin could do it.`,
-    `And for some, you write a fake answer. Find the real one for ${POINTS.fakeout} points, and get ${POINTS.fooled} more for everyone who falls for yours.`,
+    `${questionCount(total)} about the week's headlines. Multiple choice is worth ${POINTS.choice} points.`,
+    `True or false is worth ${POINTS.truefalse}, because a coin could do it.`,
+    `And in a fake out, you write a fake answer. Find the real one for ${POINTS.fakeout} points, and get ${POINTS.fooled} more for everyone who falls for yours.`,
     'Most points at the end wins. Phones ready. Let\'s get this over with.',
 ];
 export const WRITE_LINE = 'Write a fake answer. Make it sound real.';
@@ -110,5 +135,5 @@ export const questionLines = (q) => [
     q.leadOutLine,
 ].filter(Boolean);
 
-/** The lines every game uses, whatever the deck */
-export const showLines = () => [...RULES_LINES, ...SEGMENTS.map((s) => s.line), WRITE_LINE, VOTE_LINE, SCORES_LINE, LAST_SCORES_LINE];
+/** The lines a show with `total` questions uses, whatever they are */
+export const showLines = (total) => [...rulesLines(total), ...showParts(total).map((part) => part.line), WRITE_LINE, VOTE_LINE, SCORES_LINE, LAST_SCORES_LINE];

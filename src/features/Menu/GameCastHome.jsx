@@ -79,7 +79,7 @@ const GAME_ROWS = [
     {
         // 📰 Its tile is black, where the others are blue
         id: 'newsquiz', title: NEWS_QUIZ_NAME, players: '2–10 players', to: '/newsquiz-setup', label: `Set up a ${NEWS_QUIZ_NAME} game`,
-        description: "Twenty questions about the week's headlines, read by a moon who should be in bed. New questions every other week.",
+        description: "The week's headlines in a quiz, read by a moon who should be in bed. New questions every other week.",
         tile: <NewsQuizTile />,
     },
     {

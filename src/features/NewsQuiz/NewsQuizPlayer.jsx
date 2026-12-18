@@ -14,7 +14,7 @@ import { playChime } from '../../chime.js';
 import MoonAnchor from './MoonAnchor.jsx';
 import { Question } from './NewsQuizTV.jsx';
 import {
-    GAME_NAME, LIMITS, POINTS, SEGMENTS, VOTE_LINE, WRITE_LINE, byKey, leadersOf, letterFor, namesList, playersOf, plural, standings,
+    GAME_NAME, LIMITS, POINTS, VOTE_LINE, WRITE_LINE, byKey, leadersOf, letterFor, namesList, partNow, playersOf, plural, standings,
     useCountdown, useRevealClock, weekLabel,
 } from './newsQuizShared.js';
 
@@ -230,7 +230,7 @@ export default function NewsQuizPlayer({ roomCode, playerName }) {
     }
 
     // ---------- The host has the floor: the rules, a new part, a bumper, the scores, or waiting for the answer ----------
-    const heading = { rules: 'How to play', segment: SEGMENTS[room.segment]?.name, scores: 'The standings', reveal: 'And the answer is...' }[gameState] || 'Look at the TV';
+    const heading = { rules: 'How to play', segment: partNow(room)?.name, scores: 'The standings', reveal: 'And the answer is...' }[gameState] || 'Look at the TV';
     return (
         <Frame title={title}>
             <MoonAnchor className="nq-phone-moon" />

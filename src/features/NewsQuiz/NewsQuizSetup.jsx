@@ -4,12 +4,16 @@ import { useNavigate } from 'react-router-dom';
 import NewsQuizTile from './NewsQuizTile.jsx';
 import MoonAnchor from './MoonAnchor.jsx';
 import { createNewsQuizRoom } from './newsQuizCreate.js';
-import { GAME_NAME, QUESTIONS_PER_DECK, POINTS, weekLabel } from '../../../shared/newsQuiz.js';
+import { GAME_NAME, POINTS, weekLabel } from '../../../shared/newsQuiz.js';
+import { plural } from './newsQuizShared.js';
 import { adminFetch } from '../Admin/adminApi.js';
 import PickerPill from '../Menu/PickerPill.jsx';
 import { preloadLobbyMusic, lobbyTrackFor } from '../CouchCast/lobbyMusic.js';
 import { useSetBackgroundTheme } from '../Menu/backgroundTheme.js';
 import '../../styles/newsquiz.css';
+
+// A question takes about a minute and a quarter, with its bumpers and the answer
+const howLong = (questions) => (questions < 8 ? 'Just a few minutes.' : `About ${Math.round((questions * 1.25) / 5) * 5} minutes.`);
 
 /**
  * 📰 The news quiz's setup: what it is, and which week to play (the newest is picked). Everyone sees the weeks that are up;
@@ -29,7 +33,8 @@ export default function NewsQuizSetup() {
             .then(({ decks: list }) => {
                 setDecks(list);
                 const newest = (status) => list.find((d) => d.status === status);
-                setWeek((newest('live') || newest('scheduled') || list[0])?.week || '');
+                const start = (newest('live') || newest('scheduled') || list[0])?.week || '';
+                setWeek((now) => (list.some((d) => d.week === now) ? now : start));   // (a week that's already been picked stays)
             })
             .catch(() => setError("Couldn't load the weeks. The server may be waking up."));
     };
@@ -44,7 +49,7 @@ export default function NewsQuizSetup() {
     const picked = decks?.find((d) => d.week === week);
     const noteFor = (deck) => {
         if (deck.status === 'live') return '';
-        return deck.status === 'scheduled' ? ' · not live yet' : ` · draft, ${deck.questions} of ${QUESTIONS_PER_DECK}`;
+        return deck.status === 'scheduled' ? ' · not live yet' : ` · draft, ${deck.questions} of ${deck.size}`;
     };
 
     return (
@@ -59,8 +64,8 @@ export default function NewsQuizSetup() {
                                 <Col xs={8} className="text-start">
                                     <div className="fw-bold mb-1">{GAME_NAME}<span className="text-muted fw-normal small ms-2">2–10 players</span></div>
                                     <div className="small text-secondary lh-sm">
-                                        {QUESTIONS_PER_DECK} questions about the week's headlines, read by a moon who should be in bed.
-                                        Cast one extra device to the TV. About 25 minutes.
+                                        {picked ? plural(picked.questions, 'question') : 'Questions'} about the week's headlines, read by a moon who should be in bed.
+                                        Cast one extra device to the TV.{picked && ` ${howLong(picked.questions)}`}
                                     </div>
                                 </Col>
                             </Row>

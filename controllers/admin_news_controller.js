@@ -1,8 +1,8 @@
 import NewsQuestion from "../models/NewsQuestion.js";
 import NewsDeck from "../models/NewsDeck.js";
-import { allDecks, deckStatus, isEmptyRow, playableDecks, rowId, rowProblem, tidyBlank } from "../db/newsDecks.js";
+import { allDecks, deckSize, deckStatus, isEmptyRow, playableDecks, rowId, rowProblem, tidyBlank } from "../db/newsDecks.js";
 import { canStorePictures, keepPicture, signUpload } from "../db/pictureStore.js";
-import { QUESTIONS_PER_DECK, LIMITS, goesLiveAt, isDeckWeek, isQuestionType } from "../shared/newsQuiz.js";
+import { MAX_QUESTIONS, LIMITS, goesLiveAt, isDeckSize, isDeckWeek, isQuestionType } from "../shared/newsQuiz.js";
 import { recordDeck, voiceProgress } from "./newsVoice.js";
 import { userFromToken } from "./admin_auth.js";
 
@@ -62,12 +62,15 @@ const toScreen = (slot, row) => ({
 
 const deckFor = async (week) => {
     const [rows, deck] = await Promise.all([NewsQuestion.find({ week }).lean(), NewsDeck.findById(week).lean()]);
-    const questions = Array.from({ length: QUESTIONS_PER_DECK }, (_, i) => toScreen(i + 1, rows.find((row) => row.slot === i + 1)));
+    const size = deckSize(deck);
+    const questions = Array.from({ length: size }, (_, i) => toScreen(i + 1, rows.find((row) => row.slot === i + 1)));
     return {
         week,
         status: deckStatus(deck),
         liveAt: deck?.ready ? deck.liveAt : goesLiveAt(week),
+        size,
         done: questions.filter((q) => !q.problem).length,
+        kept: rows.filter((row) => row.slot > size && !isEmptyRow(row)).length,   // written, but past the deck's size
         questions,
         canUpload: canStorePictures(),
         voice: deck?.ready ? await voiceProgress(week) : null,   // 🎙️ the host's lines, recorded once the deck is Ready
@@ -79,10 +82,11 @@ const getWeek = (req, res) => {
     res.status(404).json({ message: "There's no deck for that week." });
     return null;
 };
-const getSlot = (value, res) => {
+const getSlot = async (week, value, res) => {
     const slot = Number(value);
-    if (Number.isInteger(slot) && slot >= 1 && slot <= QUESTIONS_PER_DECK) return slot;
-    res.status(404).json({ message: `A deck has questions 1 to ${QUESTIONS_PER_DECK}.` });
+    const size = deckSize(await NewsDeck.findById(week).lean());
+    if (Number.isInteger(slot) && slot >= 1 && slot <= size) return slot;
+    res.status(404).json({ message: `That deck has questions 1 to ${size}.` });
     return null;
 };
 const isUp = async (week) => !!(await NewsDeck.findById(week).lean())?.ready;
@@ -96,10 +100,28 @@ export const getDeck = async (req, res) => {
     if (week) res.json({ deck: await deckFor(week) });
 };
 
+// ---------- PATCH /api/admin/news/:week { size } : how many questions this week has ----------
+// Questions past a smaller size stay saved, and come back if it's raised again. A deck that's Ready has to stay finished.
+export const setSize = async (req, res) => {
+    const week = getWeek(req, res);
+    if (!week) return;
+    const size = Number(req.body?.size);
+    if (!isDeckSize(size)) return res.status(400).json({ message: `A deck can have 1 to ${MAX_QUESTIONS} questions.` });
+    const up = await isUp(week);
+    if (up) {
+        const rows = await NewsQuestion.find({ week }).lean();
+        const missing = Array.from({ length: size }, (_, i) => i + 1).filter((slot) => rowProblem(rows.find((row) => row.slot === slot)));
+        if (missing.length) return res.status(400).json({ message: `This deck is marked Ready, so it can't have unfinished questions (${missing.join(', ')}). Take the deck down first, then change the number.` });
+    }
+    await NewsDeck.updateOne({ _id: week }, { $set: { size, updatedBy: req.adminUser.username } }, { upsert: true });
+    if (up) recordDeck(week);   // (he says how many questions there are)
+    res.json({ deck: await deckFor(week) });
+};
+
 // ---------- PATCH /api/admin/news/:week/:slot (the whole row) ----------
 export const saveQuestion = async (req, res) => {
     const week = getWeek(req, res);
-    const slot = week && getSlot(req.params.slot, res);
+    const slot = week && await getSlot(week, req.params.slot, res);
     if (!slot) return;
     const { values, error } = readRow(req.body);
     if (error) return res.status(400).json({ message: error });
@@ -122,7 +144,7 @@ export const saveQuestion = async (req, res) => {
 // ---------- DELETE /api/admin/news/:week/:slot ----------
 export const clearQuestion = async (req, res) => {
     const week = getWeek(req, res);
-    const slot = week && getSlot(req.params.slot, res);
+    const slot = week && await getSlot(week, req.params.slot, res);
     if (!slot) return;
     if (await isUp(week)) return res.status(400).json({ message: 'This deck is marked Ready. Take it down before clearing a question.' });
     await NewsQuestion.deleteOne({ _id: rowId(week, slot) });
@@ -132,8 +154,8 @@ export const clearQuestion = async (req, res) => {
 // ---------- POST /api/admin/news/:week/swap { a, b } : two questions change places ----------
 export const swapQuestions = async (req, res) => {
     const week = getWeek(req, res);
-    const a = week && getSlot(req.body?.a, res);
-    const b = a && getSlot(req.body?.b, res);
+    const a = week && await getSlot(week, req.body?.a, res);
+    const b = a && await getSlot(week, req.body?.b, res);
     if (!b) return;
     if (a !== b) {
         const rows = await NewsQuestion.find({ week, slot: { $in: [a, b] } }).lean();
@@ -157,11 +179,9 @@ export const setDeckStatus = async (req, res) => {
     const { action } = req.body || {};
     if (!['ready', 'post', 'down'].includes(action)) return res.status(400).json({ message: 'Unknown action.' });
     if (action !== 'down') {
-        const { done, questions } = await deckFor(week);
-        if (done < QUESTIONS_PER_DECK) {
-            const missing = questions.filter((q) => q.problem).map((q) => q.slot);
-            return res.status(400).json({ message: `All ${QUESTIONS_PER_DECK} questions have to be finished first. Still to do: ${missing.join(', ')}.` });
-        }
+        const { questions } = await deckFor(week);
+        const missing = questions.filter((q) => q.problem).map((q) => q.slot);
+        if (missing.length) return res.status(400).json({ message: `Every question has to be finished first. Still to do: ${missing.join(', ')}.` });
     }
     const ready = action !== 'down';
     const liveAt = action === 'post' ? new Date() : goesLiveAt(week);

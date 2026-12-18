@@ -2,7 +2,8 @@ import mongoose from "mongoose";
 
 // 📰 One question for the news quiz (collection `newsquizquestions`), written on the admin site's News quiz tab.
 // Its _id is the deck's week and its place in the deck ("2026-12-25#07"), so a place never has two questions.
-//   week:     the Friday the deck's week ends on ("2026-12-25"); slot: 1 to 20, the order they're played
+//   week:     the Friday the deck's week ends on ("2026-12-25"); slot: 1 to 50, the order they're played.
+//             A row past the deck's size (models/NewsDeck.js) is kept, but not played
 //   type:     'choice', 'truefalse' or 'fakeout'. Fields the type doesn't use are kept, so switching back loses nothing.
 //   question: what's asked. It can have _____ where the answer goes, but doesn't need to.
 //   answer:   the right answer (choice and fakeout); wrong: the three wrong choices (choice); isTrue (truefalse)

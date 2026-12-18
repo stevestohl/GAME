@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { answerSeconds, nextStep, optionsFor, scoreQuestion, truthAt, REVEAL } from './newsquizRules.js';
-import { goesLiveAt, isDeckWeek, deckWeeks, questionLines, revealLine, segmentOf } from '../shared/newsQuiz.js';
+import { goesLiveAt, isDeckWeek, deckWeeks, isDeckSize, numberWord, partOf, questionLines, revealLine, rulesLines, showLines, showParts } from '../shared/newsQuiz.js';
 import { rowProblem, isEmptyRow, deckStatus } from '../db/newsDecks.js';
 
 const choice = { slot: 1, type: 'choice', question: 'Who?', answer: 'A goat', wrong: ['B', 'C', 'D'] };
@@ -30,7 +30,32 @@ test('a half-written deck still plays through', () => {
     const seen = [];
     let at = { state: 'rules', index: 0 };
     while (at.state !== 'final') { at = nextStep(at.state, at.index, questions); seen.push(at.state); }
-    assert.deepEqual(seen, ['segment', 'question', 'reveal', 'scores', 'segment', 'question', 'reveal', 'final']);
+    assert.deepEqual(seen, ['segment', 'question', 'reveal', 'question', 'reveal', 'final']);
+});
+
+test('a show of any length, 1 to 50, is split into parts that fit', () => {
+    for (let total = 1; total <= 50; total += 1) {
+        const parts = showParts(total);
+        assert.equal(parts.reduce((sum, part) => sum + part.count, 0), total);
+        assert.equal(parts.length, total < 6 ? 1 : total < 9 ? 2 : total < 12 ? 3 : 4);
+        if (parts.length > 1) {
+            assert.ok(parts.every((part) => part.count >= 3));
+            assert.equal(parts.at(-1).name, 'Back Page');
+        }
+        const questions = Array.from({ length: total }, (_, i) => ({ ...choice, slot: i + 1 }));
+        const seen = [];
+        let at = { state: 'rules', index: 0 };
+        while (at.state !== 'final') { at = nextStep(at.state, at.index, questions); seen.push(at.state); assert.ok(seen.length < 300); }
+        assert.equal(seen.filter((s) => s === 'question').length, total);
+        assert.equal(seen.filter((s) => s === 'segment').length, parts.length);
+        assert.equal(seen.filter((s) => s === 'scores').length, parts.length - 1);
+        assert.ok(showLines(total).every((line) => line && !/undefined|NaN/.test(line)));
+    }
+    assert.deepEqual([1, 5, 6, 20].map((n) => partOf(n, 20)), [0, 0, 1, 3]);
+    assert.deepEqual([1, 20, 21, 50].map(numberWord), ['One', 'Twenty', 'Twenty-one', 'Fifty']);
+    assert.match(rulesLines(1)[1], /^One question about/);
+    assert.match(showParts(20)[3].line, /Five questions left/);
+    assert.deepEqual([0, 1, 50, 51, 2.5, '3', null].map(isDeckSize), [false, true, true, false, false, false, false]);
 });
 
 test('options: one right answer each, and nothing says which', () => {
@@ -72,7 +97,6 @@ test('weeks: every other Friday, live Thursday 6 PM Pacific in winter and summer
     assert.ok(!isDeckWeek('2027-01-01'));
     assert.ok(!isDeckWeek('2026-12-11'));
     assert.deepEqual(deckWeeks(Date.parse('2026-12-17')).slice(0, 2), ['2026-12-25', '2027-01-08']);
-    assert.deepEqual([1, 5, 6, 20].map(segmentOf), [0, 0, 1, 3]);
 });
 
 test('what a row still needs', () => {
