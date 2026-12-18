@@ -2,7 +2,7 @@ import React from 'react';
 import { GAME_NAME } from '../../../shared/newsQuiz.js';
 
 /**
- * 📰 Game tile for the news quiz, drawn in code to match the others, but black instead of blue: the sleepy moon who reads
+ * 📰 Game tile for the news quiz, drawn in code to match the others, but black instead of blue: the deadpan moon who reads
  * the news, at his desk, in white line art. The name fits itself to the tile: up to two lines, however long it is.
  */
 const FONT = "Georgia, 'Times New Roman', serif";
@@ -32,9 +32,10 @@ export default function NewsQuizTile({ className = 'w-100 h-100', style }) {
             </defs>
             <rect width="200" height="200" fill="url(#nqTileBg)" />
             <g fill="none" stroke="#fff" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round">
-                {/* The moon, with his eyes nearly shut */}
+                {/* The moon, not impressed: flat lids over his eyes */}
                 <circle cx="100" cy="54" r="34" />
-                <path d="M80 52 q7 6 14 0 M106 52 q7 6 14 0" />
+                <path d="M79 49 h16 M105 49 h16" />
+                <path d="M88 55 v1 M112 55 v1" strokeWidth="7" />
                 <path d="M92 70 h16" />
                 <circle cx="78" cy="34" r="3" strokeWidth="4" />
                 {/* Shoulders, collar and tie, behind the desk */}
@@ -42,8 +43,6 @@ export default function NewsQuizTile({ className = 'w-100 h-100', style }) {
                 <path d="M100 108 l-5 8 l5 8 l5 -8 Z" fill="#ffd23f" stroke="#ffd23f" strokeWidth="3" />
                 <path d="M34 126 H166" />
             </g>
-            <text x="146" y="34" fill="#ffd23f" fontFamily={FONT} fontWeight="700" fontSize="19">z</text>
-            <text x="159" y="20" fill="#ffd23f" fontFamily={FONT} fontWeight="700" fontSize="13">z</text>
             {lines.map((line, i) => (
                 <text key={line} x="100" y={lines.length === 1 ? 166 : 154 + i * (size + 3)} textAnchor="middle" fill="#fff" fontSize={size} fontWeight="700" fontFamily={FONT}>{line}</text>
             ))}

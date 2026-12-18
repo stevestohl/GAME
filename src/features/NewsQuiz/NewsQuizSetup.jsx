@@ -64,7 +64,7 @@ export default function NewsQuizSetup() {
                                 <Col xs={8} className="text-start">
                                     <div className="fw-bold mb-1">{GAME_NAME}<span className="text-muted fw-normal small ms-2">2–10 players</span></div>
                                     <div className="small text-secondary lh-sm">
-                                        {picked ? plural(picked.questions, 'question') : 'Questions'} about the week's headlines, read by a moon who should be in bed.
+                                        {picked ? plural(picked.questions, 'question') : 'Questions'} about the week's headlines, hosted by a full moon in a suit.
                                         Cast one extra device to the TV.{picked && ` ${howLong(picked.questions)}`}
                                     </div>
                                 </Col>

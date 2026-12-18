@@ -10,7 +10,7 @@ import {
 
 // 📰 The news quiz on the TV: a late-night news desk in black, newsprint cream and desk-lamp yellow.
 
-/** The bottom of the screen, all through the show: a ticker of very slow news */
+/** The bottom of the screen, all through the show: a ticker of very small news */
 export function Ticker() {
     const line = TICKER.join('   •   ');
     return (

@@ -3,7 +3,7 @@
 
 // ✏️ THE NAME. This is the only place it's written: change it here (then rebuild the bundle) and the home page, the
 // game, the admin tab and the host all follow. (Inside the code the game is always "newsquiz", whatever it's called.)
-export const GAME_NAME = 'Slow News Night';
+export const GAME_NAME = 'News in Rearview';
 
 // How many questions a week's deck has: 20, unless the owner picks another number for it on the admin tab
 export const DEFAULT_QUESTIONS = 20;
@@ -99,11 +99,11 @@ export const weekLabel = (week, { short = false } = {}) => new Date(toDay(week))
 // In one place so the lines can be recorded ahead of a game (controllers/newsVoice.js) word for word as the TV asks for
 // them. Nothing here has a player's name in it: those lines are in src/features/NewsQuiz/newsQuizShared.js.
 export const rulesLines = (total) => [
-    `Good evening. This is ${GAME_NAME}, and I'm awake, technically.`,
+    `Good evening. This is ${GAME_NAME}. Headlines may be dumber than they appear.`,
     `${questionCount(total)} about the week's headlines. Multiple choice is worth ${POINTS.choice} points.`,
     `True or false is worth ${POINTS.truefalse}, because a coin could do it.`,
     `And in a fake out, you write a fake answer. Find the real one for ${POINTS.fakeout} points, and get ${POINTS.fooled} more for everyone who falls for yours.`,
-    'Most points at the end wins. Phones ready. Let\'s get this over with.',
+    "Most points at the end wins. Phones ready. Here's the news.",
 ];
 export const WRITE_LINE = 'Write a fake answer. Make it sound real.';
 export const VOTE_LINE = 'One of these is real. Pick it.';

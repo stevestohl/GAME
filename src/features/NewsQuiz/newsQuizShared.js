@@ -16,7 +16,7 @@ export const MUSIC = { question: 'lounge-wait', write: 'marimba-mull', vote: 'lo
 
 /** The TV's rules, one card for each of the host's lines (rulesLines, in the same order) */
 export const ruleCards = (total) => [
-    { title: GAME_NAME, text: 'The week’s headlines, read by someone who would rather be in bed.' },
+    { title: GAME_NAME, text: 'The week’s headlines. They may be dumber than they appear.' },
     { title: 'Multiple choice', text: `${plural(total, 'question')} in all. Pick the right answer for ${POINTS.choice} points.` },
     { title: 'True or false', text: `Did it really happen? ${POINTS.truefalse} points.` },
     { title: 'Fake out', text: `Write a fake answer, then find the real one for ${POINTS.fakeout}. +${POINTS.fooled} for everyone who falls for yours.` },

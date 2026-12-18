@@ -147,7 +147,7 @@ function NewsQuizTV({ roomCode, casterName }) {
         switch (gameState) {
             case 'lobby': return (
                 <CouchCastLobby title={`${GAME_NAME}: the week ending ${weekLabel(room.week, { short: true })}${room.isPreview ? ' (not live yet)' : ''}`} roomCode={roomCode}
-                    players={Object.values(room.players)} musicTrack={lobbyTrack} qrColor="#14151c" stage={<MoonAnchor mood="asleep" className="nq-lobby-moon" />} />
+                    players={Object.values(room.players)} musicTrack={lobbyTrack} qrColor="#14151c" stage={<MoonAnchor className="nq-lobby-moon" />} />
             );
             case 'rules': return <RulesTV total={room.total} card={ruleCard} onSkip={() => socket.emit('skip', { roomCode, step: room.step })} />;
             case 'segment': return <SegmentTV room={room} />;

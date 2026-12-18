@@ -25,8 +25,9 @@ import { storedLine, keepLine, noteHeard } from "./voiceStore.js";
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || 'keLVje3aBMuRpxuu0bqO'; // "Crofty - Energetic Radio Host"
 // 🎃 Couch Cast with the Halloween deck gets a villain for a narrator instead (from ElevenLabs' voice library)
 const HALLOWEEN_VOICE_ID = 'Vs5CmVCVJwW4odQS2pVf'; // "Branok - Evil & Villainous"
-// 📰 The news quiz has its own host, a tired news anchor (one of ElevenLabs' ready-made voices)
-export const NEWS_VOICE_ID = process.env.ELEVENLABS_NEWS_VOICE_ID || 'onwK4e9ZLuTAKqWW03F9'; // "Daniel - Steady Broadcaster"
+// 📰 The news quiz has its own host, a deadpan news anchor (one of ElevenLabs' ready-made voices, picked by the owner).
+// A new voice starts from nothing: decks that are already up need "Record the rest" on the admin tab.
+export const NEWS_VOICE_ID = process.env.ELEVENLABS_NEWS_VOICE_ID || 'pqHfZKP75CvOlQylNhV4'; // "Bill"
 export const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5';   // fast + cheapest per character
 
 // Always English. Left to guess, the model sometimes hears a short or odd line

@@ -103,9 +103,9 @@ export default function NewsQuizPlayer({ roomCode, playerName }) {
                 waitingFor={leaderName}
                 game={(
                     <div className="nq-phone-lobby">
-                        <MoonAnchor mood="asleep" />
+                        <MoonAnchor />
                         <p className="nq-phone-title">{GAME_NAME}</p>
-                        <p className="small text-muted mb-0">The week ending {weekLabel(room.week)}. He'll wake up when you start.</p>
+                        <p className="small text-muted mb-0">The week ending {weekLabel(room.week)}. He's ready when you are.</p>
                     </div>
                 )}
             >
