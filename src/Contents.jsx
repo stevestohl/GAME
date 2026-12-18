@@ -22,6 +22,8 @@ import HotMicManager from './features/HotMic/HotMicManager.jsx'
 import HotMicSetup from './features/HotMic/HotMicSetup.jsx'
 import FakeOutManager from './features/FakeOut/FakeOutManager.jsx'
 import FakeOutSetup from './features/FakeOut/FakeOutSetup.jsx'
+import NewsQuizManager from './features/NewsQuiz/NewsQuizManager.jsx'
+import NewsQuizSetup from './features/NewsQuiz/NewsQuizSetup.jsx'
 import AdminApp from './features/Admin/AdminApp.jsx'
 import { useGameVisibility } from './gameVisibility.js'
 import TicTacToe from './features/TicTacToe/TictactoeManager.jsx'
@@ -47,6 +49,10 @@ function GameGate({ game, children }) {
     if (confirmed && ![].concat(game).some(canSeeGame)) return <Navigate replace to="/home" state={{ toastMessage: "That game isn't available right now." }} />;
     return children;
 }
+
+// 📺 Trivia Cast's page, which is also the news quiz's inside the phone apps (newsQuizCreate.js says why). Trivia Cast's room
+// codes start with Q, the news quiz's with N.
+const TriviaCastOrNews = () => (/^N/i.test(new URLSearchParams(window.location.search).get('room') || '') ? <NewsQuizManager /> : <TriviaCastManager />);
 
 export default function Contents() {
     const NotFound = () => <h1>Page Not Found</h1>
@@ -101,9 +107,12 @@ export default function Contents() {
             {/* 🎭 Fake Out (on a TV or just phones: the TV is role=caster, every phone role=guest) */}
             <Route path="/fakeout" element={<PlayGate><FakeOutManager /></PlayGate>} />
             <Route path="/fakeout-setup" element={<GameGate game={['fakeout', 'fakeoutphones']}><FakeOutSetup /></GameGate>} />
+            {/* 📰 The news quiz (on a TV: the TV is role=caster, every phone role=guest) */}
+            <Route path="/newsquiz" element={<PlayGate><NewsQuizManager /></PlayGate>} />
+            <Route path="/newsquiz-setup" element={<GameGate game="newsquiz"><NewsQuizSetup /></GameGate>} />
             {/* 🔐 Admin site (sign-in required; the server checks every request) */}
             <Route path="/admin" element={<AdminApp />} />
-            <Route path="/triviacast" element={<PlayGate><TriviaCastManager /></PlayGate>} />
+            <Route path="/triviacast" element={<PlayGate><TriviaCastOrNews /></PlayGate>} />
             <Route path="/triviacast-decks" element={<GameGate game={['triviacast', 'trivia']}><TriviaCastDeckSelect /></GameGate>} />
             <Route path="/listcast" element={<PlayGate><ListCastManager /></PlayGate>} />
             <Route path="/listcast-setup" element={<GameGate game={['listcast', 'listopia']}><ListCastSetup /></GameGate>} />

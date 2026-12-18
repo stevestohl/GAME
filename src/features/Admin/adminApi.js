@@ -32,9 +32,14 @@ export async function adminFetch(path, { method = 'GET', body } = {}) {
     return data;
 }
 
-// Sends a picture straight to our Cloudinary account, with the server's permission. Returns its link.
-export async function uploadPicture(sourceId, file) {
-    const { cloudName, apiKey, fields } = await adminFetch(`/content/${sourceId}/upload`, { method: 'POST' });
+/** Sends a picture for a Content tab source (the memes) to our picture storage. Returns its link. */
+export const uploadPicture = (sourceId, file) => sendPicture(`/content/${sourceId}/upload`, file);
+/** 📰 The same for the news quiz */
+export const uploadNewsPicture = (file) => sendPicture('/news/upload', file);
+
+// Sends a picture straight to our Cloudinary account, with the server's permission (asked for at `path`). Returns its link.
+async function sendPicture(path, file) {
+    const { cloudName, apiKey, fields } = await adminFetch(path, { method: 'POST' });
     const form = new FormData();
     form.append('file', file);
     form.append('api_key', apiKey);

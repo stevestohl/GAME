@@ -481,6 +481,7 @@ const THEMES = {
     dicecast: DICECAST_FLOATERS,   // 🎲 Dice Cast: dice of every number and scorecards, on wine-red felt
     hotmic: HOTMIC_FLOATERS,       // 🎤 Hot Mic: mics, sound waves and speech bubbles, in a studio at night
     fakeout: FAKEOUT_FLOATERS,     // 🎭 Fake Out: disguises, question marks and pencils, on a violet night
+    newsquiz: [],      // 📰 The news quiz: plain black, with a little lamplight
     jeffinitely: [],   // 📼 draws its own full-colour retro scene instead (RetroBackdrop.jsx)
     spring: [],        // 🌷 draws its own full-colour garden instead (GardenBackdrop.jsx)
     snacks: [],        // 🍔 draws its own drive-thru parking lot at night instead (SnackBackdrop.jsx)

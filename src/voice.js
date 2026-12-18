@@ -11,6 +11,7 @@
 
 import { wakeAudio, preferPlaybackAudio, getAudioContext, isAudioAsleep } from './chime.js';
 import { isOnCastTV } from './inApp.js';
+import { toSpokenText } from '../shared/spokenText.js';   // how written blanks and starred-out words are read
 
 // Locally, the server that sent the page (5005 normally; another port when a second copy is running for testing)
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
@@ -363,10 +364,6 @@ const playNext = async () => {
         });
     }
 };
-
-// Written blanks ("_______") are read out as the word "blank"
-// A word the filter starred out ("f***") is read as "bleep"
-const toSpokenText = (text) => String(text || '').replace(/_{2,}/g, 'blank').replace(/[\p{L}\p{N}@$]?\*{2,}/gu, 'bleep').replace(/\s+/g, ' ').trim();
 
 // Call this from a tap/click (e.g. the button that starts the game) so the
 // browser lets the narrator speak later without another tap.

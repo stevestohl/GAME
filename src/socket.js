@@ -96,6 +96,13 @@ export const fakeOutSocket = io(`${SOCKET_URL}/fakeout`, {
     auth: WHO
 })
 watchServerClock(fakeOutSocket)
+// 📰 The news quiz (on a TV; its name is in shared/newsQuiz.js): its countdowns follow the server's clock
+export const newsQuizSocket = io(`${SOCKET_URL}/newsquiz`, {
+    transports: ['websocket', 'polling'],
+    autoConnect: false,
+    auth: WHO
+})
+watchServerClock(newsQuizSocket)
 // List Cast and Listopia
 export const listsSocket = io(`${SOCKET_URL}/lists`, {
     transports: ['websocket', 'polling'],
@@ -105,7 +112,7 @@ export const listsSocket = io(`${SOCKET_URL}/lists`, {
 
 // 🔑 Starting a room: every game's createRoom carries the sign-in token (if any), and a refused host
 // (a game or deck hidden from the public, see db/gameVisibility.js on the server) goes back to the menu
-export const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, hotMicSocket, fakeOutSocket, listsSocket];
+export const allSockets = [socket, tictactoeSocket, triviaSocket, prompt2Socket, couchCastSocket, triviaCastSocket, mixupSocket, townSocket, spadesSocket, wordWeaveSocket, diceCastSocket, hotMicSocket, fakeOutSocket, newsQuizSocket, listsSocket];
 allSockets.forEach((s) => {
     const send = s.emit.bind(s);
     s.emit = (event, data, ...rest) => {

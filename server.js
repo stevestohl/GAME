@@ -18,6 +18,7 @@ import registerWordWeaveNamespace from './sockets/wordweave_handler.js';
 import registerDiceCastNamespace from './sockets/dicecast_handler.js';
 import registerHotMicNamespace from './sockets/hotmic_handler.js';
 import registerFakeOutNamespace from './sockets/fakeout_handler.js';
+import registerNewsQuizNamespace from './sockets/newsquiz_handler.js';
 import { startTopCake } from './topcakeHost.js';
 
 const PORT = process.env.PORT || 5005;
@@ -101,6 +102,11 @@ console.log("Namespace '/hotmic' registered.");
 const FONS = io.of('/fakeout');
 registerFakeOutNamespace(FONS);
 console.log("Namespace '/fakeout' registered.");
+
+// 📰 The comedy news quiz (a week's headlines, on a TV; its name is in shared/newsQuiz.js)
+const NQNS = io.of('/newsquiz');
+registerNewsQuizNamespace(NQNS);
+console.log("Namespace '/newsquiz' registered.");
 
 // 🎂 topcake.party's games run on this server too, with their own sockets path and database (see topcakeHost.js)
 startTopCake(server);

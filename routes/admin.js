@@ -5,6 +5,7 @@ import { MANAGED_GAMES } from '../db/adminCatalog.js'
 import { listSources, listContent, createContent, updateContent, deleteContent, signContentUpload } from '../controllers/admin_content_controller.js'
 import { topResponses, library, voiceLines, cleanUpVoiceLines, voiceAllowance } from '../controllers/admin_dashboard_controller.js'
 import { visibleGames, updateVisibility, listTopcakeGames, updateTopcakeVisibility } from '../controllers/admin_visibility_controller.js'
+import { listDecks, getDeck, saveQuestion, clearQuestion, swapQuestions, setDeckStatus, recordVoice, signNewsUpload, newsDecksForGame } from '../controllers/admin_news_controller.js'
 import { listReports, updateReport, unblock } from '../controllers/admin_safety_controller.js'
 
 // 🔐 The admin API behind game-temple.org/admin. Everything except signing in needs a valid token.
@@ -20,6 +21,8 @@ router.post('/login', safe(login))
 
 // 🎮 Open to everyone: the games and decks this visitor may see (a sign-in token shows hidden ones too)
 router.get('/visible-games', safe(visibleGames))
+// 📰 Open to everyone: the news quiz decks this visitor can play (a sign-in token shows unfinished ones too)
+router.get('/news-decks', safe(newsDecksForGame))
 
 router.use(safe(requireAdmin))
 router.get('/me', me)
@@ -41,6 +44,16 @@ router.get('/dashboard/voice-lines', requireOwner, safe(voiceLines))
 router.post('/dashboard/voice-lines/cleanup', requireOwner, safe(cleanUpVoiceLines))
 // 📊 How much narration is left today and this month (the Library tab's allowance gauges): owner only
 router.get('/dashboard/voice-allowance', requireOwner, safe(voiceAllowance))
+
+// 📰 The news quiz's questions and decks: owner only
+router.get('/news', requireOwner, safe(listDecks))
+router.post('/news/upload', requireOwner, safe(signNewsUpload))
+router.get('/news/:week', requireOwner, safe(getDeck))
+router.post('/news/:week/swap', requireOwner, safe(swapQuestions))
+router.post('/news/:week/status', requireOwner, safe(setDeckStatus))
+router.post('/news/:week/voice', requireOwner, safe(recordVoice))
+router.patch('/news/:week/:slot', requireOwner, safe(saveQuestion))
+router.delete('/news/:week/:slot', requireOwner, safe(clearQuestion))
 
 // Hiding and showing games and decks: owner only
 router.patch('/visibility', requireOwner, safe(updateVisibility))

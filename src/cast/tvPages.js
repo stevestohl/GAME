@@ -4,7 +4,7 @@
  */
 export const TV_PATHS = [
     '/couchcast', '/triviacast', '/listcast', '/mixup', '/town',
-    '/spades', '/wordweave', '/dicecast', '/hotmic', '/fakeout',
+    '/spades', '/wordweave', '/dicecast', '/hotmic', '/fakeout', '/newsquiz',
 ];
 
 /** A cast game's TV page: its room code, or null for any other page */

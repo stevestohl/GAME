@@ -58,6 +58,9 @@ export const storedLine = async (voiceId, modelId, text) => {
     }
 };
 
+/** How many of these lines are stored (the news quiz's admin tab shows it) */
+export const countStored = (voiceId, modelId, lines) => VoiceLine.countDocuments({ key: { $in: lines.map((text) => keyFor(voiceId, modelId, text)) } });
+
 /** A stored line was played from memory: keep it counted as played */
 export const noteHeard = (voiceId, modelId, text) => {
     const key = keyFor(voiceId, modelId, text);

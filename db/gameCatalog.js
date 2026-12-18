@@ -4,6 +4,8 @@
 // can pick, add it to both places. A game with no decks here (Tic-Tac-Toe) just has its own switch.
 // `defaultHidden` (on a game or a deck): hidden until the owner switches it on, so new ones can be added safely.
 
+import { GAME_NAME as NEWS_QUIZ_NAME } from '../shared/newsQuiz.js';
+
 const CARD_DECKS = [{ id: 'core', name: 'Core Deck' }, { id: 'halloween', name: 'Halloween' }];
 const TRIVIA_DECKS = [{ id: 'core', name: 'Core' }, { id: 'halloween', name: 'Halloween' }, { id: 'animals', name: 'Animals' }];
 const LIST_DECKS = [{ id: 'core', name: 'Core Lists' }, { id: 'halloween', name: 'Halloween' }];
@@ -25,6 +27,8 @@ export const GAMES = [
     { id: 'hotmic', name: 'Hot Mic', section: 'On a TV', decks: [], defaultHidden: true },
     // 🎭 New: hidden until the owner switches it on (its Just phones version is below)
     { id: 'fakeout', name: 'Fake Out', section: 'On a TV', decks: [], defaultHidden: true },
+    // 📰 New: hidden until the owner switches it on. Its decks (one a week) come and go on the News quiz tab, not here.
+    { id: 'newsquiz', name: NEWS_QUIZ_NAME, section: 'On a TV', decks: [], defaultHidden: true },
     // 📱 Just phones: the phone versions of Couch Cast, Trivia Cast, List Cast, Word Weave, Dice Cast, Hot Mic and Fake Out (started from their setup screens
     // when "Just phones" is picked; the first three keep their old game names as ids, so saved stats and switches still match).
     // Tic-Tac-Toe has its own row on the menu.

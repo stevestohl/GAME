@@ -11,7 +11,7 @@ const CACHE_KEY = 'gtVisibleGames';
 const REFRESH_MS = 30000;
 
 // Before the first answer: everything shows except the games hidden by default
-const STARTS_HIDDEN = ['town', 'spades', 'wordweave', 'wordweavephones', 'dicecast', 'dicecastphones', 'hotmic', 'hotmicphones', 'fakeout', 'fakeoutphones'];
+const STARTS_HIDDEN = ['town', 'spades', 'wordweave', 'wordweavephones', 'dicecast', 'dicecastphones', 'hotmic', 'hotmicphones', 'fakeout', 'fakeoutphones', 'newsquiz'];
 
 const readCache = (key) => {
     try { return JSON.parse(localStorage.getItem(key)); } catch { return null; }

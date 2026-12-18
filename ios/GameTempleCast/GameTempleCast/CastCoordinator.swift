@@ -34,7 +34,7 @@ final class CastCoordinator {
     static let shared = CastCoordinator()
 
     // The cast games' TV pages
-    private let tvPaths: Set<String> = ["/couchcast", "/triviacast", "/listcast", "/mixup", "/town", "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout"]
+    private let tvPaths: Set<String> = ["/couchcast", "/triviacast", "/listcast", "/mixup", "/town", "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout", "/newsquiz"]
 
     /// The phone's screen. An iPad can have more than one window of the app open: then it's the window that last
     /// started a game (or the one in front, if that one has gone), and only it shows the TV's buttons.

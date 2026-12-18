@@ -1,0 +1,31 @@
+/* 📰 The admin site's News quiz tab (NewsQuizPage.jsx): a wide table, one question per row, always open for editing */
+.news-progress { min-width: 200px; }
+.news-sticky { position: sticky; top: 8px; z-index: 3; }
+.news-grid { min-width: 1180px; }
+.news-grid th { background: #f8f9fa; white-space: nowrap; }
+.news-picture-cell .btn { white-space: nowrap; }
+.news-grid td { vertical-align: top; }
+.news-segment { --bs-table-bg: #14151c; --bs-table-color: #fff; }
+.news-segment td { font-weight: 800; letter-spacing: 0.02em; }
+.news-row > td:first-child { border-left: 5px solid #d5d9e2; }
+.news-row.is-done > td:first-child { border-left-color: #198754; }
+.news-row.is-unfinished > td:first-child { border-left-color: #ffc107; }
+.news-row.is-unsaved > td:first-child { border-left-color: #0d6efd; }
+.news-number { width: 44px; text-align: center; }
+.news-move { display: block; width: 100%; padding: 0; line-height: 1.5; text-decoration: none; color: #52514e; }
+.news-move:disabled { opacity: 0.25; }
+.news-type { width: 145px; }
+.news-question { min-width: 380px; }
+.news-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
+.news-grid .is-right { background-color: #e9f7ef; border-color: #75b798; }
+.news-truefalse { max-width: 200px; }
+.news-pictures { width: 190px; }
+.news-picture-cell { margin-bottom: 6px; }
+.news-thumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.news-thumb { position: relative; display: inline-block; }
+.news-thumb img { display: block; width: 78px; height: 56px; object-fit: cover; border-radius: 6px; border: 1px solid #d5d9e2; background: #14151c; }
+.news-thumb button { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; padding: 0; border: 2px solid #fff; border-radius: 50%; background: #14151c; color: #fff; font-size: 14px; line-height: 1; }
+.news-actions { width: 120px; }
+.news-state { margin: 4px 0 2px; font-size: 0.78rem; line-height: 1.25; color: #52514e; }
+.news-row.is-done .news-state { color: #146c43; font-weight: 700; }
+.news-row.is-unsaved .news-state { color: #0a58ca; font-weight: 700; }

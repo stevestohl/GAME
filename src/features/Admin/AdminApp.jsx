@@ -6,12 +6,14 @@ import ContentPage from './ContentPage.jsx';
 import DashboardPage from './DashboardPage.jsx';
 import GamesPage from './GamesPage.jsx';
 import ReportsPage from './ReportsPage.jsx';
+import NewsQuizPage from './NewsQuizPage.jsx';
 import { onAuthChange } from '../../auth.js';
 
 /**
  * 🔐 game-temple.org/admin. Sign in, then:
  *   Dashboard -> reports: Performance (top Couch Cast responses so far) and Library (how much content there is)
  *   Content   -> edit cards, questions and topics for the games and decks you manage (stage 3)
+ *   News quiz -> owner only: each week's questions for the news quiz, and putting a deck up
  *   Games     -> owner only: hide and show games and decks
  *   Reports   -> owner only: what players reported, and blocked phones
  *   Users     -> owner only: add accounts and choose which games/decks each admin manages
@@ -23,6 +25,8 @@ export default function AdminApp() {
     const [trouble, setTrouble] = useState('');
     const [tab, setTab] = useState('dashboard');
     const [openReports, setOpenReports] = useState(0);
+    const [newsOpened, setNewsOpened] = useState(false);
+    useEffect(() => { if (tab === 'news') setNewsOpened(true); }, [tab]);
 
     // Already signed in on this tab? Pick the session back up.
     // (If the server can't answer, that's no reason to ask for the password again: say so, and offer another try.)
@@ -74,11 +78,12 @@ export default function AdminApp() {
     if (!user) return <SignIn onSignedIn={setUser} />;
 
     const isOwner = user.role === 'owner';
+    const maxWidth = tab === 'news' ? '1500px' : '1000px';   // 📰 the news quiz's table has a lot of columns
 
     return (
-        <div className="page-container" style={{ maxWidth: '1000px', width: '100%', margin: '0 auto' }}>
+        <div className="page-container" style={{ maxWidth, width: '100%', margin: '0 auto' }}>
             {/* The admin site is a work screen, not a game card: let it use the full width */}
-            <Card className="main-card w-100" style={{ maxWidth: '1000px' }}>
+            <Card className="main-card w-100" style={{ maxWidth }}>
                 <Card.Header className="main-card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <span>Game Temple Admin</span>
                     <span className="d-flex align-items-center gap-2 small">
@@ -91,6 +96,7 @@ export default function AdminApp() {
                     <Nav variant="tabs" activeKey={tab} onSelect={(key) => setTab(key)} className="mb-3">
                         <Nav.Item><Nav.Link eventKey="dashboard">📊 Dashboard</Nav.Link></Nav.Item>
                         <Nav.Item><Nav.Link eventKey="content">🃏 Content</Nav.Link></Nav.Item>
+                        {isOwner && <Nav.Item><Nav.Link eventKey="news">📰 News quiz</Nav.Link></Nav.Item>}
                         {isOwner && <Nav.Item><Nav.Link eventKey="games">🎮 Games</Nav.Link></Nav.Item>}
                         {isOwner && (
                             <Nav.Item>
@@ -103,6 +109,9 @@ export default function AdminApp() {
                     {tab === 'dashboard' && <DashboardPage />}
 
                     {tab === 'content' && <ContentPage />}
+
+                    {/* Once it's been opened it stays, out of sight, so a half-written question isn't lost by looking at another tab */}
+                    {(tab === 'news' || newsOpened) && isOwner && <div hidden={tab !== 'news'}><NewsQuizPage /></div>}
 
                     {tab === 'games' && isOwner && <GamesPage />}
 

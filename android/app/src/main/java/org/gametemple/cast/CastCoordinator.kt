@@ -29,7 +29,7 @@ class CastCoordinator(private val base: Uri, private val phone: PhoneScreen) {
         /** The cast games' TV pages */
         private val TV_PATHS = setOf(
             "/couchcast", "/triviacast", "/listcast", "/mixup", "/town",
-            "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout",
+            "/spades", "/wordweave", "/dicecast", "/hotmic", "/fakeout", "/newsquiz",
         )
 
         /** A cast game's TV page: its room code, or null for any other page */

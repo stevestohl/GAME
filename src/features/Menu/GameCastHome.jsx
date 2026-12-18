@@ -12,6 +12,8 @@ import WordWeaveTile from '../WordWeave/WordWeaveTile.jsx';
 import DiceCastTile from '../DiceCast/DiceCastTile.jsx';
 import HotMicTile from '../HotMic/HotMicTile.jsx';
 import FakeOutTile from '../FakeOut/FakeOutTile.jsx';
+import NewsQuizTile from '../NewsQuiz/NewsQuizTile.jsx';
+import { GAME_NAME as NEWS_QUIZ_NAME } from '../../../shared/newsQuiz.js';
 import TicTacToeTile from '../TicTacToe/TicTacToeTile.jsx';
 import GameRow from './GameRow.jsx';
 import VoiceSwitch from './VoiceSwitch.jsx';
@@ -73,6 +75,12 @@ const GAME_ROWS = [
         id: 'fakeout', phones: 'fakeoutphones', title: 'Fake Out', players: '3+ players', to: '/fakeout-setup', label: 'Set up a Fake Out game',
         description: 'A strange but true question. Everyone writes a fake answer, then tries to spot the real one. Fool your friends to score!',
         tile: <FakeOutTile />,
+    },
+    {
+        // 📰 Its tile is black, where the others are blue
+        id: 'newsquiz', title: NEWS_QUIZ_NAME, players: '2–10 players', to: '/newsquiz-setup', label: `Set up a ${NEWS_QUIZ_NAME} game`,
+        description: "Twenty questions about the week's headlines, read by a moon who should be in bed. New questions every other week.",
+        tile: <NewsQuizTile />,
     },
     {
         id: 'tictactoe', phonesOnly: true, title: 'Tic-Tac-Toe', players: '2 players', to: '/tictactoe-create', label: 'Start a Tic-Tac-Toe game',

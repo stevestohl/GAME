@@ -8,6 +8,7 @@ import { getWordWeaveRoom } from "../sockets/wordweave_handler.js";
 import { getDiceCastRoom } from "../sockets/dicecast_handler.js";
 import { getHotMicRoom } from "../sockets/hotmic_handler.js";
 import { getFakeOutRoom } from "../sockets/fakeout_handler.js";
+import { getNewsQuizRoom } from "../sockets/newsquiz_handler.js";
 import { aiVoiceAllowed, aiVoiceHoldouts, playerWordsIn } from "../sockets/safety.js";
 import { readMp3, cutMp3, joinMp3 } from "./mp3.js";
 import { storedLine, keepLine, noteHeard } from "./voiceStore.js";
@@ -24,7 +25,9 @@ import { storedLine, keepLine, noteHeard } from "./voiceStore.js";
 const VOICE_ID = process.env.ELEVENLABS_VOICE_ID || 'keLVje3aBMuRpxuu0bqO'; // "Crofty - Energetic Radio Host"
 // 🎃 Couch Cast with the Halloween deck gets a villain for a narrator instead (from ElevenLabs' voice library)
 const HALLOWEEN_VOICE_ID = 'Vs5CmVCVJwW4odQS2pVf'; // "Branok - Evil & Villainous"
-const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5';   // fast + cheapest per character
+// 📰 The news quiz has its own host, a tired news anchor (one of ElevenLabs' ready-made voices)
+export const NEWS_VOICE_ID = process.env.ELEVENLABS_NEWS_VOICE_ID || 'onwK4e9ZLuTAKqWW03F9'; // "Daniel - Steady Broadcaster"
+export const MODEL_ID = process.env.ELEVENLABS_MODEL_ID || 'eleven_flash_v2_5';   // fast + cheapest per character
 
 // Always English. Left to guess, the model sometimes hears a short or odd line
 // (a prompt full of blanks, a made-up name) as another language and reads it with a German accent.
@@ -216,10 +219,13 @@ const generateSpeech = async (text, apiKey, voiceId, attempt = 1) => {
 };
 
 // Is there allowance left for `chars` more characters? (ElevenLabs bills each take, retries too)
-const withinLimits = (room, chars) => room.ttsChars + chars <= MAX_CHARS_PER_ROOM && charsToday + chars <= MAX_CHARS_PER_DAY;
+// (Lines recorded ahead of a game have an allowance of their own, `ownLimit`, and don't use up the day's: see recordAhead)
+const withinLimits = (room, chars) => (room.ownLimit
+    ? room.ttsChars + chars <= room.ownLimit
+    : room.ttsChars + chars <= MAX_CHARS_PER_ROOM && charsToday + chars <= MAX_CHARS_PER_DAY);
 const countChars = (room, chars) => {
     room.ttsChars += chars;
-    charsToday += chars;
+    if (!room.ownLimit) charsToday += chars;
 };
 
 // Makes a clean recording of a line. The first take's characters are already counted (see speakLine).
@@ -327,6 +333,27 @@ const makePiece = async ({ text, canKeep }, { apiKey, voiceId, room }) => {
     return take.audio;
 };
 
+/**
+ * Records lines before any game asks for them, so a game plays them for free (the news quiz's decks: newsVoice.js).
+ * `lines`: the words exactly as the TV will ask for them, with nothing from a player in them. Ones already made are
+ * skipped. Stops at `limit` letters. Returns { made, failed }.
+ */
+export const recordAhead = async (voiceId, lines, limit) => {
+    const apiKey = process.env.ELEVENLABS_API_KEY;
+    if (!apiKey) return { made: 0, failed: lines.length };
+    const budget = { players: {}, ttsChars: 0, ownLimit: limit };
+    let made = 0;
+    let failed = 0;
+    for (const text of new Set(lines)) {   // one at a time: a game being played right now goes first
+        if (await madeAlready(voiceId, text)) continue;
+        if (!withinLimits(budget, text.length)) { failed += 1; continue; }
+        countChars(budget, text.length);
+        if (await makePiece({ text, canKeep: true }, { apiKey, voiceId, room: budget })) made += 1;
+        else failed += 1;
+    }
+    return { made, failed };
+};
+
 export const speakLine = async (req, res) => {
     try {
         const apiKey = process.env.ELEVENLABS_API_KEY;
@@ -342,9 +369,9 @@ export const speakLine = async (req, res) => {
         }
 
         // Only a live game with a narrator can ask for speech: a TV game (Couch Cast, Trivia Cast, List Cast, Mix Up, Temple Town,
-        // Spades, Word Weave, Dice Cast, Hot Mic or Fake Out), or Fake Out on just phones (the leader's phone narrates)
+        // Spades, Word Weave, Dice Cast, Hot Mic, Fake Out or the news quiz), or Fake Out on just phones (the leader's phone narrates)
         const couchCastRoom = getCouchCastRoom(roomCode);
-        const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode) || getHotMicRoom(roomCode) || getFakeOutRoom(roomCode);
+        const room = couchCastRoom || getTriviaCastRoom(roomCode) || getListCastRoom(roomCode) || getMixupRoom(roomCode) || getTownRoom(roomCode) || getSpadesRoom(roomCode) || getWordWeaveRoom(roomCode) || getDiceCastRoom(roomCode) || getHotMicRoom(roomCode) || getFakeOutRoom(roomCode) || getNewsQuizRoom(roomCode);
         if (!room) {
             return res.status(404).json({ success: false, reason: 'gone', message: "Room not found." });
         }
@@ -356,8 +383,10 @@ export const speakLine = async (req, res) => {
         }
         noteVoiceOn(room, roomCode);
 
-        const voiceId = couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;
-        const pieces = piecesToSay(room, text);
+        const isNews = !!getNewsQuizRoom(roomCode);
+        const voiceId = isNews ? NEWS_VOICE_ID : couchCastRoom?.expansion === 'halloween' ? HALLOWEEN_VOICE_ID : VOICE_ID;
+        // 📰 A deck's lines were recorded whole, so look for the whole line before splitting it around a player's words
+        const pieces = isNews && await madeAlready(voiceId, text) ? [{ text, canKeep: true }] : piecesToSay(room, text);
         const audios = await Promise.all(pieces.map((piece) => madeAlready(voiceId, piece.text)));
 
         const toMake = pieces.filter((piece, i) => !audios[i]);
